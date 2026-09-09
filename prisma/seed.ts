@@ -82,6 +82,7 @@ async function reset() {
     prisma.exam.deleteMany(),
     prisma.session.deleteMany(),
     prisma.passwordResetToken.deleteMany(),
+    prisma.emailVerificationToken.deleteMany(),
     prisma.auditEvent.deleteMany(),
     prisma.user.deleteMany(),
   ]);
@@ -542,6 +543,7 @@ async function main() {
           { key: 'D', text: 'Digestion' },
         ],
         correctOption: 'A',
+        topicSlug: 'cell-biology',
       },
       {
         prompt: 'In a food chain, organisms that break down dead matter are called what?',
@@ -552,6 +554,7 @@ async function main() {
           { key: 'D', text: 'Carnivores' },
         ],
         correctOption: 'C',
+        topicSlug: 'ecology',
       },
     ];
 
@@ -564,6 +567,7 @@ async function main() {
           prompt: question.prompt,
           options: question.options,
           correctOption: question.correctOption,
+          topicId: topicIdByKey.get(`biology:${question.topicSlug}`) ?? null,
           marks: 2,
         },
       });

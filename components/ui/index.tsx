@@ -160,15 +160,6 @@ export function AIGeneratedBadge({ className }: { className?: string }) {
   );
 }
 
-export function VerifiedBadge({ className }: { className?: string }) {
-  return (
-    <Badge tone="success" className={className}>
-      <Icon name="check" size={12} />
-      Verified paper
-    </Badge>
-  );
-}
-
 export function DemoBadge({ className }: { className?: string }) {
   return (
     <Badge tone="warning" className={className}>

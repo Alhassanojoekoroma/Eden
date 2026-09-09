@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { ExamType } from '@prisma/client';
 import { prisma } from '@/lib/db/prisma';
 import { env } from '@/lib/env';
@@ -273,13 +273,6 @@ export async function confirmEmailVerification(
     actorId: record.userId,
     actorHint: context.actorHint,
   });
-}
-
-/** Constant-time comparison helper used by tests. */
-export function tokensMatch(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
 }
 
 /**

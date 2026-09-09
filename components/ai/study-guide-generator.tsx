@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, Field, inputClass, selectClass } from '@/components/ui';
-import type { TutorSubject } from '@/components/ai/tutor-chat';
+import { resolvePrefill, type TutorSubject } from '@/components/ai/tutor-chat';
 
 /** Study-guide generator. Same honesty contract as the quiz generator. */
 export function StudyGuideGenerator({
@@ -22,20 +22,11 @@ export function StudyGuideGenerator({
 }) {
   const router = useRouter();
 
-  // A slug from the URL is honoured only when it names something that exists,
-  // so a hand-edited link cannot put junk in the form.
-  const prefilledSubject = subjects.some((subject) => subject.slug === defaultSubject)
-    ? (defaultSubject ?? '')
-    : '';
-  const prefilledTopic = subjects
-    .find((subject) => subject.slug === prefilledSubject)
-    ?.topics.some((topic) => topic.slug === defaultTopic)
-    ? (defaultTopic ?? '')
-    : '';
+  const prefill = resolvePrefill(subjects, defaultSubject, defaultTopic);
 
   const [examType, setExamType] = useState(defaultExam ?? '');
-  const [subjectSlug, setSubjectSlug] = useState(prefilledSubject);
-  const [topicSlug, setTopicSlug] = useState(prefilledTopic);
+  const [subjectSlug, setSubjectSlug] = useState(prefill.subject);
+  const [topicSlug, setTopicSlug] = useState(prefill.topic);
   const [focus, setFocus] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

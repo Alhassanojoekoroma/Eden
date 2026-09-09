@@ -37,6 +37,26 @@ export interface TutorSubject extends TutorOption {
   topics: TutorOption[];
 }
 
+/**
+ * Resolves subject/topic slugs from a URL into form values.
+ *
+ * The quiz and study-guide generators are both reachable from a weak topic, and
+ * both must ignore a slug that names nothing — a hand-edited link should leave
+ * the form blank, not put an unknown value in a select. One implementation
+ * because there is one rule.
+ */
+export function resolvePrefill(
+  subjects: TutorSubject[],
+  subjectSlug: string | null | undefined,
+  topicSlug: string | null | undefined,
+): { subject: string; topic: string } {
+  const subject = subjects.find((entry) => entry.slug === subjectSlug);
+  if (!subject) return { subject: '', topic: '' };
+
+  const topic = subject.topics.find((entry) => entry.slug === topicSlug);
+  return { subject: subject.slug, topic: topic?.slug ?? '' };
+}
+
 const QUICK_ACTIONS = [
   { label: 'Explain this topic', prompt: 'Explain this topic to me clearly, with an example: ' },
   { label: 'Give me a worked example', prompt: 'Show me a worked example for: ' },

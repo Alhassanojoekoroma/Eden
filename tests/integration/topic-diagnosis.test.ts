@@ -166,6 +166,85 @@ describe('topic attribution through a real attempt', () => {
     expect(await getTopicDiagnosis(student.id)).toEqual([]);
   });
 
+  it('counts marked mock-examination answers, and ignores unmarked short answers', async () => {
+    const exam = await prisma.mockExam.create({
+      data: {
+        schoolId: (
+          await prisma.school.create({ data: { name: 'S', code: 'S-1' }, select: { id: true } })
+        ).id,
+        createdById: student.id,
+        subjectId: fixtures.subjectId,
+        title: 'Mock',
+        durationMinutes: 30,
+        status: 'CLOSED',
+        accessCode: 'MOCK-DIAG-1',
+      },
+      select: { id: true },
+    });
+
+    const objective = await Promise.all(
+      [0, 1, 2, 3].map((position) =>
+        prisma.mockExamQuestion.create({
+          data: {
+            mockExamId: exam.id,
+            position: position + 1,
+            type: 'OBJECTIVE',
+            prompt: `Q${position}`,
+            topicId: fixtures.topicId,
+            correctOption: 'A',
+            marks: 1,
+          },
+          select: { id: true },
+        }),
+      ),
+    );
+
+    // A short answer on the same topic, left unmarked by the teacher.
+    const shortAnswer = await prisma.mockExamQuestion.create({
+      data: {
+        mockExamId: exam.id,
+        position: 5,
+        type: 'SHORT_ANSWER',
+        prompt: 'Explain.',
+        topicId: fixtures.topicId,
+        marks: 4,
+      },
+      select: { id: true },
+    });
+
+    const attempt = await prisma.examAttempt.create({
+      data: {
+        mockExamId: exam.id,
+        userId: student.id,
+        status: 'SUBMITTED',
+        dueAt: new Date(),
+        submittedAt: new Date(),
+      },
+      select: { id: true },
+    });
+
+    await prisma.examAnswer.createMany({
+      data: [
+        ...objective.map((question, index) => ({
+          attemptId: attempt.id,
+          questionId: question.id,
+          selectedOption: index === 0 ? 'A' : 'B',
+          isCorrect: index === 0,
+        })),
+        // isCorrect null: awaiting a human marker.
+        { attemptId: attempt.id, questionId: shortAnswer.id, answerText: 'Something' },
+      ],
+    });
+
+    const diagnosis = await getTopicDiagnosis(student.id);
+
+    expect(diagnosis).toHaveLength(1);
+    // Four marked answers, one correct — the unmarked short answer is excluded.
+    expect(diagnosis[0]?.answered).toBe(4);
+    expect(diagnosis[0]?.accuracy).toBe(25);
+    expect(diagnosis[0]?.standing).toBe('NEEDS_WORK');
+  });
+
   it('does not let a concurrent second submission overwrite a recorded score', async () => {
     const set = await createTaggedSet({
       userId: student.id,
