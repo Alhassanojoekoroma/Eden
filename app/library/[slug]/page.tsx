@@ -27,7 +27,10 @@ export default async function ExamDeskPage({ params }: { params: Params }) {
   return (
     <div className="shell">
       <nav aria-label="Breadcrumb" className="mb-4 text-caption text-ink-muted">
-        <Link href="/library" className="hover:text-primary">
+        {/* ?all=1 — without it this link bounces a signed-in student straight back
+            here, because /library redirects to their own examination. Quiet and
+            secondary by design: most students never need it. */}
+        <Link href="/library?all=1" className="hover:text-primary">
           Exam library
         </Link>
         <span aria-hidden="true" className="mx-2">

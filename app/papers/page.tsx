@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { getCurrentUser } from '@/lib/auth/session';
 import { paperSearchSchema } from '@/lib/papers/schemas';
 import { listAvailableYears, listExams, listSubjects, searchPapers } from '@/lib/papers/service';
 import { EmptyState, PageHeader } from '@/components/ui';
@@ -49,6 +50,14 @@ async function Results({ raw }: { raw: Record<string, string | string[] | undefi
   for (const [key, value] of Object.entries(raw)) {
     if (typeof value === 'string') flat[key] = value;
     else if (Array.isArray(value) && value[0]) flat[key] = value[0];
+  }
+
+  // Silent personalisation (WP6): default the examination filter to the student's
+  // own, so the first screen is already their papers. Only a default — an explicit
+  // `exam` in the URL always wins, and the filter panel can still clear it.
+  const user = await getCurrentUser();
+  if (!('exam' in flat) && user?.examFocus) {
+    flat.exam = user.examFocus;
   }
 
   const parsed = paperSearchSchema.safeParse(flat);

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { getCurrentUser } from '@/lib/auth/session';
 import { listExams } from '@/lib/papers/service';
 import { EmptyState, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
@@ -11,8 +13,19 @@ export const metadata: Metadata = {
   description: 'Browse past papers by examination: NPSE, BECE, WASSCE and Private WASSCE.',
 };
 
-export default async function LibraryPage() {
-  const exams = await listExams();
+type Search = Promise<{ all?: string }>;
+
+export default async function LibraryPage({ searchParams }: { searchParams: Search }) {
+  const [{ all }, user, exams] = await Promise.all([searchParams, getCurrentUser(), listExams()]);
+
+  // Silent personalisation (WP6): a signed-in student already told us which
+  // examination they are preparing for, so asking again is a question the account
+  // can answer. `?all=1` is the deliberate escape hatch behind "browse other
+  // examinations", and it is what stops this redirect becoming a trap.
+  if (user?.examFocus && all !== '1') {
+    const theirs = exams.find((exam) => exam.examType === user.examFocus);
+    if (theirs) redirect(`/library/${theirs.slug}`);
+  }
 
   return (
     <div className="shell">
