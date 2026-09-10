@@ -8,6 +8,8 @@ import { PUBLIC_PAPER_FILTER } from '@/lib/content/rights';
 import { ButtonLink, Card } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { SearchBar } from '@/components/papers/search-bar';
+import { HeroRotator } from '@/components/marketing/hero-rotator';
+import { Reveal } from '@/components/marketing/reveal';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,38 +71,58 @@ export default async function HomePage() {
                 </ButtonLink>
               )}
             </div>
+
+            <p className="mt-6 text-caption text-ink-subtle">
+              <span className="font-semibold text-ink">{paperCount}</span> papers ·{' '}
+              <span className="font-semibold text-ink">{exams.length}</span> examinations ·{' '}
+              <span className="font-semibold text-ink">{subjectCount}</span> subjects available to
+              browse right now
+            </p>
           </div>
 
-          {/* Library summary card — real numbers, no decoration for its own sake. */}
-          <div className="rounded-xl bg-primary p-6 text-white sm:p-7">
-            <div className="flex items-center justify-between text-caption">
-              <span className="text-lavender">In the library now</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success-solid" />
-                Live
-              </span>
-            </div>
-
-            <p className="mt-8 text-[2.75rem] font-semibold leading-none tracking-[-0.05em]">
-              {paperCount}
-            </p>
-            <p className="mt-1.5 text-caption text-lavender">
-              papers available to browse right now
-            </p>
-
-            <dl className="mt-7 grid grid-cols-2 gap-4 border-t border-white/20 pt-5 text-caption">
-              <div>
-                <dt className="text-lavender">Examinations</dt>
-                <dd className="mt-0.5 text-base font-semibold">{exams.length}</dd>
-              </div>
-              <div>
-                <dt className="text-lavender">Subjects</dt>
-                <dd className="mt-0.5 text-base font-semibold">{subjectCount}</dd>
-              </div>
-            </dl>
-          </div>
+          {/* The three learners this platform is for. Cross-fades so one hero says
+              "all three examinations" without three pages of marketing. */}
+          <HeroRotator />
         </div>
       </section>
+
+      {/* What it is — three value blocks, in the order a visitor asks about them. */}
+      <Reveal className="mt-12">
+        <section aria-labelledby="what-it-is">
+          <h2 id="what-it-is" className="mb-5 text-[1.5rem] tracking-[-0.035em] sm:text-heading">
+            What PastPaper Salone gives you
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                icon: 'papers' as const,
+                title: 'Past papers you can actually reach',
+                body: 'Search by examination, subject and year. Every result says plainly whether you can open it or download it.',
+              },
+              {
+                icon: 'sparkle' as const,
+                title: 'Explanations, not just answers',
+                body: 'Ask why an answer is right and get it explained at your level — with the working, not only the final line.',
+              },
+              {
+                icon: 'offline' as const,
+                title: 'Works when the data runs out',
+                body: 'Load once on school WiFi, then keep revising. Pages you have opened stay available offline.',
+              },
+            ].map((block) => (
+              <li key={block.title}>
+                <Card className="h-full">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-lavender text-primary">
+                    <Icon name={block.icon} size={18} />
+                  </span>
+                  <h3 className="mt-3 font-semibold text-ink">{block.title}</h3>
+                  <p className="mt-1.5 text-caption leading-relaxed text-ink-muted">{block.body}</p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Reveal>
 
       {/* Exam desks */}
       <section className="mt-10" aria-labelledby="exam-desks">
@@ -221,6 +243,70 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+      {/* Trust — stated plainly, because the honest version is the persuasive one. */}
+      <Reveal className="mt-12">
+        <section aria-labelledby="trust" className="rounded-xl border border-line-soft bg-surface-raised p-6 sm:p-8">
+          <h2 id="trust" className="text-[1.5rem] tracking-[-0.035em] sm:text-heading">
+            Where the content comes from
+          </h2>
+          <div className="mt-5 grid gap-5 sm:grid-cols-3">
+            <div>
+              <h3 className="font-semibold text-ink">Nothing unverified is served</h3>
+              <p className="mt-1.5 text-caption leading-relaxed text-ink-muted">
+                A paper is only listed once its source has been checked and its rights recorded.
+                Anything still under review is not shown to students at all.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-ink">Every paper has a rights basis</h3>
+              <p className="mt-1.5 text-caption leading-relaxed text-ink-muted">
+                We record in plain words why we are allowed to hold each paper, and a paper without
+                one cannot be published. Where a rights holder allows viewing but not downloading,
+                the download simply is not offered.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-ink">We are not WAEC</h3>
+              <p className="mt-1.5 text-caption leading-relaxed text-ink-muted">
+                PastPaper Salone is independent and claims no endorsement from WAEC or any ministry.
+                AI-generated practice is labelled as such and is never presented as an official
+                examination question or marking scheme.
+              </p>
+            </div>
+          </div>
+          <p className="mt-5 text-caption">
+            <Link href="/about/content-rights" className="font-semibold text-primary hover:underline">
+              Read the content and rights policy
+              <Icon name="chevron-right" size={14} className="ml-0.5 inline-block align-[-2px]" />
+            </Link>
+          </p>
+        </section>
+      </Reveal>
+
+      {/* Closing call to action */}
+      <Reveal className="mt-12 mb-4">
+        <section className="rounded-xl bg-primary px-6 py-10 text-center text-white sm:px-10">
+          <h2 className="text-[1.5rem] tracking-[-0.035em] sm:text-heading">
+            Start with the paper you are stuck on
+          </h2>
+          <p className="mx-auto mt-3 max-w-prose text-caption leading-relaxed text-lavender">
+            Creating an account takes under a minute and needs only a phone number or an email.
+            Browsing works without one.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <ButtonLink href="/register" variant="secondary" size="lg">
+              Create a free account
+            </ButtonLink>
+            <Link
+              href="/library"
+              className="inline-flex min-h-[52px] items-center justify-center rounded-sm border border-white/35 px-5 font-semibold text-white transition hover:bg-white/10"
+            >
+              Browse without signing up
+            </Link>
+          </div>
+        </section>
+      </Reveal>
+
     </div>
   );
 }
