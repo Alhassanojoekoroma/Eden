@@ -1,0 +1,144 @@
+# NPC / PastPaper Salone — progress
+
+Working state across sessions. Updated at the end of each working block.
+
+**Last updated:** 2026-09-10
+
+---
+
+## Where things stand
+
+The application is a working Next.js 16 / PostgreSQL platform with two phases
+built and tested: the Phase 1 student experience (rights-gated past-paper
+library, AI tutor, practice generation, progress) and a Phase 2 teacher
+subsystem (schools, classes, mock examinations with server-held timing and
+automatic marking).
+
+| Gate | State |
+|---|---|
+| Typecheck | PASS |
+| Lint | PASS |
+| Unit + integration | PASS — 311 tests |
+| End-to-end | PASS — 149 passed, 1 skipped by design |
+| Production build | PASS |
+| Version control | 3 commits; `.env`, cookie jars and dumps excluded |
+
+---
+
+## Completed
+
+### Foundation
+- **Version control.** Repository initialised. A curl cookie jar containing a
+  live session token (`dash-cookies.txt`) was caught during the first staging
+  and excluded, along with `.shots/` and `backups/`.
+- **CI.** `.github/workflows/ci.yml` — typecheck, lint, unit/integration and
+  E2E against a real Postgres service container.
+- **Observability.** `lib/observability/logger.ts` emits single-line JSON in
+  production, readable lines in development. `GET /api/health` reports database
+  reachability. Prompted by a real incident: Postgres died, every page returned
+  500, and nothing anywhere noticed.
+- **Backups.** `npm run db:backup` / `db:restore` / `db:backups`. Restore
+  refuses without `--force` and refuses outright against a hosted URL.
+
+### Adaptive learning
+- **Per-question topics.** `PracticeQuestion.topicId` and
+  `MockExamQuestion.topicId`. Both are resolved server-side against the owning
+  subject, so neither a hallucinated model tag nor a teacher's form post can
+  attach a topic from elsewhere. Unattributed is the safe failure.
+- **Topic diagnosis.** `lib/learning/diagnosis.ts` — pure, directly tested.
+  Evidence floor (4 answers) before any judgement; all history accumulates;
+  trend reported separately from standing.
+- **Recency weighting.** 45-day half-life, so a student stops being told to
+  revise something they have since fixed. Evidence older than 90 days is marked
+  stale, which invites reassessment rather than restating an old verdict.
+- **Mock exams feed the diagnosis.** Marked `ExamAnswer` rows now count.
+  Unmarked short answers are excluded — an answer awaiting a human marker is
+  not evidence.
+- **The loop closes.** Weak topics surface on `/dashboard` and `/me` with
+  *Learn this* (study guide, prefilled) then *Practise it* (quiz, prefilled).
+
+### Accounts
+- **Class level** (JSS1–SS3) on registration and settings; sets default quiz
+  difficulty and is passed to the AI as context, read from the student's record
+  server-side.
+- **Data export and deletion.** `GET`/`DELETE /api/me/account`. Deletion
+  requires typing the account email. Audit rows deliberately survive.
+- **Email verification.** Hashed single-use token, 24h. Confirming does not
+  sign the user in. Sign-in does not require it while there is no mail
+  transport.
+
+### Correctness and quality
+- **Fixed:** a race where two concurrent quiz submissions could both write, the
+  slower overwriting a recorded score. The attempt is now claimed conditionally
+  inside the transaction.
+- **Fixed:** WCAG AA colour-contrast failures on every page, found by adding an
+  axe-core scan. `ink.subtle` measured 3.16:1 where AA needs 4.5:1.
+- **Fixed:** `next lint` removal in Next.js 16 had left `npm run lint` broken.
+- **Removed:** `VerifiedBadge` (no callers; wording risked implying an
+  endorsement the project does not have) and `tokensMatch` (no callers).
+- **Consolidated:** `resolvePrefill()`, replacing the same slug-guard written
+  twice.
+
+---
+
+## Not built — and not claimed
+
+Listed so no one reads capability into silence.
+
+| Area | Reality |
+|---|---|
+| Content ingestion | No operator UI. **No code path anywhere creates, updates, publishes or withdraws a paper.** Papers exist only via the seed. `requireRole`, `validateUpload`, `generateStorageKey` and `checksumOf` exist and are called from nowhere |
+| Takedown | Cannot be performed except by direct SQL |
+| Diagnostic assessment | No dedicated diagnostic. The profile is built from whatever the student happens to practise |
+| Recommendation history | Recommendations are computed per render. Nothing records what was recommended, whether it was taken, or whether it helped |
+| Difficulty adaptation | Difficulty is chosen by the student; class level sets the default only. Nothing adapts it from performance |
+| Common-mistake detection | Not implemented. No distractor-level or error-pattern analysis |
+| Time-pressure analysis | `ExamAnswer` has no per-question timing, so timed-vs-untimed accuracy cannot be compared |
+| Mastery states | Four standings (`NEEDS_WORK`/`MIXED`/`SECURE`/`NOT_ENOUGH_EVIDENCE`), not the seven-state model |
+| NPSE/BECE/WASSCE experiences | One shared experience. No age-appropriate variation, no progressive hints, no gamification |
+| Exam readiness | Deliberately absent. Prompts forbid readiness claims and the dashboard says the numbers are not a prediction. **This conflicts with the brief and needs a decision** |
+| Teacher content workflow | Teachers author mock exams only. No material upload, no review/approval pipeline, no path into the knowledge base |
+| RAG | Keyword retrieval over `ContentChunk`, not embeddings. Corpus is seed data |
+| Question bank | The `Question` table is never written or read. `ContentRights` is written by the seed and read by nothing |
+| Landing page | Not started. A brief exists (`NPC_Landing_Page_Claude_Master_Prompt.txt`) |
+| Parent/guardian | Not started |
+
+---
+
+## Known issues
+
+1. **AI has never run against a real provider.** `AI_PROVIDER=disabled`. The
+   pipeline is proven with a stub; answer quality, syllabus alignment and
+   hallucination rate are unmeasured.
+2. **Topic tagging quality is unmeasured.** No question has ever been tagged by
+   a real model. Until it has, the evidence floor is doing more work than the
+   tagger.
+3. **Storage is unconfigured.** No Cloudinary credentials, so no paper file has
+   ever been served. The viewer reports this honestly.
+4. **Rate limiting is in-process.** Correct on one instance; per-instance on
+   several. `setRateLimitStore()` is the seam.
+5. **`x-forwarded-for` is trusted unconditionally**, so per-IP limits are
+   evadable. The per-account limit contains the risk.
+6. **Auth placement is inconsistent** — in the route handler for 30 of 31 API
+   routes, in the service layer for the integrity endpoint. Not a hole, but the
+   asymmetry is how one gets made later.
+7. **E2E state is shared between projects.** Desktop hands in the seeded mock,
+   so mobile correctly skips one test. Sign-ins must be cached or the per-IP
+   auth limit starves later specs.
+
+---
+
+## Next
+
+In the order I would take them:
+
+1. **Landing page** — a brief exists and it is self-contained.
+2. **Recommendation history** — record what was recommended and what followed.
+   Cheap now, and it is the only way to learn whether any of this helps.
+3. **Per-question timing** on `ExamAnswer`, which unblocks time-pressure
+   analysis.
+4. **A minimal rights-operator path** — one authenticated route behind
+   `requireRole` that sets publication and rights status. Makes FR-16/FR-17
+   demonstrable and provides a takedown.
+5. **Decide the readiness question.** The build refuses to predict outcomes; the
+   brief asks for a readiness indicator. Both are defensible. Pick one.
