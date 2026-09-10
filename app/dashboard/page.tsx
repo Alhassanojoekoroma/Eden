@@ -66,7 +66,7 @@ export default async function DashboardPage() {
               <span className="block truncate text-[1.0625rem] font-semibold">
                 Finish {data.unfinished.practiceSet.title}
               </span>
-              <span className="mt-1 block text-caption text-white/60">
+              <span className="mt-1 block text-caption text-lavender">
                 {data.unfinished.practiceSet.subject.name} ·{' '}
                 {data.unfinished.totalQuestions} questions · started{' '}
                 {formatWhen(data.unfinished.startedAt)}
@@ -433,13 +433,17 @@ function Stat({
   hint?: string;
 }) {
   return (
+    // The icon sits inside the <dt> rather than beside it: a <div> in a <dl> may
+    // only contain a dt/dd group, and a leading <span> broke that grouping.
     <div className="flex items-center gap-3 p-4">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface text-ink-subtle">
-        <Icon name={icon} size={16} />
-      </span>
-      <dt className="min-w-0 flex-1 text-body text-ink-muted">
-        {label}
-        {hint ? <span className="block text-caption text-ink-subtle">{hint}</span> : null}
+      <dt className="flex min-w-0 flex-1 items-center gap-3 text-body text-ink-muted">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface text-ink-subtle">
+          <Icon name={icon} size={16} />
+        </span>
+        <span className="min-w-0">
+          {label}
+          {hint ? <span className="block text-caption text-ink-subtle">{hint}</span> : null}
+        </span>
       </dt>
       <dd className="shrink-0 text-[1.25rem] font-semibold tabular-nums tracking-[-0.02em] text-ink">
         {value}

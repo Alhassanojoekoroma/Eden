@@ -17,10 +17,21 @@ const config: Config = {
           softer: '#F5F3FF',
           ink: '#3F2DDD',
         },
+        // Greys are darker than a purely visual choice would make them, because
+        // WCAG AA needs 4.5:1 for normal text and the previous `subtle`
+        // (#88858D) measured 3.16:1 on the sunken surface — an automated axe
+        // scan flagged it as a serious violation on every page. `muted` was
+        // darkened alongside it so the two tiers stay visibly distinct rather
+        // than collapsing into one. Measured worst-case ratios across
+        // surface/raised/sunken: muted 6.60:1, subtle 4.51:1.
+        //
+        // `faint` is intentionally below the text threshold: it is only for
+        // decorative icons and input placeholders, never for text that carries
+        // information on its own.
         ink: {
           DEFAULT: '#101014',
-          muted: '#6D6A72',
-          subtle: '#88858D',
+          muted: '#55535A',
+          subtle: '#6E6C74',
           faint: '#B4B2BA',
         },
         surface: {

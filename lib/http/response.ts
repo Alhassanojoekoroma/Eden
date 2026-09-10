@@ -2,6 +2,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { ZodError, type ZodType, type ZodTypeDef } from 'zod';
 import { AppError, ERROR_CODES, badRequest, internalError, type ErrorDetail } from './errors';
+import { log } from '@/lib/observability/logger';
 
 /**
  * Response envelope from API spec section 2:
@@ -82,13 +83,18 @@ export function handler<Args extends unknown[]>(
 
       if (error instanceof AppError) {
         if (error.status >= 500 && error.internal) {
-          console.error(`[${requestId}] ${error.code}: ${error.internal}`);
+          log.error('request.failed', undefined, {
+            requestId,
+            code: error.code,
+            status: error.status,
+            detail: error.internal,
+          });
         }
         return withRequestId(fail(error, requestId), requestId);
       }
 
       // Unknown failure: log the detail server-side, return nothing revealing.
-      console.error(`[${requestId}] Unhandled error:`, error);
+      log.error('request.unhandled', error, { requestId });
       return withRequestId(fail(internalError(), requestId), requestId);
     }
   };

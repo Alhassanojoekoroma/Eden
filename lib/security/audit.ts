@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/db/prisma';
+import { log } from '@/lib/observability/logger';
 
 /**
  * Security / content audit trail (Threat Model section 3, Content Ingestion spec
@@ -46,6 +47,6 @@ export async function recordAudit(params: {
     });
   } catch (error) {
     // Auditing must never break the user-facing request.
-    console.error('Failed to write audit event', params.eventType, error);
+    log.error('audit.write_failed', error, { eventType: params.eventType });
   }
 }

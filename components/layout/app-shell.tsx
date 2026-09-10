@@ -110,7 +110,7 @@ export function AppShell({
             ))}
           </ul>
 
-          <p className="px-3 pb-2 pt-6 text-caption font-semibold uppercase tracking-[0.12em] text-white/40">
+          <p className="px-3 pb-2 pt-6 text-caption font-semibold uppercase tracking-[0.12em] text-white/55">
             Your work
           </p>
           <ul className="space-y-0.5">
@@ -135,9 +135,9 @@ export function AppShell({
               <span className="block truncate text-caption font-semibold text-white">
                 {user.displayName}
               </span>
-              <span className="block truncate text-caption text-white/50">{user.email}</span>
+              <span className="block truncate text-caption text-white/60">{user.email}</span>
             </span>
-            <Icon name="settings" size={16} className="shrink-0 text-white/50" />
+            <Icon name="settings" size={16} className="shrink-0 text-white/60" />
           </Link>
 
           <form action={logoutAction} className="mt-1 border-t border-white/10 pt-1">

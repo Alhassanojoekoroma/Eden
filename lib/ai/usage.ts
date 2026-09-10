@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db/prisma';
 import { env } from '@/lib/env';
 import { WINDOW, enforceRateLimit } from '@/lib/security/rate-limit';
 import { AppError, ERROR_CODES } from '@/lib/http/errors';
+import { log } from '@/lib/observability/logger';
 
 /**
  * AI usage telemetry and abuse controls (AI/RAG spec section 11).
@@ -39,7 +40,7 @@ export async function recordAIUsage(params: {
       },
     });
   } catch (error) {
-    console.error('Failed to record AI usage', error);
+    log.error('ai.usage.write_failed', error);
   }
 }
 

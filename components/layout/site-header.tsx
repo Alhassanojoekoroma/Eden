@@ -68,7 +68,7 @@ export function SiteHeader({
                   className={cn(
                     'rounded-sm px-3 py-2 text-caption font-semibold transition',
                     isActive(item.href)
-                      ? 'bg-white/15 text-white'
+                      ? 'bg-white/10 text-white'
                       : 'text-lavender hover:bg-white/10 hover:text-white',
                   )}
                 >
@@ -136,7 +136,7 @@ export function SiteHeader({
                   aria-current={isActive(item.href) ? 'page' : undefined}
                   className={cn(
                     'block rounded-sm px-3 py-3 text-body font-semibold',
-                    isActive(item.href) ? 'bg-white/15 text-white' : 'text-lavender',
+                    isActive(item.href) ? 'bg-white/10 text-white' : 'text-lavender',
                   )}
                 >
                   {item.label}

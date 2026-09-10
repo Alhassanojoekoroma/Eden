@@ -8,6 +8,7 @@ import {
   submitAttempt,
 } from '@/lib/learning/service';
 import type { SyncEventInput, SyncEventResult } from './schemas';
+import { log } from '@/lib/observability/logger';
 
 /**
  * Idempotent synchronisation of queued offline events (Offline spec sections
@@ -92,7 +93,7 @@ async function processOne(userId: string, event: SyncEventInput): Promise<SyncEv
     });
 
     if (!isConflict && !(error instanceof AppError)) {
-      console.error('Sync event failed', event.eventType, error);
+      log.error('sync.event_failed', error, { eventType: event.eventType });
     }
 
     return {

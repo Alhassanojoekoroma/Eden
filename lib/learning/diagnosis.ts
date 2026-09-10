@@ -30,7 +30,27 @@ export const DIAGNOSIS = {
   TREND_WINDOW: 4,
   /** Percentage-point change that counts as a real move rather than noise. */
   TREND_SENSITIVITY: 10,
+  /**
+   * Days after which an answer counts half as much.
+   *
+   * A student who struggled with fractions in March and has answered well since
+   * should not still be told to revise fractions. Exponential decay expresses
+   * that without discarding history: old answers keep contributing, they just
+   * stop dominating. Chosen over a fixed cutoff because a cutoff makes evidence
+   * vanish on an arbitrary day.
+   */
+  HALF_LIFE_DAYS: 45,
+  /**
+   * After this long with no answers, a topic's standing is reported as stale.
+   *
+   * Not the same as weak. It means the evidence is old enough that it describes
+   * who the student was, not who they are, and the honest move is to reassess
+   * rather than keep asserting a months-old verdict.
+   */
+  STALE_AFTER_DAYS: 90,
 } as const;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type TopicStanding = 'NEEDS_WORK' | 'MIXED' | 'SECURE' | 'NOT_ENOUGH_EVIDENCE';
 export type TrendDirection = 'IMPROVING' | 'DECLINING' | 'STEADY' | 'UNKNOWN';
@@ -54,8 +74,19 @@ export interface TopicDiagnosis {
   subjectSlug: string;
   answered: number;
   correct: number;
-  /** Percentage, rounded. Always present — `standing` says whether to trust it. */
+  /**
+   * Plain percentage of answers correct, rounded. This is the number shown to a
+   * student, because it is a fact about what they did rather than a model.
+   */
   accuracy: number;
+  /**
+   * Recency-weighted accuracy, rounded. This is what `standing` is judged on, so
+   * a topic recovers as soon as recent answers are good rather than waiting for
+   * the historical average to catch up.
+   */
+  weightedAccuracy: number;
+  /** True when the newest answer is older than `STALE_AFTER_DAYS`. */
+  stale: boolean;
   standing: TopicStanding;
   trend: {
     direction: TrendDirection;
@@ -71,6 +102,29 @@ function accuracyOf(records: { isCorrect: boolean }[]): number {
   if (records.length === 0) return 0;
   const correct = records.filter((record) => record.isCorrect).length;
   return Math.round((correct / records.length) * 100);
+}
+
+/** Half-life decay: an answer `HALF_LIFE_DAYS` old is worth half a fresh one. */
+function weightFor(answeredAt: Date, now: Date): number {
+  const ageDays = Math.max(0, (now.getTime() - answeredAt.getTime()) / DAY_MS);
+  return 0.5 ** (ageDays / DIAGNOSIS.HALF_LIFE_DAYS);
+}
+
+function weightedAccuracyOf(records: TopicAnswerRecord[], now: Date): number {
+  let total = 0;
+  let correct = 0;
+
+  for (const record of records) {
+    const weight = weightFor(record.answeredAt, now);
+    total += weight;
+    if (record.isCorrect) correct += weight;
+  }
+
+  // Every answer decayed to nothing: fall back to the plain figure rather than
+  // dividing by zero and reporting a confident 0%.
+  if (total === 0) return accuracyOf(records);
+
+  return Math.round((correct / total) * 100);
 }
 
 function standingFor(accuracy: number, answered: number): TopicStanding {
@@ -115,7 +169,10 @@ function trendFor(sorted: TopicAnswerRecord[]): TopicDiagnosis['trend'] {
  * Returned weakest-first, so the caller can take the top few without re-sorting
  * and a student is shown the thing most worth their next hour.
  */
-export function diagnoseTopics(records: TopicAnswerRecord[]): TopicDiagnosis[] {
+export function diagnoseTopics(
+  records: TopicAnswerRecord[],
+  now: Date = new Date(),
+): TopicDiagnosis[] {
   const byTopic = new Map<string, TopicAnswerRecord[]>();
 
   for (const record of records) {
@@ -131,7 +188,8 @@ export function diagnoseTopics(records: TopicAnswerRecord[]): TopicDiagnosis[] {
       (a, b) => a.answeredAt.getTime() - b.answeredAt.getTime(),
     );
     const first = sorted[0]!;
-    const accuracy = accuracyOf(sorted);
+    const lastAnsweredAt = sorted[sorted.length - 1]!.answeredAt;
+    const weightedAccuracy = weightedAccuracyOf(sorted, now);
 
     diagnoses.push({
       topicId,
@@ -141,14 +199,18 @@ export function diagnoseTopics(records: TopicAnswerRecord[]): TopicDiagnosis[] {
       subjectSlug: first.subjectSlug,
       answered: sorted.length,
       correct: sorted.filter((record) => record.isCorrect).length,
-      accuracy,
-      standing: standingFor(accuracy, sorted.length),
+      accuracy: accuracyOf(sorted),
+      weightedAccuracy,
+      stale: now.getTime() - lastAnsweredAt.getTime() > DIAGNOSIS.STALE_AFTER_DAYS * DAY_MS,
+      // Judged on the weighted figure, so a topic recovers as soon as recent
+      // work is good rather than waiting for the lifetime average to catch up.
+      standing: standingFor(weightedAccuracy, sorted.length),
       trend: trendFor(sorted),
-      lastAnsweredAt: sorted[sorted.length - 1]!.answeredAt,
+      lastAnsweredAt,
     });
   }
 
-  return diagnoses.sort((a, b) => a.accuracy - b.accuracy);
+  return diagnoses.sort((a, b) => a.weightedAccuracy - b.weightedAccuracy);
 }
 
 /** Topics worth studying next: judged weak, weakest first. */
@@ -160,7 +222,7 @@ export function weakTopics(diagnoses: TopicDiagnosis[], limit = 3): TopicDiagnos
 export function secureTopics(diagnoses: TopicDiagnosis[], limit = 3): TopicDiagnosis[] {
   return diagnoses
     .filter((topic) => topic.standing === 'SECURE')
-    .sort((a, b) => b.accuracy - a.accuracy)
+    .sort((a, b) => b.weightedAccuracy - a.weightedAccuracy)
     .slice(0, limit);
 }
 
@@ -170,6 +232,12 @@ export function secureTopics(diagnoses: TopicDiagnosis[], limit = 3): TopicDiagn
  */
 export function describeWeakness(topic: TopicDiagnosis): string {
   const base = `You have answered ${topic.correct} of ${topic.answered} correctly on this topic.`;
+
+  // Stale first: a months-old verdict should invite a fresh attempt rather than
+  // assert what the student can do today.
+  if (topic.stale) {
+    return `${base} It has been a while, so a few questions would show where you stand now.`;
+  }
   if (topic.trend.direction === 'IMPROVING' && topic.trend.delta !== null) {
     return `${base} You are improving — up ${topic.trend.delta} points recently. Keep going.`;
   }
