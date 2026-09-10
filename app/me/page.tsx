@@ -9,6 +9,8 @@ import {
   listRecentActivity,
   listStudyGuides,
   getTopicDiagnosis,
+  listTopicMastery,
+  listDueReviews,
 } from '@/lib/learning/service';
 import type { TopicDiagnosis } from '@/lib/learning/diagnosis';
 import {
@@ -22,6 +24,7 @@ import {
   ProgressBar,
 } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/ui/cn';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,13 +44,15 @@ export default async function MyLearningPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/login?next=/me');
 
-  const [progress, activity, bookmarks, sets, guides, diagnosis] = await Promise.all([
+  const [progress, activity, bookmarks, sets, guides, diagnosis, mastery, due] = await Promise.all([
     getProgress(user.id),
     listRecentActivity(user.id, 8),
     listBookmarks(user.id),
     listPracticeSets(user.id, 5),
     listStudyGuides(user.id, 5),
     getTopicDiagnosis(user.id),
+    listTopicMastery(user.id),
+    listDueReviews(user.id),
   ]);
 
   // Topics with too little evidence are held back rather than shown with a
@@ -125,6 +130,84 @@ export default async function MyLearningPage() {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {/* Due for review — the queue, before the analysis of it. */}
+      {due.length > 0 ? (
+        <section className="mt-8" aria-labelledby="due">
+          <Card>
+            <CardHeader
+              title={<span id="due">Due for review</span>}
+              description="Spaced out so a topic comes back before you forget it, and stops once you have it."
+            />
+            <ul className="divide-y divide-line-soft">
+              {due.map((row) => (
+                <li key={row.topicId} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{row.topic.name}</p>
+                    <p className="mt-0.5 text-caption text-ink-subtle">
+                      {row.topic.subject.name} · {Math.round(row.rawAccuracy * 100)}% correct so far
+                    </p>
+                  </div>
+                  <Link
+                    href={`/practice?subject=${row.topic.subject.slug}&topic=${row.topic.slug}`}
+                    className="text-caption font-semibold text-primary hover:underline"
+                  >
+                    Review now
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      ) : null}
+
+      {/* Confidence heat map — where to spend the next hour, at a glance. */}
+      {mastery.length > 0 ? (
+        <section className="mt-8" aria-labelledby="heatmap">
+          <Card>
+            <CardHeader
+              title={<span id="heatmap">Your topic map</span>}
+              description="Each tile is a topic. Darker means weaker — revise what is weak rather than re-reading what you know."
+            />
+            <ul className="flex flex-wrap gap-2">
+              {mastery.map((row) => {
+                const pct = Math.round(row.masteryScore * 100);
+                return (
+                  <li key={row.topicId}>
+                    <Link
+                      href={`/practice?subject=${row.topic.subject.slug}&topic=${row.topic.slug}`}
+                      className={cn(
+                        'flex min-h-[var(--tap-min,44px)] flex-col justify-center rounded-sm border px-3 py-2 transition-colors',
+                        row.standing === 'NEEDS_WORK'
+                          ? 'border-danger/40 bg-danger-bg'
+                          : row.standing === 'MIXED'
+                            ? 'border-warning/40 bg-warning-bg'
+                            : row.standing === 'SECURE'
+                              ? 'border-success/40 bg-success-bg'
+                              : 'border-line-soft bg-surface-sunken',
+                      )}
+                    >
+                      <span className="text-caption font-semibold text-ink">{row.topic.name}</span>
+                      {/* Text, not colour alone — the figure has to survive greyscale. */}
+                      <span className="text-caption text-ink-muted">
+                        {row.standing === 'NOT_ENOUGH_EVIDENCE'
+                          ? 'not enough yet'
+                          : `${pct}% · ${row.correctCount}/${row.attemptsCount}`}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 text-caption">
+              <Link href="/me/mistakes" className="font-semibold text-primary hover:underline">
+                Review what you got wrong
+                <Icon name="chevron-right" size={14} className="ml-0.5 inline-block align-[-2px]" />
+              </Link>
+            </p>
+          </Card>
         </section>
       ) : null}
 

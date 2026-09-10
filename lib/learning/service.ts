@@ -5,6 +5,7 @@ import { assertOwnership } from '@/lib/auth/session';
 import { AppError, badRequest, conflict, notFound } from '@/lib/http/errors';
 import { PUBLIC_PAPER_FILTER, evaluatePaperAccess } from '@/lib/content/rights';
 import { scoreAttempt, type SubmittedAnswer } from './scoring';
+import { toMasteryUpdate } from './mastery';
 import {
   diagnoseTopics,
   secureTopics,
@@ -528,6 +529,14 @@ export async function submitAttempt(params: {
     });
   });
 
+  // Mastery is recomputed after marking, not during it: the transaction above is
+  // the thing that must not fail, and a diagnosis is derived data that can be
+  // rebuilt from the answers at any time.
+  await updateTopicMastery(params.userId).catch((error: unknown) => {
+    // A failure here must not lose a student's score. Log and move on.
+    console.error('Failed to update topic mastery', error);
+  });
+
   await recordActivity({
     userId: params.userId,
     activityType: 'QUIZ_COMPLETED',
@@ -755,6 +764,140 @@ export async function getTopicDiagnosis(userId: string): Promise<TopicDiagnosis[
   }
 
   return diagnoseTopics(records);
+}
+
+/**
+ * Recomputes and stores this student's topic mastery.
+ *
+ * Called after an attempt is marked. The diagnosis stays the single source of the
+ * rules; this persists its output so the schedule has something to remember and
+ * the dashboard is not recomputing a whole history on every render.
+ */
+export async function updateTopicMastery(userId: string, now: Date = new Date()): Promise<number> {
+  const diagnosis = await getTopicDiagnosis(userId);
+  if (diagnosis.length === 0) return 0;
+
+  const existing = await prisma.topicMastery.findMany({
+    where: { userId },
+    select: { topicId: true, reviewStreak: true },
+  });
+  const streaks = new Map(existing.map((row) => [row.topicId, row.reviewStreak]));
+
+  for (const topic of diagnosis) {
+    const update = toMasteryUpdate(topic, streaks.get(topic.topicId) ?? 0, now);
+    await prisma.topicMastery.upsert({
+      where: { userId_topicId: { userId, topicId: topic.topicId } },
+      create: { userId, ...update },
+      update,
+    });
+  }
+
+  return diagnosis.length;
+}
+
+/**
+ * Topics whose review is due, soonest first.
+ *
+ * Retired topics have a null `nextReviewAt` and are therefore absent rather than
+ * scheduled far in the future — a queue should contain what to do, not everything
+ * that was ever learned.
+ */
+export async function listDueReviews(userId: string, now: Date = new Date(), limit = 5) {
+  return prisma.topicMastery.findMany({
+    where: { userId, nextReviewAt: { not: null, lte: now } },
+    orderBy: { nextReviewAt: 'asc' },
+    take: limit,
+    select: {
+      topicId: true,
+      masteryScore: true,
+      rawAccuracy: true,
+      standing: true,
+      nextReviewAt: true,
+      attemptsCount: true,
+      topic: {
+        select: { name: true, slug: true, subject: { select: { name: true, slug: true } } },
+      },
+    },
+  });
+}
+
+/** The whole mastery grid, for the heat map. Weakest first. */
+export async function listTopicMastery(userId: string) {
+  return prisma.topicMastery.findMany({
+    where: { userId },
+    orderBy: { masteryScore: 'asc' },
+    select: {
+      topicId: true,
+      masteryScore: true,
+      rawAccuracy: true,
+      standing: true,
+      attemptsCount: true,
+      correctCount: true,
+      nextReviewAt: true,
+      lastAttemptedAt: true,
+      topic: {
+        select: { name: true, slug: true, subject: { select: { name: true, slug: true } } },
+      },
+    },
+  });
+}
+
+/**
+ * Every question this student has got wrong, newest first, grouped by topic.
+ *
+ * Always revisitable: a mistake is the most useful thing a student owns and it
+ * should not scroll out of reach behind the attempt it happened in.
+ */
+export async function listMistakes(userId: string, limit = 100) {
+  const answers = await prisma.quizAnswer.findMany({
+    where: { attempt: { userId, status: 'SUBMITTED' }, isCorrect: false },
+    orderBy: { answeredAt: 'desc' },
+    take: limit,
+    select: {
+      id: true,
+      selectedOption: true,
+      answeredAt: true,
+      confidenceBefore: true,
+      attemptId: true,
+      practiceQuestion: {
+        select: {
+          id: true,
+          prompt: true,
+          correctOption: true,
+          explanation: true,
+          options: true,
+          topic: {
+            select: { name: true, slug: true, subject: { select: { name: true, slug: true } } },
+          },
+        },
+      },
+    },
+  });
+
+  // Group by topic so a student sees a pattern rather than a list of incidents.
+  const groups = new Map<
+    string,
+    { topicName: string; topicSlug: string; subjectName: string; subjectSlug: string; items: typeof answers }
+  >();
+
+  for (const answer of answers) {
+    const topic = answer.practiceQuestion?.topic;
+    const key = topic?.slug ?? 'untagged';
+    const existing = groups.get(key);
+    if (existing) {
+      existing.items.push(answer);
+      continue;
+    }
+    groups.set(key, {
+      topicName: topic?.name ?? 'Not tagged to a topic',
+      topicSlug: topic?.slug ?? '',
+      subjectName: topic?.subject.name ?? '',
+      subjectSlug: topic?.subject.slug ?? '',
+      items: [answer],
+    });
+  }
+
+  return [...groups.values()].sort((a, b) => b.items.length - a.items.length);
 }
 
 // --- Dashboard ---------------------------------------------------------------

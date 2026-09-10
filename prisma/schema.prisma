@@ -228,6 +228,7 @@ model User {
   aiUsage        AIUsage[]
   syncEvents     SyncEvent[]
   offlinePacks   OfflinePackInstall[]
+  topicMastery   TopicMastery[]
 
   // Phase 2
   schoolMemberships SchoolMembership[]
@@ -355,6 +356,7 @@ model Topic {
   practiceSets      PracticeSet[]
   practiceQuestions PracticeQuestion[]
   mockExamQuestions MockExamQuestion[]
+  masteryRecords    TopicMastery[]
   studyGuides       StudyGuide[]
   contentChunks     ContentChunk[]
 
@@ -385,8 +387,13 @@ model Paper {
   rightsStatus       RightsStatus       @default(UNKNOWN)
   distributionMode   DistributionMode   @default(NONE)
 
-  /// True for seeded demonstration records that are NOT real examination papers.
-  isDemoContent Boolean @default(false)
+  /// True for seeded stand-in records that are NOT real examination papers.
+  ///
+  /// One flag, two jobs, deliberately: it drives the student-facing demonstration
+  /// badge, and it is the sole predicate `npm run seed:purge-mock` deletes on when
+  /// real digitised papers arrive. Named to match Question.isMockData and
+  /// Solution.isMockData so the purge is the same word in all three tables.
+  isMockData Boolean @default(false)
 
   /// Scan of the original document, before OCR. Null until one is uploaded.
   sourceScanUrl String?
@@ -398,6 +405,13 @@ model Paper {
   /// No paper reaches a student without one.
   rightsBasis       String
   rightsDocumentUrl String?
+
+  /// Who accepted this paper as genuine, and when. Denormalised from the current
+  /// ContentVerification row for the same reason verificationStatus is: so the read
+  /// path that shows a student *who* vouched for a paper stays a single query.
+  /// Null until someone has actually verified it.
+  verifiedBy String?
+  verifiedAt DateTime?
 
   /// Materialised keyword blob used by the search query (exam + subject + title + topics).
   searchText String @default("")
@@ -417,6 +431,7 @@ model Paper {
   @@index([subjectId, year])
   @@index([publicationStatus, verificationStatus])
   @@index([year])
+  @@index([isMockData])
 }
 
 model PaperAsset {
@@ -565,9 +580,13 @@ model Solution {
 
   /// One per examination level. Served by matching the student's own level — never
   /// chosen by the client.
-  explanationNPSE   String?
-  explanationBECE   String?
-  explanationWASSCE String?
+  ///
+  /// All three are required. A solution carrying only the register it was written
+  /// for cannot be shown to the other two thirds of the students, and a nullable
+  /// column invites exactly that: an explanation written once and left half-filled.
+  explanationNPSE   String
+  explanationBECE   String
+  explanationWASSCE String
 
   /// Nothing unverified is ever served to a student.
   verificationStatus VerificationStatus @default(UNVERIFIED)
@@ -684,8 +703,57 @@ model QuizAnswer {
   isCorrect          Boolean
   answeredAt         DateTime          @default(now())
 
+  /// Time spent on this question. Null when the client did not report it, which
+  /// is why it is nullable rather than defaulted to zero — a zero would look like
+  /// an instant answer and quietly poison any timing analysis.
+  timeTakenMs        Int?
+  /// True when the student changed their mind before submitting.
+  answerChanged      Boolean           @default(false)
+  /// 1 not sure, 2 fairly sure, 3 very sure. Optional, asked before the answer is
+  /// revealed. Wrong-and-confident is a different problem from wrong-and-unsure:
+  /// the first is a misconception the student does not know they hold.
+  confidenceBefore   Int?
+
   @@unique([attemptId, practiceQuestionId])
   @@index([attemptId])
+}
+
+/// A student's standing on one topic, persisted.
+///
+/// The diagnosis is derived from raw answers and could stay derived, but three
+/// things need it stored: spaced repetition has to remember when a topic is next
+/// due, the dashboard should not recompute a full history on every render, and a
+/// change in mastery is itself a fact worth keeping — without a stored value there
+/// is nothing to compare against and "you improved" cannot be said honestly.
+model TopicMastery {
+  id        String @id @default(cuid())
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId   String
+  topic     Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  attemptsCount Int @default(0)
+  correctCount  Int @default(0)
+  /// 0..1, recency-weighted. The number the schedule and the heat map read.
+  masteryScore  Float @default(0)
+  /// Plain lifetime accuracy, 0..1. What a student is shown, because it is a fact
+  /// about what they did rather than a model.
+  rawAccuracy   Float @default(0)
+  /// NEEDS_WORK / MIXED / SECURE / NOT_ENOUGH_EVIDENCE, from the diagnosis rules.
+  standing      String @default("NOT_ENOUGH_EVIDENCE")
+
+  lastAttemptedAt DateTime?
+  /// When this topic should next be put in front of the student. Null while there
+  /// is too little evidence to schedule anything.
+  nextReviewAt    DateTime?
+  /// How many times this topic has come round on the schedule. Drives the interval.
+  reviewStreak    Int       @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, topicId])
+  @@index([userId, nextReviewAt])
+  @@index([userId, masteryScore])
 }
 
 // ---------------------------------------------------------------------------
