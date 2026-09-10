@@ -58,11 +58,20 @@ const config: Config = {
         display: ['var(--font-dm-sans)', 'DM Sans', 'Inter', 'Arial', 'sans-serif'],
       },
       fontSize: {
-        // Scale from the design system's type list.
-        caption: ['0.6875rem', { lineHeight: '1rem' }],
-        body: ['0.875rem', { lineHeight: '1.25rem' }],
-        title: ['1.25rem', { lineHeight: '1.6rem', letterSpacing: '-0.01em' }],
-        heading: ['2rem', { lineHeight: '2.25rem', letterSpacing: '-0.03em' }],
+        // Scale from the design system's type list, expressed as custom properties
+        // so one attribute on <html> can retune it per examination level. The
+        // fallbacks are the original values, so nothing changes for BECE or for a
+        // signed-out visitor.
+        caption: ['var(--type-caption, 0.6875rem)', { lineHeight: 'var(--type-caption-lh, 1rem)' }],
+        body: ['var(--type-body, 0.875rem)', { lineHeight: 'var(--type-body-lh, 1.25rem)' }],
+        title: [
+          'var(--type-title, 1.25rem)',
+          { lineHeight: 'var(--type-title-lh, 1.6rem)', letterSpacing: '-0.01em' },
+        ],
+        heading: [
+          'var(--type-heading, 2rem)',
+          { lineHeight: 'var(--type-heading-lh, 2.25rem)', letterSpacing: '-0.03em' },
+        ],
         display: ['3rem', { lineHeight: '1.05', letterSpacing: '-0.045em' }],
         'display-lg': ['3.625rem', { lineHeight: '1.03', letterSpacing: '-0.055em' }],
       },

@@ -5,6 +5,73 @@
 @layer base {
   :root {
     color-scheme: light;
+
+    /* Level-aware tokens (WP2). These defaults are the existing design system, so
+       a signed-out visitor and a BECE student get exactly what was here before.
+       Kept in step with lib/theme/levels.ts, which is the source the provider and
+       the dev switcher read. */
+    --type-caption: 0.6875rem;
+    --type-caption-lh: 1rem;
+    --type-body: 0.875rem;
+    --type-body-lh: 1.25rem;
+    --type-title: 1.25rem;
+    --type-title-lh: 1.6rem;
+    --type-heading: 2rem;
+    --type-heading-lh: 2.25rem;
+    --tap-min: 44px;
+    --density: 1;
+    --radius-card: 18px;
+  }
+
+  /* Ages ~10-12: bigger text, more air, larger targets. */
+  [data-exam-level='NPSE'] {
+    --type-caption: 0.8125rem;
+    --type-caption-lh: 1.25rem;
+    --type-body: 1.0625rem;
+    --type-body-lh: 1.6rem;
+    --type-title: 1.5rem;
+    --type-title-lh: 1.9rem;
+    --type-heading: 2.25rem;
+    --type-heading-lh: 2.5rem;
+    --tap-min: 52px;
+    --density: 1.25;
+    --radius-card: 22px;
+  }
+
+  /* The existing scale, stated explicitly so the middle case is not an accident. */
+  [data-exam-level='BECE'] {
+    --type-caption: 0.6875rem;
+    --type-caption-lh: 1rem;
+    --type-body: 0.875rem;
+    --type-body-lh: 1.25rem;
+    --type-title: 1.25rem;
+    --type-title-lh: 1.6rem;
+    --type-heading: 2rem;
+    --type-heading-lh: 2.25rem;
+    --tap-min: 44px;
+    --density: 1;
+    --radius-card: 18px;
+  }
+
+  /* Ages ~16-19: more of the syllabus visible at once. */
+  [data-exam-level='WASSCE'] {
+    --type-caption: 0.6875rem;
+    --type-caption-lh: 0.95rem;
+    --type-body: 0.8125rem;
+    --type-body-lh: 1.15rem;
+    --type-title: 1.125rem;
+    --type-title-lh: 1.45rem;
+    --type-heading: 1.75rem;
+    --type-heading-lh: 2rem;
+    --tap-min: 44px;
+    --density: 0.9;
+    --radius-card: 14px;
+  }
+
+  /* Anything tappable respects the level's minimum. Applied by attribute rather
+     than by editing every button, so there is still one button component. */
+  [data-exam-level] :where(button, a[role='button'], [type='submit'], select) {
+    min-height: var(--tap-min);
   }
 
   html {

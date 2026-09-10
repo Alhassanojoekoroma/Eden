@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import { DM_Sans, Inter } from 'next/font/google';
 import { contactLabel, getCurrentUser } from '@/lib/auth/session';
+import { toExamLevel } from '@/lib/theme/levels';
+import { ThemeSwitcher } from '@/components/theme/theme-switcher';
 import { isAIConfigured } from '@/lib/env';
 import { AppShell } from '@/components/layout/app-shell';
 import { PublicShell } from '@/components/layout/public-shell';
@@ -56,6 +59,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
   const aiAvailable = isAIConfigured();
 
+  // WP2: one attribute drives the whole token set. Read from the account, so the
+  // student never picks a theme — the examination they chose at signup is the
+  // theme. Guests and BECE students get the existing design system unchanged.
+  const accountLevel = toExamLevel(user?.examFocus);
+
+  // Development only: a preview cookie set by the dev switcher. Read here so the
+  // preview goes through the same server render a student's own level does — a
+  // preview that renders differently from production is worse than no preview.
+  const isDev = process.env.NODE_ENV === 'development';
+  const preview = isDev ? (await cookies()).get('pps_theme_preview')?.value : undefined;
+  const previewLevel =
+    preview === 'NPSE' || preview === 'BECE' || preview === 'WASSCE' ? preview : null;
+  const examLevel = previewLevel ?? accountLevel;
+
   return (
     // Browser extensions commonly add attributes to <html> and <body> before
     // React hydrates (ColorZilla writes cz-shortcut-listen, for example).
@@ -64,6 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       className={`${inter.variable} ${dmSans.variable}`}
+      data-exam-level={examLevel}
       suppressHydrationWarning
     >
       <body className="bg-surface" suppressHydrationWarning>
@@ -86,6 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
 
         <ServiceWorkerRegistrar />
+        {isDev ? <ThemeSwitcher actual={examLevel} overridden={previewLevel !== null} /> : null}
       </body>
     </html>
   );
