@@ -2,7 +2,7 @@
 
 Working state across sessions. Updated at the end of each working block.
 
-**Last updated:** 2026-09-10 (WP4, WP5, WP1, WP6 complete)
+**Last updated:** 2026-09-10 (WP4, WP5, WP1, WP6, WP2, WP3, WP7 complete)
 
 ---
 
@@ -18,7 +18,7 @@ automatic marking).
 |---|---|---|
 | Typecheck | PASS | 2026-09-10 |
 | Lint | PASS | 2026-09-10 |
-| Unit + integration | PASS — 311 tests, 73s | 2026-09-10 |
+| Unit + integration | PASS — 325 tests, 78s | 2026-09-10 |
 | End-to-end | PASS — 149 passed, 1 skipped by design | 2026-09-10 |
 | Accessibility (axe) | PASS — 22 scans, 11 pages × 2 viewports | 2026-09-10 |
 | Production build | PASS | 2026-09-10 |
@@ -160,15 +160,27 @@ Order used: WP4 → WP5 → WP1 → WP2 → WP6 → WP3 → WP7 → WP8 → WP9 
 | WP5 | Seed 9 papers, 128 questions, 3 explanation registers | **DONE** — all five specimens present |
 | WP1 | Signup stripped to four inputs; phone **or** email | **DONE** — verified end to end in a browser |
 | WP6 | Dashboard/library silent personalisation | **DONE** — verified in a browser |
-| WP2 | Level-aware theming (`ThemeProvider`, dev switcher) | **NOT STARTED** |
-| WP3 | Landing page rebuild (rotating hero, scroll animation) | **NOT STARTED** |
-| WP7 | Attempts, mastery, spaced repetition, heat map | **PARTIAL** — `QuizAnswer`, `diagnoseTopics` and recency weighting exist; **no** `TopicMastery` table, no `nextReviewAt`, no confidence capture, no mistake-review route |
+| WP2 | Level-aware theming (`ThemeProvider`, dev switcher) | **DONE** — verified at all three levels |
+| WP3 | Landing page rebuild (rotating hero, scroll animation) | **DONE** — verified at 1280px and 360px |
+| WP7 | Attempts, mastery, spaced repetition, heat map | **DONE except the confidence prompt** — `TopicMastery`, 3/7/14/30 ladder, mistake review and heat map all live; nothing yet *asks* how sure a student is, so `confidenceBefore` is always null |
 | WP8 | Interaction toolkit (equations, diagrams, annotation, tables) | **NOT STARTED** — the seeded specimens exist to build against |
 | WP9 | AI layer (single provider file, grounding, cache, classifier) | **PARTIAL** — provider adapter, retrieval, validation and quotas exist; **no** explanation cache, no error classifier, no study-plan generator, and it has never run against a real provider |
 | WP10 | Offline, downloadable bundles, encrypted app storage | **PARTIAL** — service worker and sync exist; packs store only a manifest; **no** encrypted IndexedDB storage |
 | WP11 | Engagement with guardrails | **NOT STARTED** |
 
-### Deviations to sanction or overrule
+#### A trap worth knowing about
+
+Running two vitest processes against the one test database at the same time
+produces a convincing impersonation of a broken product: unique-constraint
+collisions, foreign-key violations, dozens of failures across unrelated files.
+It happened here because a targeted run was started while `npm run verify` was
+still going in the background. `fileParallelism` is already off; that only guards
+*within* a run. If a suite fails in a way that looks structural, check nothing
+else is touching `pastpaper_salone_test` before believing it.
+
+---
+
+## Deviations to sanction or overrule
 
 1. **`classLevel` was kept.** WP1 says remove the class question; it is gone from
    signup but still in Settings, because it pitches AI explanations and sets the
