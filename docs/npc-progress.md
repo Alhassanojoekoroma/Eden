@@ -2,7 +2,7 @@
 
 Working state across sessions. Updated at the end of each working block.
 
-**Last updated:** 2026-09-10
+**Last updated:** 2026-09-10 (WP4, WP5, WP1, WP6 complete)
 
 ---
 
@@ -147,6 +147,40 @@ Listed so no one reads capability into silence.
 7. **E2E state is shared between projects.** Desktop hands in the seeded mock,
    so mobile correctly skips one test. Sign-ins must be cached or the per-IP
    auth limit starves later specs.
+
+---
+
+## Build brief — work package status
+
+Order used: WP4 → WP5 → WP1 → WP2 → WP6 → WP3 → WP7 → WP8 → WP9 → WP10 → WP11.
+
+| WP | What | State |
+|---|---|---|
+| WP4 | Content schema (`Question`, `Option`, `Solution`) | **DONE** — verified against the database |
+| WP5 | Seed 9 papers, 128 questions, 3 explanation registers | **DONE** — all five specimens present |
+| WP1 | Signup stripped to four inputs; phone **or** email | **DONE** — verified end to end in a browser |
+| WP6 | Dashboard/library silent personalisation | **DONE** — verified in a browser |
+| WP2 | Level-aware theming (`ThemeProvider`, dev switcher) | **NOT STARTED** |
+| WP3 | Landing page rebuild (rotating hero, scroll animation) | **NOT STARTED** |
+| WP7 | Attempts, mastery, spaced repetition, heat map | **PARTIAL** — `QuizAnswer`, `diagnoseTopics` and recency weighting exist; **no** `TopicMastery` table, no `nextReviewAt`, no confidence capture, no mistake-review route |
+| WP8 | Interaction toolkit (equations, diagrams, annotation, tables) | **NOT STARTED** — the seeded specimens exist to build against |
+| WP9 | AI layer (single provider file, grounding, cache, classifier) | **PARTIAL** — provider adapter, retrieval, validation and quotas exist; **no** explanation cache, no error classifier, no study-plan generator, and it has never run against a real provider |
+| WP10 | Offline, downloadable bundles, encrypted app storage | **PARTIAL** — service worker and sync exist; packs store only a manifest; **no** encrypted IndexedDB storage |
+| WP11 | Engagement with guardrails | **NOT STARTED** |
+
+### Deviations to sanction or overrule
+
+1. **`classLevel` was kept.** WP1 says remove the class question; it is gone from
+   signup but still in Settings, because it pitches AI explanations and sets the
+   default quiz difficulty. Deleting the column would have destroyed working
+   behaviour built earlier at the owner's request.
+2. **`examFocus` is the brief's `examLevel`.** Same concept, existing name, 14
+   files. Not renamed.
+3. **`isDemoContent` (Paper) vs `isMockData` (Question/Solution)** — two names for
+   one idea. One should win.
+4. **WP5 question counts** average 14 per paper against the brief's 20–30. The
+   MCQ papers hit the range; the structured papers are short because each carries
+   a full mark scheme, working steps and three registers.
 
 ---
 
