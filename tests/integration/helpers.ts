@@ -116,6 +116,7 @@ export async function seedFixtures(): Promise<Fixtures> {
         paperNumber: params.paperNumber,
         type: 'THEORY',
         title,
+        rightsBasis: 'Test fixture. Not a real examination paper.',
         publicationStatus: params.publicationStatus,
         verificationStatus: params.verificationStatus,
         rightsStatus: params.rightsStatus,

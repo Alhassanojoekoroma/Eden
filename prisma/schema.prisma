@@ -90,6 +90,24 @@ enum PaperType {
   MARKING_SCHEME
 }
 
+/// Progress of a scanned paper through transcription.
+enum OcrStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETE
+  FAILED
+}
+
+/// What kind of answer a question asks for. Drives which interaction component
+/// renders it, so it is a property of the question rather than a display choice.
+enum QuestionFormat {
+  MULTIPLE_CHOICE
+  SHORT_ANSWER
+  STRUCTURED
+  ESSAY
+  PRACTICAL
+}
+
 enum QuestionSourceType {
   VERIFIED // transcribed from a verified past paper
   TEACHER // Phase 2, teacher-authored
@@ -365,6 +383,17 @@ model Paper {
   /// True for seeded demonstration records that are NOT real examination papers.
   isDemoContent Boolean @default(false)
 
+  /// Scan of the original document, before OCR. Null until one is uploaded.
+  sourceScanUrl String?
+  ocrStatus     OcrStatus @default(NOT_STARTED)
+
+  /// Why we are allowed to serve this paper, in plain words — a licence, a written
+  /// permission, a public-domain determination. Required, and deliberately free text:
+  /// the answer is a sentence a person must be able to read and check, not a code.
+  /// No paper reaches a student without one.
+  rightsBasis       String
+  rightsDocumentUrl String?
+
   /// Materialised keyword blob used by the search query (exam + subject + title + topics).
   searchText String @default("")
 
@@ -438,28 +467,117 @@ model ContentVerification {
 // Question bank (verified) — kept strictly separate from AI practice material
 // ---------------------------------------------------------------------------
 
+/// A question from a real examination paper — the curated bank.
+///
+/// Distinct from `PracticeQuestion` (AI-generated, disposable, owned by one student)
+/// and `MockExamQuestion` (teacher-authored, owned by a school). This is the third
+/// and most valuable kind: transcribed from an actual paper, human-verified, shared
+/// by everyone. The table already existed and was never used; WP4 fills it in rather
+/// than adding a fourth question concept.
 model Question {
-  id          String             @id @default(cuid())
-  subjectId   String
-  subject     Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  topicId     String?
-  topic       Topic?             @relation(fields: [topicId], references: [id], onDelete: SetNull)
-  paperId     String?
-  paper       Paper?             @relation(fields: [paperId], references: [id], onDelete: SetNull)
-  sourceType  QuestionSourceType
-  prompt      String
-  options     Json?
-  answer      String?
-  explanation String?
-  difficulty  Difficulty?
-  isVerified  Boolean            @default(false)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  id             String             @id @default(cuid())
+  subjectId      String
+  subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  /// Required. A question whose topic is unknown cannot inform the weakness map,
+  /// which makes it worthless for everything downstream of practice.
+  topicId        String
+  topic          Topic              @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  /// Finer than a topic — "balancing equations" beneath "chemical reactions".
+  /// Free text for now; promote to an entity once the syllabus tagging settles.
+  subTopic       String
+  paperId        String?
+  paper          Paper?             @relation(fields: [paperId], references: [id], onDelete: SetNull)
+  /// Position on the paper as printed ("4", "4(b)", "4(b)(ii)").
+  questionNumber String
+  sourceType     QuestionSourceType
+  /// Named `prompt` to match PracticeQuestion and MockExamQuestion. The brief calls
+  /// this questionText; one name across three tables is worth more than matching a
+  /// document's wording.
+  prompt         String
+  questionType   QuestionFormat
+  /// 1 (easiest) to 5 (hardest), enforced by a database check constraint.
+  ///
+  /// Deliberately finer than the three-value `Difficulty` enum used for AI practice:
+  /// that one is an instruction to a model, this one is a property of a real question
+  /// measured against a real cohort.
+  difficultyLevel Int
+  diagramUrl     String?
+  marks          Int
+  isVerified     Boolean            @default(false)
+  /// Seeded stand-in for real content. Purgeable in one query.
+  isMockData     Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
-  answers QuizAnswer[]
+  options  Option[]
+  solution Solution?
+  answers  QuizAnswer[]
 
+  @@unique([paperId, questionNumber])
   @@index([subjectId, topicId])
+  @@index([topicId, subTopic])
   @@index([sourceType, isVerified])
+  @@index([isMockData])
+}
+
+/// One choice on a multiple-choice question.
+///
+/// Relational rather than the JSON blob `PracticeQuestion` uses, because these are
+/// curated and queried: "which distractor do students pick most often" is the
+/// question that finds a misconception, and it cannot be asked of a JSON column.
+model Option {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  /// "A", "B", "C", "D".
+  label      String
+  text       String
+  isCorrect  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([questionId, label])
+  @@index([questionId])
+}
+
+/// The verified answer, and the three pre-written explanations.
+///
+/// The explanations are generated and human-checked **offline**, then served
+/// verbatim at runtime. That is what makes an explanation available with no network
+/// and at no per-request cost — and it is the mechanism behind the rule that the AI
+/// never invents an answer: at runtime there is nothing to invent, only a stored
+/// string to hand over.
+model Solution {
+  id         String   @id @default(cuid())
+  questionId String   @unique
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  officialAnswer String
+  /// What a marker awards a mark for, in order.
+  markingPoints  String[]
+  /// The method, step by step. Also the target that step-by-step working is checked
+  /// against, so a student earns credit for method rather than only a final answer.
+  workingSteps   String[]
+
+  /// One per examination level. Served by matching the student's own level — never
+  /// chosen by the client.
+  explanationNPSE   String?
+  explanationBECE   String?
+  explanationWASSCE String?
+
+  /// Nothing unverified is ever served to a student.
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  verifiedBy         String?
+  verifiedAt         DateTime?
+  /// True when a model wrote the first draft. Does not imply it was checked —
+  /// `verificationStatus` is the only thing that says that.
+  isAIDrafted        Boolean            @default(false)
+
+  isMockData Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([verificationStatus])
+  @@index([isMockData])
 }
 
 // ---------------------------------------------------------------------------
