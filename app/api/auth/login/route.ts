@@ -25,7 +25,7 @@ export const POST = handler(async (request: NextRequest) => {
   const input = await parseJson(request, loginSchema);
 
   await enforceRateLimit({
-    key: `auth:login:account:${input.email}`,
+    key: `auth:login:account:${input.identifier.trim().toLowerCase()}`,
     limit: env().AUTH_RATE_LIMIT_PER_15MIN,
     windowMs: WINDOW.FIFTEEN_MINUTES,
     message: 'Too many sign-in attempts for this account. Please wait a few minutes.',
@@ -36,5 +36,5 @@ export const POST = handler(async (request: NextRequest) => {
   const { token, expiresAt } = await createSession(userId, request.headers.get('user-agent'));
   await setSessionCookie(token, expiresAt);
 
-  return ok({ user: { id: userId, email: input.email } });
+  return ok({ user: { id: userId } });
 });

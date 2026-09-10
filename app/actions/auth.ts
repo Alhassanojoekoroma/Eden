@@ -98,11 +98,10 @@ export async function registerAction(
     });
 
     const parsed = registerSchema.safeParse({
-      email: formData.get('email'),
+      identifier: formData.get('identifier'),
       password: formData.get('password'),
       displayName: formData.get('displayName'),
-      examFocus: formData.get('examFocus') || undefined,
-      classLevel: formData.get('classLevel') || undefined,
+      examLevel: formData.get('examLevel'),
     });
 
     if (!parsed.success) {
@@ -143,7 +142,7 @@ export async function loginAction(
     });
 
     const parsed = loginSchema.safeParse({
-      email: formData.get('email'),
+      identifier: formData.get('identifier'),
       password: formData.get('password'),
     });
 
@@ -160,7 +159,7 @@ export async function loginAction(
     // A second bucket keyed on the account, so rotating IPs cannot grind one
     // account down.
     await enforceRateLimit({
-      key: `auth:login:account:${parsed.data.email}`,
+      key: `auth:login:account:${parsed.data.identifier.trim().toLowerCase()}`,
       limit: env().AUTH_RATE_LIMIT_PER_15MIN,
       windowMs: WINDOW.FIFTEEN_MINUTES,
       message: 'Too many sign-in attempts for this account. Please wait a few minutes.',

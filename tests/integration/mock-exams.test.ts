@@ -47,8 +47,8 @@ let student: SessionUser;
 let otherStudent: SessionUser;
 let classId: string;
 
-function sessionUser(user: { id: string; email: string; displayName: string }): SessionUser {
-  return { ...user, role: 'STUDENT', examFocus: null, classLevel: null };
+function sessionUser(user: { id: string; email: string | null; displayName: string }): SessionUser {
+  return { ...user, role: 'STUDENT', examFocus: null, classLevel: null, phone: null };
 }
 
 async function teachingContextFor(params: {
@@ -70,7 +70,7 @@ async function teachingContextFor(params: {
   });
 
   return {
-    user: { ...teacher, role: 'SCHOOL_ADMIN', examFocus: null, classLevel: null },
+    user: { ...teacher, role: 'SCHOOL_ADMIN', examFocus: null, classLevel: null, phone: null },
     membershipId: membership.id,
     schoolId: school.id,
     schoolName: school.name,

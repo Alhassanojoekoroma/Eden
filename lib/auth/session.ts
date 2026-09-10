@@ -22,11 +22,22 @@ const TOKEN_BYTES = 32;
 
 export interface SessionUser {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
   displayName: string;
   role: UserRole;
   examFocus: string | null;
   classLevel: ClassLevel | null;
+}
+
+/**
+ * How to address an account in the interface.
+ *
+ * An account is identified by an email address or a phone number, so anywhere the
+ * UI used to print `user.email` needs one rule rather than a scattering of `??`.
+ */
+export function contactLabel(user: Pick<SessionUser, 'email' | 'phone'>): string {
+  return user.email ?? user.phone ?? '';
 }
 
 function hashToken(token: string): string {
@@ -102,6 +113,7 @@ async function loadSessionUser(token: string): Promise<SessionUser | null> {
         select: {
           id: true,
           email: true,
+          phone: true,
           displayName: true,
           role: true,
           examFocus: true,
@@ -131,6 +143,7 @@ async function loadSessionUser(token: string): Promise<SessionUser | null> {
   return {
     id: session.user.id,
     email: session.user.email,
+    phone: session.user.phone,
     displayName: session.user.displayName,
     role: session.user.role,
     examFocus: session.user.examFocus,

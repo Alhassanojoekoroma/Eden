@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth/session';
+import { contactLabel, getCurrentUser } from '@/lib/auth/session';
 import { Card, CardHeader, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { SignOutButton } from '@/components/layout/auth-forms';
@@ -26,7 +26,7 @@ export default async function SettingsPage() {
           displayName={user.displayName}
           examFocus={user.examFocus}
           classLevel={user.classLevel}
-          email={user.email}
+          email={contactLabel(user)}
         />
       </Card>
 
@@ -71,7 +71,7 @@ export default async function SettingsPage() {
           title="Your data"
           description="Take a copy, or remove your account entirely."
         />
-        <AccountControls email={user.email} />
+        <AccountControls email={contactLabel(user)} />
       </Card>
     </div>
   );

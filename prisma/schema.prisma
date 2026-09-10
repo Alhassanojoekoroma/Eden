@@ -195,7 +195,12 @@ enum ContentSourceType {
 
 model User {
   id           String    @id @default(cuid())
-  email        String    @unique
+  /// Either an email address or a phone number identifies an account, and most
+  /// students in Sierra Leone have the second and not the first. Both are unique
+  /// and at least one must be present — enforced by a database check constraint,
+  /// because an account nobody can sign in to is not a recoverable state.
+  email        String?   @unique
+  phone        String?   @unique
   passwordHash String
   displayName  String
   /// Server-controlled. Never set from a client-supplied value.

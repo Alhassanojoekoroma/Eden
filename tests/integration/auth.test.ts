@@ -78,10 +78,10 @@ describe('registration', () => {
   it('creates a student account', async () => {
     const { userId } = await registerUser(
       {
-        email: 'new@example.com',
+        identifier: 'new@example.com',
         password: 'bright orange kite',
         displayName: 'Aminata',
-        examFocus: 'WASSCE',
+        examLevel: 'WASSCE',
       },
       context,
     );
@@ -95,16 +95,17 @@ describe('registration', () => {
   it('always assigns the STUDENT role, whatever the client sends', async () => {
     // FR-AUTH-05: the schema has no role field, so a crafted body cannot set one.
     const parsed = registerSchema.safeParse({
-      email: 'sneaky@example.com',
+      identifier: 'sneaky@example.com',
       password: 'bright orange kite',
       displayName: 'Sneaky',
+      examLevel: 'WASSCE',
       role: 'ADMIN',
     });
     expect(parsed.success).toBe(true);
     expect(parsed.success && 'role' in parsed.data).toBe(false);
 
     const { userId } = await registerUser(
-      { email: 'sneaky@example.com', password: 'bright orange kite', displayName: 'Sneaky' },
+      { identifier: 'sneaky@example.com', password: 'bright orange kite', displayName: 'Sneaky', examLevel: 'WASSCE' },
       context,
     );
     const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -113,13 +114,13 @@ describe('registration', () => {
 
   it('rejects a duplicate email with a conflict', async () => {
     await registerUser(
-      { email: 'dup@example.com', password: 'bright orange kite', displayName: 'First' },
+      { identifier: 'dup@example.com', password: 'bright orange kite', displayName: 'First', examLevel: 'WASSCE' },
       context,
     );
 
     await expect(
       registerUser(
-        { email: 'dup@example.com', password: 'bright orange kite', displayName: 'Second' },
+        { identifier: 'dup@example.com', password: 'bright orange kite', displayName: 'Second', examLevel: 'WASSCE' },
         context,
       ),
     ).rejects.toMatchObject({ status: 409 });
@@ -128,7 +129,7 @@ describe('registration', () => {
   it('rejects a weak password before creating anything', async () => {
     await expect(
       registerUser(
-        { email: 'weak@example.com', password: 'password123', displayName: 'Weak' },
+        { identifier: 'weak@example.com', password: 'password123', displayName: 'Weak', examLevel: 'WASSCE' },
         context,
       ),
     ).rejects.toMatchObject({ status: 400 });
@@ -138,16 +139,63 @@ describe('registration', () => {
 
   it('normalises email case', () => {
     const parsed = registerSchema.parse({
-      email: 'MiXeD@Example.COM',
+      identifier: 'MiXeD@Example.COM',
       password: 'bright orange kite',
       displayName: 'Case',
+      examLevel: 'BECE',
     });
-    expect(parsed.email).toBe('mixed@example.com');
+    expect(parsed.identifier).toBe('mixed@example.com');
+  });
+
+  it('normalises a Sierra Leone phone number to one canonical form', () => {
+    // 076 123456, 076123456 and +232 76 123 456 are one account, not three.
+    for (const written of ['076 123456', '076123456', '+232 76 123 456', '23276123456']) {
+      const parsed = registerSchema.parse({
+        identifier: written,
+        password: 'bright orange kite',
+        displayName: 'Phone',
+        examLevel: 'NPSE',
+      });
+      expect(parsed.identifier).toBe('+23276123456');
+    }
+  });
+
+  it('registers an account with a phone number and no email', async () => {
+    const { userId } = await registerUser(
+      {
+        identifier: '077 998877',
+        password: 'bright orange kite',
+        displayName: 'Musa',
+        examLevel: 'NPSE',
+      },
+      context,
+    );
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    expect(user?.phone).toBe('+23277998877');
+    expect(user?.email).toBeNull();
+    expect(user?.examFocus).toBe('NPSE');
+  });
+
+  it('signs in with a phone number written differently from how it was registered', async () => {
+    await registerUser(
+      {
+        identifier: '+23278111222',
+        password: 'bright orange kite',
+        displayName: 'Sia',
+        examLevel: 'BECE',
+      },
+      context,
+    );
+
+    await expect(
+      authenticate({ identifier: '078 111 222', password: 'bright orange kite' }, context),
+    ).resolves.toMatchObject({ userId: expect.any(String) });
   });
 
   it('writes an audit event without storing the raw address', async () => {
     await registerUser(
-      { email: 'audit@example.com', password: 'bright orange kite', displayName: 'Audit' },
+      { identifier: 'audit@example.com', password: 'bright orange kite', displayName: 'Audit', examLevel: 'WASSCE' },
       { actorHint: 'abc123hash' },
     );
 
@@ -159,14 +207,14 @@ describe('registration', () => {
 describe('authentication', () => {
   beforeEach(async () => {
     await registerUser(
-      { email: 'student@example.com', password: 'bright orange kite', displayName: 'Student' },
+      { identifier: 'student@example.com', password: 'bright orange kite', displayName: 'Student', examLevel: 'WASSCE' },
       context,
     );
   });
 
   it('accepts correct credentials', async () => {
     const result = await authenticate(
-      { email: 'student@example.com', password: 'bright orange kite' },
+      { identifier: 'student@example.com', password: 'bright orange kite' },
       context,
     );
     expect(result.userId).toBeTruthy();
@@ -174,19 +222,19 @@ describe('authentication', () => {
 
   it('rejects a wrong password', async () => {
     await expect(
-      authenticate({ email: 'student@example.com', password: 'wrong passphrase' }, context),
+      authenticate({ identifier: 'student@example.com', password: 'wrong passphrase' }, context),
     ).rejects.toMatchObject({ status: 401 });
   });
 
   it('gives the same message for an unknown account as for a wrong password', async () => {
     // Enumeration defence: the two failures must be indistinguishable.
     const unknown = await authenticate(
-      { email: 'nobody@example.com', password: 'bright orange kite' },
+      { identifier: 'nobody@example.com', password: 'bright orange kite' },
       context,
     ).catch((error: Error) => error.message);
 
     const wrongPassword = await authenticate(
-      { email: 'student@example.com', password: 'definitely wrong' },
+      { identifier: 'student@example.com', password: 'definitely wrong' },
       context,
     ).catch((error: Error) => error.message);
 
@@ -200,12 +248,12 @@ describe('authentication', () => {
     });
 
     await expect(
-      authenticate({ email: 'student@example.com', password: 'bright orange kite' }, context),
+      authenticate({ identifier: 'student@example.com', password: 'bright orange kite' }, context),
     ).rejects.toMatchObject({ status: 401 });
   });
 
   it('records failed attempts for monitoring', async () => {
-    await authenticate({ email: 'student@example.com', password: 'wrong' }, context).catch(
+    await authenticate({ identifier: 'student@example.com', password: 'wrong' }, context).catch(
       () => undefined,
     );
 
@@ -219,7 +267,12 @@ describe('authentication', () => {
 describe('password reset', () => {
   beforeEach(async () => {
     await registerUser(
-      { email: 'reset@example.com', password: 'bright orange kite', displayName: 'Reset' },
+      {
+        identifier: 'reset@example.com',
+        password: 'bright orange kite',
+        displayName: 'Reset',
+        examLevel: 'WASSCE',
+      },
       context,
     );
   });
@@ -252,11 +305,11 @@ describe('password reset', () => {
     await confirmPasswordReset({ token: result!.token, password: 'new bright kite' }, context);
 
     await expect(
-      authenticate({ email: 'reset@example.com', password: 'new bright kite' }, context),
+      authenticate({ identifier: 'reset@example.com', password: 'new bright kite' }, context),
     ).resolves.toMatchObject({ userId: result!.userId });
 
     await expect(
-      authenticate({ email: 'reset@example.com', password: 'bright orange kite' }, context),
+      authenticate({ identifier: 'reset@example.com', password: 'bright orange kite' }, context),
     ).rejects.toMatchObject({ status: 401 });
   });
 

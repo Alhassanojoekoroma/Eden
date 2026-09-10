@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Inter } from 'next/font/google';
-import { getCurrentUser } from '@/lib/auth/session';
+import { contactLabel, getCurrentUser } from '@/lib/auth/session';
 import { isAIConfigured } from '@/lib/env';
 import { AppShell } from '@/components/layout/app-shell';
 import { PublicShell } from '@/components/layout/public-shell';
@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
         {user ? (
           <AppShell
-            user={{ displayName: user.displayName, email: user.email }}
+            user={{ displayName: user.displayName, email: contactLabel(user) }}
             aiAvailable={aiAvailable}
             canTeach={user.role === 'TEACHER' || user.role === 'SCHOOL_ADMIN'}
           >

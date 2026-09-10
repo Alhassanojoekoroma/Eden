@@ -156,6 +156,7 @@ describe('school administrator guard', () => {
       role,
       examFocus: null,
       classLevel: null,
+      phone: null,
     },
     membershipId: 'm1',
     schoolId: 's1',

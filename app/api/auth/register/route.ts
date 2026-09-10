@@ -27,6 +27,6 @@ export const POST = handler(async (request: NextRequest) => {
   await setSessionCookie(token, expiresAt);
 
   return created({
-    user: { id: userId, email: input.email, displayName: input.displayName },
+    user: { id: userId, displayName: input.displayName },
   });
 });

@@ -7,6 +7,7 @@ import { badRequest, conflict, unauthenticated } from '@/lib/http/errors';
 import { AUDIT, recordAudit } from '@/lib/security/audit';
 import { describePasswordProblem, hashPassword, verifyPassword } from './password';
 import { destroyAllSessionsForUser } from './session';
+import { parseIdentifier } from './schemas';
 import type {
   LoginInput,
   PasswordResetConfirmInput,
@@ -36,23 +37,33 @@ export async function registerUser(
     ]);
   }
 
-  const existing = await prisma.user.findUnique({
-    where: { email: input.email },
-    select: { id: true },
-  });
+  const identifier = parseIdentifier(input.identifier);
+  if (!identifier) {
+    throw badRequest('Enter a valid phone number or email address.', [
+      { field: 'identifier', message: 'Enter a valid phone number or email address.' },
+    ]);
+  }
+
+  const where =
+    identifier.kind === 'email' ? { email: identifier.email } : { phone: identifier.phone };
+
+  const existing = await prisma.user.findUnique({ where, select: { id: true } });
   if (existing) {
-    throw conflict('An account already exists for that email address.');
+    throw conflict(
+      identifier.kind === 'email'
+        ? 'An account already exists for that email address.'
+        : 'An account already exists for that phone number.',
+    );
   }
 
   const passwordHash = await hashPassword(input.password);
 
   const user = await prisma.user.create({
     data: {
-      email: input.email,
+      ...where,
       passwordHash,
       displayName: input.displayName,
-      examFocus: (input.examFocus ?? null) as ExamType | null,
-      classLevel: input.classLevel ?? null,
+      examFocus: input.examLevel as ExamType,
       role: 'STUDENT',
     },
     select: { id: true },
@@ -78,12 +89,22 @@ export async function authenticate(
   input: LoginInput,
   context: { actorHint: string },
 ): Promise<{ userId: string }> {
-  const user = await prisma.user.findUnique({
-    where: { email: input.email },
-    select: { id: true, passwordHash: true, isActive: true },
-  });
+  const identifier = parseIdentifier(input.identifier);
 
-  const genericFailure = unauthenticated('That email address or password is not correct.');
+  // An unparseable identifier is treated exactly like an unknown account: same
+  // message, same work. Failing early and differently here would hand an attacker
+  // a way to distinguish "not a real address" from "not a registered one".
+  const user = identifier
+    ? await prisma.user.findUnique({
+        where:
+          identifier.kind === 'email' ? { email: identifier.email } : { phone: identifier.phone },
+        select: { id: true, passwordHash: true, isActive: true },
+      })
+    : null;
+
+  const genericFailure = unauthenticated(
+    'That phone number or email address, or the password, is not correct.',
+  );
 
   if (!user) {
     // Constant-ish work factor for unknown accounts.
