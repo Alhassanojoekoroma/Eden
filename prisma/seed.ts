@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { hashPassword } from '../lib/auth/password';
 import { buildSearchText } from '../lib/papers/service';
 import { DEMO_NOTICE, EXAMS, MATERIALS, PACKS, PAPERS, SUBJECTS } from './seed-data';
+import { QUESTION_BANK } from './bank';
 
 const prisma = new PrismaClient();
 
@@ -82,6 +83,10 @@ async function reset() {
     prisma.offlinePackItem.deleteMany(),
     prisma.offlinePack.deleteMany(),
     prisma.contentChunk.deleteMany(),
+    // Options and solutions cascade from Question, but deleting them explicitly
+    // keeps this list an honest statement of what the reset removes.
+    prisma.option.deleteMany(),
+    prisma.solution.deleteMany(),
     prisma.question.deleteMany(),
     prisma.contentVerification.deleteMany(),
     prisma.contentRights.deleteMany(),
@@ -356,6 +361,102 @@ async function main() {
     }
   }
   process.stdout.write(`  ${PACKS.length} offline study packs\n`);
+
+  // --- Question bank ---------------------------------------------------------
+  // Stand-in content until real papers are digitised. Attached to papers that are
+  // already published, verified and rights-cleared, so a question is never reachable
+  // through a paper a student may not see.
+  let bankQuestions = 0;
+  let bankOptions = 0;
+
+  for (const bankPaper of QUESTION_BANK) {
+    const exam = examByType.get(bankPaper.examType);
+    const subject = subjectBySlug.get(bankPaper.subjectSlug);
+    if (!exam || !subject) {
+      throw new Error(
+        `Question bank references a paper that does not exist: ${bankPaper.examType} / ${bankPaper.subjectSlug}`,
+      );
+    }
+
+    const paper = await prisma.paper.findFirst({
+      where: {
+        examId: exam.id,
+        subjectId: subject.id,
+        year: bankPaper.year,
+        paperNumber: bankPaper.paperNumber,
+        type: bankPaper.type,
+      },
+      select: { id: true },
+    });
+
+    if (!paper) {
+      throw new Error(
+        `Question bank targets a missing paper: ${bankPaper.examType} ${bankPaper.subjectSlug} ${bankPaper.year} P${bankPaper.paperNumber}`,
+      );
+    }
+
+    for (const question of bankPaper.questions) {
+      const topicId = topicIdByKey.get(`${bankPaper.subjectSlug}:${question.topicSlug}`);
+      if (!topicId) {
+        throw new Error(
+          `Question bank references an unknown topic: ${bankPaper.subjectSlug}:${question.topicSlug}`,
+        );
+      }
+
+      const created = await prisma.question.create({
+        data: {
+          subjectId: subject.id,
+          topicId,
+          subTopic: question.subTopic,
+          paperId: paper.id,
+          questionNumber: question.questionNumber,
+          sourceType: 'VERIFIED',
+          prompt: question.prompt,
+          questionType: question.questionType,
+          difficultyLevel: question.difficultyLevel,
+          diagramUrl: question.diagramUrl ?? null,
+          marks: question.marks,
+          isVerified: true,
+          isMockData: true,
+          options: question.options
+            ? {
+                create: question.options.map((option) => ({
+                  label: option.label,
+                  text: option.text,
+                  isCorrect: option.isCorrect ?? false,
+                })),
+              }
+            : undefined,
+          solution: {
+            create: {
+              officialAnswer: question.solution.officialAnswer,
+              markingPoints: question.solution.markingPoints,
+              workingSteps: question.solution.workingSteps,
+              explanationNPSE: question.solution.npse,
+              explanationBECE: question.solution.bece,
+              explanationWASSCE: question.solution.wassce,
+              // Written and checked by hand, so it is genuinely verified. A model
+              // draft would set isAIDrafted and stay UNVERIFIED until reviewed.
+              verificationStatus: 'VERIFIED',
+              verifiedBy: 'seed',
+              verifiedAt: new Date(),
+              isAIDrafted: false,
+              isMockData: true,
+            },
+          },
+        },
+        select: { id: true },
+      });
+
+      bankQuestions += 1;
+      bankOptions += question.options?.length ?? 0;
+      void created;
+    }
+  }
+
+  process.stdout.write(
+    `  ${QUESTION_BANK.length} bank papers, ${bankQuestions} questions, ${bankOptions} options, ${bankQuestions} solutions\n`,
+  );
 
   // --- Demo student ----------------------------------------------------------
   const passwordHash = await hashPassword(DEMO_STUDENT_PASSWORD);

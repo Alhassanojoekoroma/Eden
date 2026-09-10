@@ -66,6 +66,16 @@ async function main() {
     password: 'postgres',
     port: PORT,
     persistent: true,
+    /**
+     * Force UTF-8 rather than inheriting the host locale.
+     *
+     * On a Windows machine `initdb` defaults to the system codepage, which here
+     * produced a WIN1252 cluster. That cluster cannot store a subscript — writing
+     * CO₂ fails outright with "no equivalent in encoding WIN1252" — and chemistry
+     * notation is a stated product requirement, not an edge case. Neon is UTF-8,
+     * so this also makes local behaviour match production.
+     */
+    initdbFlags: ['--encoding=UTF8', '--locale=C'],
   });
 
   const fs = await import('node:fs');

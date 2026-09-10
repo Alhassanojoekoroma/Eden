@@ -18,6 +18,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "cross-env NODE_OPTIONS=--conditions=react-server tsx prisma/seed.ts",
+    "seed": "cross-env NODE_OPTIONS=--conditions=react-server tsx prisma/seed.ts",
+    "seed:purge-mock": "tsx scripts/purge-mock.ts",
     "db:studio": "prisma studio",
     "test": "cross-env NODE_OPTIONS=--conditions=react-server vitest run",
     "test:watch": "cross-env NODE_OPTIONS=--conditions=react-server vitest",

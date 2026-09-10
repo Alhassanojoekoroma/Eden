@@ -196,6 +196,66 @@ export const SUBJECTS: SeedSubject[] = [
         name: 'Chemical Bonding',
         description: 'Ionic, covalent and metallic bonding, and the properties they produce.',
       },
+      {
+        slug: 'chemical-reactions',
+        name: 'Chemical Reactions and Equations',
+        description:
+          'Writing and balancing equations, reaction types, and reacting quantities.',
+      },
+    ],
+  },
+  {
+    slug: 'general-science',
+    code: 'GSCI',
+    name: 'General Science',
+    level: 'PRIMARY',
+    exams: ['NPSE'],
+    topics: [
+      {
+        slug: 'plants-and-animals',
+        name: 'Plants and Animals',
+        description: 'Living things, their parts, how they are grouped and how they grow.',
+      },
+      {
+        slug: 'human-body-and-health',
+        name: 'The Human Body and Health',
+        description: 'Body systems, food, hygiene and staying free of common diseases.',
+      },
+      {
+        slug: 'matter-and-materials',
+        name: 'Matter and Materials',
+        description: 'Solids, liquids and gases, changes of state and the properties of materials.',
+      },
+      {
+        slug: 'energy-and-forces',
+        name: 'Energy and Forces',
+        description: 'Light, heat, electricity, simple forces and where energy comes from.',
+      },
+    ],
+  },
+  {
+    slug: 'financial-accounting',
+    code: 'ACC',
+    name: 'Financial Accounting',
+    level: 'SENIOR_SECONDARY',
+    exams: ['WASSCE', 'PRIVATE_WASSCE'],
+    topics: [
+      {
+        slug: 'double-entry',
+        name: 'Double Entry Bookkeeping',
+        description: 'The dual effect of transactions, debits and credits, and source documents.',
+      },
+      {
+        slug: 'ledgers-and-trial-balance',
+        name: 'Ledgers and the Trial Balance',
+        description: 'Posting to ledger accounts, balancing off and extracting a trial balance.',
+      },
+      {
+        slug: 'final-accounts',
+        name: 'Final Accounts',
+        description:
+          'Trading, profit and loss accounts, the balance sheet, and end-of-period adjustments.',
+      },
     ],
   },
   {
@@ -564,6 +624,48 @@ export const PAPERS: SeedPaper[] = [
   },
 
   // --- NPSE -----------------------------------------------------------------
+  {
+    examType: 'NPSE',
+    subjectSlug: 'general-science',
+    year: 2022,
+    paperNumber: '1',
+    type: 'OBJECTIVE',
+    publicationStatus: 'PUBLISHED',
+    verificationStatus: 'VERIFIED',
+    rightsStatus: 'AUTHORIZED',
+    distributionMode: 'VIEW_DOWNLOAD',
+    source: 'Demonstration source (synthetic record)',
+    acquisitionMethod: 'Created for demonstration',
+    hasAsset: true,
+  },
+  {
+    examType: 'WASSCE',
+    subjectSlug: 'financial-accounting',
+    year: 2023,
+    paperNumber: '2',
+    type: 'THEORY',
+    publicationStatus: 'PUBLISHED',
+    verificationStatus: 'VERIFIED',
+    rightsStatus: 'AUTHORIZED',
+    distributionMode: 'VIEW_DOWNLOAD',
+    source: 'Demonstration source (synthetic record)',
+    acquisitionMethod: 'Created for demonstration',
+    hasAsset: true,
+  },
+  {
+    examType: 'WASSCE',
+    subjectSlug: 'chemistry',
+    year: 2022,
+    paperNumber: '2',
+    type: 'THEORY',
+    publicationStatus: 'PUBLISHED',
+    verificationStatus: 'VERIFIED',
+    rightsStatus: 'AUTHORIZED',
+    distributionMode: 'VIEW_DOWNLOAD',
+    source: 'Demonstration source (synthetic record)',
+    acquisitionMethod: 'Created for demonstration',
+    hasAsset: true,
+  },
   {
     examType: 'NPSE',
     subjectSlug: 'mathematics',
