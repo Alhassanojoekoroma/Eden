@@ -204,14 +204,26 @@ exam, question, assignment, attempt, answer). See
 ### Local development database
 
 `npm run db:local` starts a real PostgreSQL 18 server from the
-`embedded-postgres` package into `.pgdata/`, so contributors need neither Docker
-nor a system Postgres. It is the same engine as production, so migrations and
-SQL behave identically to Neon.
+`embedded-postgres` package, so contributors need neither Docker nor a system
+Postgres. It is the same engine as production, so migrations and SQL behave
+identically to Neon.
 
 ```bash
 npm run db:local            # start (Ctrl+C to stop)
 npm run db:local -- --once  # start, ensure the database exists, exit
 ```
+
+The cluster lives in `.pgdata/` inside the project — **except** when the project
+sits in a cloud-synced folder (OneDrive, Dropbox, Google Drive, iCloud), in which
+case it is placed under `%LOCALAPPDATA%` (or `~/.cache`) instead and the command
+says so on startup.
+
+That is not a preference. A sync client locks, copies and replaces files
+underneath the running cluster, and the failure is not clean: backends are killed
+by an external exception, the postmaster terminates every session and
+reinitialises, and in-flight queries fail with *"Can't reach database server"*.
+It was diagnosed here after three incidents, one of which failed 125 of 311 tests
+and took nine times as long to do it. Set `LOCAL_PG_DATA_DIR` to override.
 
 ### Migrations and seed
 

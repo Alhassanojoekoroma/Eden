@@ -11,13 +11,55 @@
  *   npm run db:local -- --once  # start, ensure the database exists, then exit
  */
 import EmbeddedPostgres from 'embedded-postgres';
+import os from 'node:os';
 import path from 'node:path';
 
-const DATA_DIR = path.join(process.cwd(), '.pgdata');
+/**
+ * Folders whose contents are continuously synced by a background agent.
+ *
+ * A cloud-sync client will happily lock, copy and replace files underneath a
+ * running PostgreSQL data directory. The result is not a clean failure: backend
+ * processes are terminated by an external exception, the postmaster reports
+ * "terminating any other active server processes" and reinitialises, and every
+ * in-flight query fails. That was diagnosed here after three separate incidents
+ * where the database died mid-run and an entire test suite failed with
+ * "Can't reach database server".
+ */
+const SYNCED_FOLDER = /[\\/](OneDrive|Dropbox|Google ?Drive|iCloud ?Drive)([\\/]|$)/i;
+
+/**
+ * Where the cluster lives.
+ *
+ * Kept in the project by default, which is convenient and easy to find. Moved out
+ * automatically when the project sits inside a synced folder, because correctness
+ * beats convenience and a database that randomly dies is worse than one in a less
+ * obvious place. `LOCAL_PG_DATA_DIR` overrides both.
+ */
+function resolveDataDir(): { dir: string; movedOutOfSync: boolean } {
+  const override = process.env.LOCAL_PG_DATA_DIR;
+  if (override) return { dir: path.resolve(override), movedOutOfSync: false };
+
+  const inProject = path.join(process.cwd(), '.pgdata');
+  if (!SYNCED_FOLDER.test(process.cwd())) return { dir: inProject, movedOutOfSync: false };
+
+  const base =
+    process.env.LOCALAPPDATA ?? path.join(os.homedir(), '.cache');
+  return { dir: path.join(base, 'pastpaper-salone', 'pgdata'), movedOutOfSync: true };
+}
+
+const { dir: DATA_DIR, movedOutOfSync: MOVED_OUT_OF_SYNC } = resolveDataDir();
 const PORT = Number(process.env.LOCAL_PG_PORT ?? 5433);
 const DB_NAME = process.env.LOCAL_PG_DATABASE ?? 'pastpaper_salone';
 
 async function main() {
+  if (MOVED_OUT_OF_SYNC) {
+    process.stdout.write(
+      `This project is inside a cloud-synced folder, which corrupts a running\n` +
+        `PostgreSQL cluster. Using ${DATA_DIR} instead.\n` +
+        `Override with LOCAL_PG_DATA_DIR if you want it somewhere else.\n\n`,
+    );
+  }
+
   const pg = new EmbeddedPostgres({
     databaseDir: DATA_DIR,
     user: 'postgres',

@@ -14,14 +14,21 @@ library, AI tutor, practice generation, progress) and a Phase 2 teacher
 subsystem (schools, classes, mock examinations with server-held timing and
 automatic marking).
 
-| Gate | State |
-|---|---|
-| Typecheck | PASS |
-| Lint | PASS |
-| Unit + integration | PASS — 311 tests |
-| End-to-end | PASS — 149 passed, 1 skipped by design |
-| Production build | PASS |
-| Version control | 3 commits; `.env`, cookie jars and dumps excluded |
+| Gate | State | Verified |
+|---|---|---|
+| Typecheck | PASS | 2026-09-10 |
+| Lint | PASS | 2026-09-10 |
+| Unit + integration | PASS — 311 tests, 73s | 2026-09-10 |
+| End-to-end | PASS — 149 passed, 1 skipped by design | 2026-09-10 |
+| Accessibility (axe) | PASS — 22 scans, 11 pages × 2 viewports | 2026-09-10 |
+| Production build | PASS | 2026-09-10 |
+| Health endpoint | PASS — `{"status":"ok","database":"up"}` | 2026-09-10 |
+| Backup round trip | **UNVERIFIED LOCALLY** — no `pg_dump` on this machine; now exercised in CI | 2026-09-10 |
+
+> **Read this before trusting a green row.** On 2026-09-10 this table claimed
+> 311 passing while the suite was actually failing 125 tests. The cause was a dead
+> database, not code — but the table said PASS because nobody had re-run it. A
+> gate is only as true as its last run, which is why the column above exists.
 
 ---
 
@@ -105,6 +112,21 @@ Listed so no one reads capability into silence.
 
 ---
 
+### Environment
+- **The local database no longer lives in OneDrive.** `scripts/local-postgres.ts`
+  detects a cloud-synced project directory and places the cluster under
+  `%LOCALAPPDATA%` instead. This was the root cause of three "the database died"
+  incidents: a sync client mutating files beneath a running cluster kills backends
+  with an external exception and forces reinitialisation. Symptom was always the
+  same — mass test failure with *"Can't reach database server"*. After the move
+  the suite went from **125 failures in 648s to 311 passing in 73s**.
+- **CI could never fire.** The workflow triggered on `main`; the branch is
+  `master`. Fixed to cover both.
+- **CI now exercises backup and restore**, because the client tools are absent
+  locally and an untested backup is not a backup.
+
+---
+
 ## Known issues
 
 1. **AI has never run against a real provider.** `AI_PROVIDER=disabled`. The
@@ -125,6 +147,21 @@ Listed so no one reads capability into silence.
 7. **E2E state is shared between projects.** Desktop hands in the seeded mock,
    so mobile correctly skips one test. Sign-ins must be cached or the per-IP
    auth limit starves later specs.
+
+---
+
+## Documentation
+
+All six documents the brief requires now exist:
+
+| Document | Contents |
+|---|---|
+| `npc-architecture-audit.md` | Layering, request flows, strengths, debt, proposal divergence |
+| `npc-bug-report.md` | 14 numbered bugs — 8 fixed, 6 open — with root cause and fix |
+| `npc-progress.md` | This file |
+| `database-architecture.md` | 39 models by domain, ERD coverage, integrity, gaps |
+| `adaptive-learning-engine.md` | The loop, evidence rules, thresholds, what it will not claim |
+| `adaptive-learning-decisions.md` | 10 decision records, including two open questions |
 
 ---
 

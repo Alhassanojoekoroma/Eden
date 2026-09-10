@@ -6,7 +6,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Both names: the repository's default branch is `master` and pushes to it
+    # would otherwise never trigger a run, which is worse than having no CI —
+    # a green history nobody notices is never produced.
+    branches: [main, master]
   pull_request:
 
 concurrency:
@@ -55,6 +58,16 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+      # The backup path cannot be exercised on a developer machine that has no
+      # PostgreSQL client tools, and an untested backup is not a backup. The
+      # runner has them, so prove the round trip here instead of assuming it.
+      - name: Backup and restore round trip
+        run: |
+          npm run db:seed
+          npm run db:backup
+          npm run db:backups
+          npm run db:restore -- "$(ls backups/*.dump | head -1)" --force
 
   e2e:
     name: End-to-end
