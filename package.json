@@ -1,0 +1,62 @@
+{
+  "name": "pastpaper-salone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered examination preparation and learning platform for students in Sierra Leone (Phase 1).",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "db:local": "tsx scripts/local-postgres.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:push": "prisma db push",
+    "db:seed": "cross-env NODE_OPTIONS=--conditions=react-server tsx prisma/seed.ts",
+    "seed": "cross-env NODE_OPTIONS=--conditions=react-server tsx prisma/seed.ts",
+    "seed:purge-mock": "tsx scripts/purge-mock.ts",
+    "db:studio": "prisma studio",
+    "test": "cross-env NODE_OPTIONS=--conditions=react-server vitest run",
+    "test:watch": "cross-env NODE_OPTIONS=--conditions=react-server vitest",
+    "test:e2e": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm run test",
+    "db:backup": "tsx scripts/backup.ts backup",
+    "db:restore": "tsx scripts/backup.ts restore",
+    "db:backups": "tsx scripts/backup.ts list"
+  },
+  "prisma": {
+    "seed": "cross-env NODE_OPTIONS=--conditions=react-server tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.123.0",
+    "@prisma/client": "6.3.1",
+    "next": "^16.3.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.55.1",
+    "@types/node": "22.13.1",
+    "@types/react": "19.0.8",
+    "@types/react-dom": "19.0.3",
+    "autoprefixer": "10.4.20",
+    "cross-env": "^10.1.0",
+    "embedded-postgres": "^18.4.0-beta.17",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.3.4",
+    "postcss": "^8.5.23",
+    "prisma": "6.3.1",
+    "tailwindcss": "3.4.17",
+    "tsx": "^4.23.13",
+    "typescript": "5.7.3",
+    "vitest": "^3.2.7"
+  }
+}

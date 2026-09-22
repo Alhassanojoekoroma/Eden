@@ -1,0 +1,1231 @@
+// PastPaper Salone — Prisma schema
+// Implements docs 03_Database_ERD_Specification and 12_Data_Dictionary, plus
+// the Phase 2 foundations for teacher-managed mock examinations (see the
+// section at the end of this file).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums (Data Dictionary section 3 — status taxonomy)
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  STUDENT
+  CONTENT_OPERATOR
+  ADMIN
+  // Phase 2. A user carries the role platform-wide, but a Phase 2 permission
+  // check reads SchoolMembership: holding TEACHER at one school is not holding
+  // it everywhere.
+  TEACHER
+  SCHOOL_ADMIN
+}
+
+enum ExamType {
+  NPSE
+  BECE
+  WASSCE
+  PRIVATE_WASSCE
+}
+
+/// The class a student is currently in. Distinct from ExamType: a JSS2 student
+/// and a JSS3 student are both preparing for BECE but need different pitching,
+/// so this drives explanation level and default quiz difficulty.
+enum ClassLevel {
+  JSS1
+  JSS2
+  JSS3
+  SS1
+  SS2
+  SS3
+}
+
+enum EducationLevel {
+  PRIMARY
+  JUNIOR_SECONDARY
+  SENIOR_SECONDARY
+}
+
+enum PublicationStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum RightsStatus {
+  UNKNOWN
+  REQUESTED
+  AUTHORIZED
+  RESTRICTED
+  DENIED
+}
+
+/// What an AUTHORIZED/RESTRICTED paper actually permits. Checked server-side on every access.
+enum DistributionMode {
+  NONE // no access at all
+  VIEW_ONLY // stream/preview in-app, no file download
+  VIEW_DOWNLOAD // view and download
+}
+
+enum PaperType {
+  OBJECTIVE
+  THEORY
+  PRACTICAL
+  ORAL
+  COMBINED
+  MARKING_SCHEME
+}
+
+/// Progress of a scanned paper through transcription.
+enum OcrStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETE
+  FAILED
+}
+
+/// What kind of answer a question asks for. Drives which interaction component
+/// renders it, so it is a property of the question rather than a display choice.
+enum QuestionFormat {
+  MULTIPLE_CHOICE
+  SHORT_ANSWER
+  STRUCTURED
+  ESSAY
+  PRACTICAL
+}
+
+enum QuestionSourceType {
+  VERIFIED // transcribed from a verified past paper
+  TEACHER // Phase 2, teacher-authored
+  AI // AI-generated practice material
+}
+
+enum Difficulty {
+  FOUNDATION
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum PracticeSetStatus {
+  GENERATING
+  READY
+  FAILED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  ABANDONED
+}
+
+enum BookmarkResourceType {
+  PAPER
+  STUDY_GUIDE
+  PRACTICE_SET
+  TOPIC
+}
+
+enum LearningActivityType {
+  PAPER_VIEWED
+  PAPER_DOWNLOADED
+  QUIZ_STARTED
+  QUIZ_COMPLETED
+  STUDY_GUIDE_CREATED
+  AI_SESSION
+}
+
+enum AIOperation {
+  CHAT
+  EXPLAIN
+  PRACTICE_GENERATE
+  STUDY_GUIDE
+}
+
+enum AICallStatus {
+  SUCCESS
+  VALIDATION_FAILED
+  PROVIDER_ERROR
+  TIMEOUT
+  RATE_LIMITED
+  BLOCKED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum OfflinePackStatus {
+  AVAILABLE
+  WITHDRAWN
+}
+
+enum SyncStatus {
+  QUEUED
+  SYNCING
+  SYNCED
+  FAILED
+  CONFLICT
+}
+
+enum ContentSourceType {
+  VERIFIED_PAPER
+  APPROVED_MATERIAL
+  QUESTION_BANK
+  TEACHER_CONTENT
+}
+
+// ---------------------------------------------------------------------------
+// Identity and sessions
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String    @id @default(cuid())
+  /// Either an email address or a phone number identifies an account, and most
+  /// students in Sierra Leone have the second and not the first. Both are unique
+  /// and at least one must be present — enforced by a database check constraint,
+  /// because an account nobody can sign in to is not a recoverable state.
+  email        String?   @unique
+  phone        String?   @unique
+  passwordHash String
+  displayName  String
+  /// Server-controlled. Never set from a client-supplied value.
+  role         UserRole  @default(STUDENT)
+  examFocus    ExamType?
+  /// Optional: a student may not know or may not wish to say.
+  classLevel   ClassLevel?
+  /// Null until the address is confirmed. Sign-in does not require it — locking
+  /// students out while there is no email transport would be worse than the
+  /// unverified state it is meant to prevent.
+  emailVerifiedAt DateTime?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions           Session[]
+  passwordResets     PasswordResetToken[]
+  emailVerifications EmailVerificationToken[]
+  bookmarks      Bookmark[]
+  activities     LearningActivity[]
+  practiceSets   PracticeSet[]
+  attempts       QuizAttempt[]
+  studyGuides    StudyGuide[]
+  conversations  AIConversation[]
+  aiUsage        AIUsage[]
+  syncEvents     SyncEvent[]
+  offlinePacks   OfflinePackInstall[]
+  topicMastery   TopicMastery[]
+
+  // Phase 2
+  schoolMemberships SchoolMembership[]
+  classEnrolments   ClassEnrolment[]
+  authoredMockExams MockExam[]         @relation("MockExamAuthor")
+  mockExamAttempts  ExamAttempt[]
+
+  @@index([role])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  /// SHA-256 of the opaque session token. The raw token only ever lives in the cookie.
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Same shape and same rules as PasswordResetToken: only the SHA-256 of the
+/// token is stored, so a database leak does not yield usable links.
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Examination taxonomy
+// ---------------------------------------------------------------------------
+
+model Exam {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  name        String
+  examType    ExamType          @unique
+  country     String            @default("SL")
+  level       EducationLevel
+  description String
+  status      PublicationStatus @default(PUBLISHED)
+  sortOrder   Int               @default(0)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  examSubjects ExamSubject[]
+  papers       Paper[]
+  practiceSets PracticeSet[]
+  offlinePacks OfflinePack[]
+  mockExams    MockExam[]
+
+  @@index([status, sortOrder])
+}
+
+model Subject {
+  id        String         @id @default(cuid())
+  slug      String         @unique
+  code      String         @unique
+  name      String
+  level     EducationLevel
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  examSubjects ExamSubject[]
+  papers       Paper[]
+  topics       Topic[]
+  questions    Question[]
+  practiceSets PracticeSet[]
+  studyGuides  StudyGuide[]
+  offlinePacks OfflinePack[]
+  mockExams    MockExam[]
+
+  @@index([level])
+}
+
+/// Join table: which subjects are offered under which examination.
+model ExamSubject {
+  id        String   @id @default(cuid())
+  examId    String
+  subjectId String
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([examId, subjectId])
+  @@index([subjectId])
+}
+
+model Topic {
+  id          String   @id @default(cuid())
+  slug        String
+  subjectId   String
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions         Question[]
+  practiceSets      PracticeSet[]
+  practiceQuestions PracticeQuestion[]
+  mockExamQuestions MockExamQuestion[]
+  masteryRecords    TopicMastery[]
+  studyGuides       StudyGuide[]
+  contentChunks     ContentChunk[]
+
+  @@unique([subjectId, slug])
+  @@index([subjectId])
+}
+
+// ---------------------------------------------------------------------------
+// Papers, assets, rights and verification
+// ---------------------------------------------------------------------------
+
+model Paper {
+  id          String    @id @default(cuid())
+  examId      String
+  subjectId   String
+  exam        Exam      @relation(fields: [examId], references: [id], onDelete: Restrict)
+  subject     Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  year        Int
+  paperNumber String
+  type        PaperType
+  title       String
+  description String?
+
+  /// Denormalised current state. The authoritative history lives in ContentRights /
+  /// ContentVerification; these columns exist so the hot search path stays a single query.
+  publicationStatus  PublicationStatus  @default(DRAFT)
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  rightsStatus       RightsStatus       @default(UNKNOWN)
+  distributionMode   DistributionMode   @default(NONE)
+
+  /// True for seeded stand-in records that are NOT real examination papers.
+  ///
+  /// One flag, two jobs, deliberately: it drives the student-facing demonstration
+  /// badge, and it is the sole predicate `npm run seed:purge-mock` deletes on when
+  /// real digitised papers arrive. Named to match Question.isMockData and
+  /// Solution.isMockData so the purge is the same word in all three tables.
+  isMockData Boolean @default(false)
+
+  /// Scan of the original document, before OCR. Null until one is uploaded.
+  sourceScanUrl String?
+  ocrStatus     OcrStatus @default(NOT_STARTED)
+
+  /// Why we are allowed to serve this paper, in plain words — a licence, a written
+  /// permission, a public-domain determination. Required, and deliberately free text:
+  /// the answer is a sentence a person must be able to read and check, not a code.
+  /// No paper reaches a student without one.
+  rightsBasis       String
+  rightsDocumentUrl String?
+
+  /// Who accepted this paper as genuine, and when. Denormalised from the current
+  /// ContentVerification row for the same reason verificationStatus is: so the read
+  /// path that shows a student *who* vouched for a paper stays a single query.
+  /// Null until someone has actually verified it.
+  verifiedBy String?
+  verifiedAt DateTime?
+
+  /// Materialised keyword blob used by the search query (exam + subject + title + topics).
+  searchText String @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assets        PaperAsset[]
+  rights        ContentRights[]
+  verifications ContentVerification[]
+  questions     Question[]
+  contentChunks ContentChunk[]
+  packItems     OfflinePackItem[]
+
+  @@unique([examId, subjectId, year, paperNumber, type])
+  @@index([examId, subjectId, year])
+  @@index([subjectId, year])
+  @@index([publicationStatus, verificationStatus])
+  @@index([year])
+  @@index([isMockData])
+}
+
+model PaperAsset {
+  id         String   @id @default(cuid())
+  paperId    String
+  paper      Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  /// Opaque storage key. Never built by concatenating unsanitised user input.
+  storageKey String   @unique
+  mimeType   String
+  sizeBytes  Int
+  pageCount  Int?
+  checksum   String
+  isPrimary  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([paperId])
+  @@index([checksum])
+}
+
+model ContentRights {
+  id                String           @id @default(cuid())
+  paperId           String
+  paper             Paper            @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  source            String
+  sourceReference   String?
+  acquisitionMethod String
+  permissionStatus  RightsStatus
+  distributionMode  DistributionMode
+  restrictions      String?
+  evidenceNote      String?
+  recordedBy        String
+  recordedAt        DateTime         @default(now())
+  /// Only one rights record per paper is current; older rows are retained as audit history.
+  isCurrent         Boolean          @default(true)
+
+  @@index([paperId, isCurrent])
+}
+
+model ContentVerification {
+  id         String             @id @default(cuid())
+  paperId    String
+  paper      Paper              @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  status     VerificationStatus
+  notes      String?
+  verifiedBy String
+  verifiedAt DateTime           @default(now())
+  isCurrent  Boolean            @default(true)
+
+  @@index([paperId, isCurrent])
+}
+
+// ---------------------------------------------------------------------------
+// Question bank (verified) — kept strictly separate from AI practice material
+// ---------------------------------------------------------------------------
+
+/// A question from a real examination paper — the curated bank.
+///
+/// Distinct from `PracticeQuestion` (AI-generated, disposable, owned by one student)
+/// and `MockExamQuestion` (teacher-authored, owned by a school). This is the third
+/// and most valuable kind: transcribed from an actual paper, human-verified, shared
+/// by everyone. The table already existed and was never used; WP4 fills it in rather
+/// than adding a fourth question concept.
+model Question {
+  id             String             @id @default(cuid())
+  subjectId      String
+  subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  /// Required. A question whose topic is unknown cannot inform the weakness map,
+  /// which makes it worthless for everything downstream of practice.
+  topicId        String
+  topic          Topic              @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  /// Finer than a topic — "balancing equations" beneath "chemical reactions".
+  /// Free text for now; promote to an entity once the syllabus tagging settles.
+  subTopic       String
+  paperId        String?
+  paper          Paper?             @relation(fields: [paperId], references: [id], onDelete: SetNull)
+  /// Position on the paper as printed ("4", "4(b)", "4(b)(ii)").
+  questionNumber String
+  sourceType     QuestionSourceType
+  /// Named `prompt` to match PracticeQuestion and MockExamQuestion. The brief calls
+  /// this questionText; one name across three tables is worth more than matching a
+  /// document's wording.
+  prompt         String
+  questionType   QuestionFormat
+  /// 1 (easiest) to 5 (hardest), enforced by a database check constraint.
+  ///
+  /// Deliberately finer than the three-value `Difficulty` enum used for AI practice:
+  /// that one is an instruction to a model, this one is a property of a real question
+  /// measured against a real cohort.
+  difficultyLevel Int
+  diagramUrl     String?
+  marks          Int
+  isVerified     Boolean            @default(false)
+  /// Seeded stand-in for real content. Purgeable in one query.
+  isMockData     Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  options  Option[]
+  solution Solution?
+  answers  QuizAnswer[]
+
+  @@unique([paperId, questionNumber])
+  @@index([subjectId, topicId])
+  @@index([topicId, subTopic])
+  @@index([sourceType, isVerified])
+  @@index([isMockData])
+}
+
+/// One choice on a multiple-choice question.
+///
+/// Relational rather than the JSON blob `PracticeQuestion` uses, because these are
+/// curated and queried: "which distractor do students pick most often" is the
+/// question that finds a misconception, and it cannot be asked of a JSON column.
+model Option {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  /// "A", "B", "C", "D".
+  label      String
+  text       String
+  isCorrect  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([questionId, label])
+  @@index([questionId])
+}
+
+/// The verified answer, and the three pre-written explanations.
+///
+/// The explanations are generated and human-checked **offline**, then served
+/// verbatim at runtime. That is what makes an explanation available with no network
+/// and at no per-request cost — and it is the mechanism behind the rule that the AI
+/// never invents an answer: at runtime there is nothing to invent, only a stored
+/// string to hand over.
+model Solution {
+  id         String   @id @default(cuid())
+  questionId String   @unique
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  officialAnswer String
+  /// What a marker awards a mark for, in order.
+  markingPoints  String[]
+  /// The method, step by step. Also the target that step-by-step working is checked
+  /// against, so a student earns credit for method rather than only a final answer.
+  workingSteps   String[]
+
+  /// One per examination level. Served by matching the student's own level — never
+  /// chosen by the client.
+  ///
+  /// All three are required. A solution carrying only the register it was written
+  /// for cannot be shown to the other two thirds of the students, and a nullable
+  /// column invites exactly that: an explanation written once and left half-filled.
+  explanationNPSE   String
+  explanationBECE   String
+  explanationWASSCE String
+
+  /// Nothing unverified is ever served to a student.
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  verifiedBy         String?
+  verifiedAt         DateTime?
+  /// True when a model wrote the first draft. Does not imply it was checked —
+  /// `verificationStatus` is the only thing that says that.
+  isAIDrafted        Boolean            @default(false)
+
+  isMockData Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([verificationStatus])
+  @@index([isMockData])
+}
+
+// ---------------------------------------------------------------------------
+// AI practice, quizzes and attempts
+// ---------------------------------------------------------------------------
+
+model PracticeSet {
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examId         String?
+  exam           Exam?              @relation(fields: [examId], references: [id], onDelete: SetNull)
+  subjectId      String
+  subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topicId        String?
+  topic          Topic?             @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  title          String
+  difficulty     Difficulty
+  status         PracticeSetStatus  @default(GENERATING)
+  /// Every Phase 1 practice set is AI-generated; the column keeps the door open for
+  /// verified/teacher-authored sets without a migration.
+  sourceType     QuestionSourceType @default(AI)
+  /// Provider/model/prompt-version for evaluation traceability (AI/RAG spec section 8).
+  generationMeta Json?
+  /// Provenance of retrieved context, if RAG grounding was used.
+  groundingMeta  Json?
+  failureReason  String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  questions PracticeQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([userId, createdAt])
+  @@index([subjectId])
+}
+
+model PracticeQuestion {
+  id            String      @id @default(cuid())
+  practiceSetId String
+  practiceSet   PracticeSet @relation(fields: [practiceSetId], references: [id], onDelete: Cascade)
+  /// The topic this single question tests.
+  ///
+  /// This is what makes topic-level diagnosis possible. The parent set carries at
+  /// most one topic, and a subject-wide set deliberately spans several, so
+  /// without a per-question topic there is no way to tell which concept a wrong
+  /// answer is evidence about. Nullable because the generator may return a label
+  /// that resolves to no known topic, and an unattributed question is better than
+  /// a wrong attribution.
+  topicId       String?
+  topic         Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  position      Int
+  prompt        String
+  /// Array of { key, text }. Objective questions only in Phase 1.
+  options       Json
+  correctOption String
+  explanation   String
+  difficulty    Difficulty
+  createdAt     DateTime    @default(now())
+
+  answers QuizAnswer[]
+
+  @@unique([practiceSetId, position])
+  @@index([practiceSetId])
+  @@index([topicId])
+}
+
+model QuizAttempt {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  practiceSetId  String
+  practiceSet    PracticeSet   @relation(fields: [practiceSetId], references: [id], onDelete: Cascade)
+  status         AttemptStatus @default(IN_PROGRESS)
+  score          Int?
+  totalQuestions Int
+  correctCount   Int?
+  startedAt      DateTime      @default(now())
+  submittedAt    DateTime?
+  /// Idempotency: an offline-synced attempt carries the client event id that created it.
+  clientEventId  String?
+
+  answers QuizAnswer[]
+
+  @@unique([userId, clientEventId])
+  @@index([userId, submittedAt])
+  @@index([practiceSetId])
+}
+
+model QuizAnswer {
+  id                 String            @id @default(cuid())
+  attemptId          String
+  attempt            QuizAttempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  practiceQuestionId String?
+  practiceQuestion   PracticeQuestion? @relation(fields: [practiceQuestionId], references: [id], onDelete: Cascade)
+  questionId         String?
+  question           Question?         @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  selectedOption     String?
+  isCorrect          Boolean
+  answeredAt         DateTime          @default(now())
+
+  /// Time spent on this question. Null when the client did not report it, which
+  /// is why it is nullable rather than defaulted to zero — a zero would look like
+  /// an instant answer and quietly poison any timing analysis.
+  timeTakenMs        Int?
+  /// True when the student changed their mind before submitting.
+  answerChanged      Boolean           @default(false)
+  /// 1 not sure, 2 fairly sure, 3 very sure. Optional, asked before the answer is
+  /// revealed. Wrong-and-confident is a different problem from wrong-and-unsure:
+  /// the first is a misconception the student does not know they hold.
+  confidenceBefore   Int?
+
+  @@unique([attemptId, practiceQuestionId])
+  @@index([attemptId])
+}
+
+/// A student's standing on one topic, persisted.
+///
+/// The diagnosis is derived from raw answers and could stay derived, but three
+/// things need it stored: spaced repetition has to remember when a topic is next
+/// due, the dashboard should not recompute a full history on every render, and a
+/// change in mastery is itself a fact worth keeping — without a stored value there
+/// is nothing to compare against and "you improved" cannot be said honestly.
+model TopicMastery {
+  id        String @id @default(cuid())
+  userId    String
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId   String
+  topic     Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  attemptsCount Int @default(0)
+  correctCount  Int @default(0)
+  /// 0..1, recency-weighted. The number the schedule and the heat map read.
+  masteryScore  Float @default(0)
+  /// Plain lifetime accuracy, 0..1. What a student is shown, because it is a fact
+  /// about what they did rather than a model.
+  rawAccuracy   Float @default(0)
+  /// NEEDS_WORK / MIXED / SECURE / NOT_ENOUGH_EVIDENCE, from the diagnosis rules.
+  standing      String @default("NOT_ENOUGH_EVIDENCE")
+
+  lastAttemptedAt DateTime?
+  /// When this topic should next be put in front of the student. Null while there
+  /// is too little evidence to schedule anything.
+  nextReviewAt    DateTime?
+  /// How many times this topic has come round on the schedule. Drives the interval.
+  reviewStreak    Int       @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, topicId])
+  @@index([userId, nextReviewAt])
+  @@index([userId, masteryScore])
+}
+
+// ---------------------------------------------------------------------------
+// Student learning records
+// ---------------------------------------------------------------------------
+
+model Bookmark {
+  id           String               @id @default(cuid())
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceType BookmarkResourceType
+  resourceId   String
+  createdAt    DateTime             @default(now())
+
+  @@unique([userId, resourceType, resourceId])
+  @@index([userId, createdAt])
+}
+
+model LearningActivity {
+  id            String               @id @default(cuid())
+  userId        String
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType  LearningActivityType
+  resourceType  String?
+  resourceId    String?
+  subjectId     String?
+  label         String
+  score         Int?
+  metadata      Json?
+  createdAt     DateTime             @default(now())
+  /// Idempotency key for events replayed from the offline queue.
+  clientEventId String?
+
+  @@unique([userId, clientEventId])
+  @@index([userId, createdAt])
+  @@index([userId, activityType])
+}
+
+model StudyGuide {
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subject        Subject            @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topicId        String?
+  topic          Topic?             @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  title          String
+  /// Structured guide body (sections, key points, worked ideas, practice prompts).
+  content        Json
+  /// Always AI in Phase 1 — surfaced as a visible label in the UI.
+  sourceType     QuestionSourceType @default(AI)
+  generationMeta Json?
+  groundingMeta  Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([subjectId])
+}
+
+// ---------------------------------------------------------------------------
+// AI conversation and operational telemetry (kept separate, per AI/RAG spec section 13)
+// ---------------------------------------------------------------------------
+
+model AIConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  examId    String?
+  subjectId String?
+  topicId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages AIMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AIMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  /// Retrieved-source provenance shown to the student under the answer.
+  citations      Json?
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+/// Operational telemetry only — no message content.
+model AIUsage {
+  id           String       @id @default(cuid())
+  userId       String?
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  operation    AIOperation
+  provider     String
+  model        String
+  promptTokens Int          @default(0)
+  outputTokens Int          @default(0)
+  latencyMs    Int
+  status       AICallStatus
+  errorCode    String?
+  createdAt    DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Retrieval corpus (RAG). Only approved content is ever indexed.
+// ---------------------------------------------------------------------------
+
+model ContentChunk {
+  id          String            @id @default(cuid())
+  sourceType  ContentSourceType
+  /// Points at Paper.id for VERIFIED_PAPER, or an internal material id otherwise.
+  sourceId    String
+  paperId     String?
+  paper       Paper?            @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       Topic?            @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  examType    ExamType?
+  subjectCode String?
+  year        Int?
+  title       String
+  content     String
+  position    Int               @default(0)
+  version     Int               @default(1)
+
+  /// Snapshot of the gate state at index time; re-checked at query time as well.
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  rightsStatus       RightsStatus       @default(UNKNOWN)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sourceType, examType, subjectCode])
+  @@index([topicId])
+  @@index([paperId])
+}
+
+// ---------------------------------------------------------------------------
+// Offline packs and synchronisation
+// ---------------------------------------------------------------------------
+
+model OfflinePack {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  title       String
+  description String
+  examId      String?
+  exam        Exam?             @relation(fields: [examId], references: [id], onDelete: SetNull)
+  subjectId   String?
+  subject     Subject?          @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  version     Int               @default(1)
+  status      OfflinePackStatus @default(AVAILABLE)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  items    OfflinePackItem[]
+  installs OfflinePackInstall[]
+
+  @@index([status])
+}
+
+model OfflinePackItem {
+  id        String      @id @default(cuid())
+  packId    String
+  pack      OfflinePack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  paperId   String?
+  paper     Paper?      @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  /// PAPER_METADATA | PAPER_FILE | TOPIC_NOTES | QUESTION_SET
+  itemType  String
+  label     String
+  sizeBytes Int         @default(0)
+  createdAt DateTime    @default(now())
+
+  @@index([packId])
+}
+
+model OfflinePackInstall {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packId      String
+  pack        OfflinePack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  packVersion Int
+  installedAt DateTime    @default(now())
+
+  @@unique([userId, packId])
+  @@index([userId])
+}
+
+model SyncEvent {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Client-generated idempotency key (Offline spec section 7).
+  clientEventId   String
+  eventType       String
+  payload         Json
+  status          SyncStatus @default(QUEUED)
+  error           String?
+  clientCreatedAt DateTime
+  receivedAt      DateTime   @default(now())
+  processedAt     DateTime?
+
+  @@unique([userId, clientEventId])
+  @@index([userId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Security / content audit trail
+// ---------------------------------------------------------------------------
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  /// e.g. AUTH_LOGIN_FAILED, PAPER_DOWNLOAD_DENIED, RIGHTS_CHANGED
+  eventType  String
+  actorId    String?
+  /// Truncated/hashed network identifier — never a full profile.
+  actorHint  String?
+  targetType String?
+  targetId   String?
+  detail     Json?
+  createdAt  DateTime @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([targetType, targetId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — teacher-managed mock examinations
+//
+// Foundations only. The schema, roles and authorisation boundary are in place
+// so Phase 2 can be built without a migration that touches Phase 1 tables; the
+// exam builder, timed runner and reporting UI are not implemented yet.
+//
+// Design notes:
+//  - A School is the tenant boundary. Every Phase 2 row hangs off one, so a
+//    teacher cannot reach another school by changing an id.
+//  - Mock exams reuse the Phase 1 Subject/Exam taxonomy rather than duplicating
+//    it, so a mock paper and a past paper describe the same subject.
+//  - Integrity events are recorded as signals, never as proof of cheating
+//    (PRD section 9).
+// ---------------------------------------------------------------------------
+
+enum MockExamStatus {
+  DRAFT
+  SCHEDULED
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum MockQuestionType {
+  OBJECTIVE
+  SHORT_ANSWER
+}
+
+enum ExamAttemptStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+  ABANDONED
+}
+
+enum IntegritySignal {
+  TAB_HIDDEN
+  TAB_VISIBLE
+  WINDOW_BLUR
+  WINDOW_FOCUS
+  PASTE
+  RECONNECTED
+}
+
+model School {
+  id        String   @id @default(cuid())
+  name      String
+  /// Short code teachers quote when joining; unique across the platform.
+  code      String   @unique
+  district  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships SchoolMembership[]
+  classes     Class[]
+  mockExams   MockExam[]
+
+  @@index([code])
+}
+
+/// A role held inside one school. Phase 2 permission checks read this, not
+/// User.role: holding TEACHER at one school is not holding it everywhere.
+model SchoolMembership {
+  id        String   @id @default(cuid())
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// TEACHER or SCHOOL_ADMIN. Server-assigned, never client-supplied.
+  role      UserRole
+  createdAt DateTime @default(now())
+
+  taughtClasses Class[]
+
+  @@unique([schoolId, userId])
+  @@index([userId])
+}
+
+model Class {
+  id        String            @id @default(cuid())
+  schoolId  String
+  school    School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name      String
+  year      Int?
+  teacherId String?
+  teacher   SchoolMembership? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  enrolments  ClassEnrolment[]
+  assignments ExamAssignment[]
+
+  @@index([schoolId])
+}
+
+model ClassEnrolment {
+  id         String   @id @default(cuid())
+  classId    String
+  class      Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrolledAt DateTime @default(now())
+
+  @@unique([classId, userId])
+  @@index([userId])
+}
+
+model MockExam {
+  id          String  @id @default(cuid())
+  schoolId    String
+  school      School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User    @relation("MockExamAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  subjectId   String
+  subject     Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  examId      String?
+  exam        Exam?   @relation(fields: [examId], references: [id], onDelete: SetNull)
+
+  title            String
+  instructions     String?
+  /// Minutes. The runner closes the attempt when this elapses.
+  durationMinutes  Int
+  /// Availability window; outside it the secure link refuses to open the exam.
+  opensAt          DateTime?
+  closesAt         DateTime?
+  status           MockExamStatus @default(DRAFT)
+  /// Secure join code. Rotatable, and never the only authorisation check.
+  accessCode       String         @unique
+  shuffleQuestions Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  questions   MockExamQuestion[]
+  assignments ExamAssignment[]
+  attempts    ExamAttempt[]
+
+  @@index([schoolId, status])
+  @@index([createdById])
+}
+
+model MockExamQuestion {
+  id            String           @id @default(cuid())
+  mockExamId    String
+  mockExam      MockExam         @relation(fields: [mockExamId], references: [id], onDelete: Cascade)
+  /// Optional topic, set by the teacher when writing the question.
+  ///
+  /// This is what lets a sat mock examination feed the same topic diagnosis as
+  /// practice quizzes. A teacher-authored, invigilated paper is better evidence
+  /// about a student than an AI-generated quiz, so leaving it out of the
+  /// diagnosis wasted the most trustworthy signal in the system.
+  topicId       String?
+  topic         Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  position      Int
+  type          MockQuestionType
+  prompt        String
+  /// Array of { key, text } for objective questions.
+  options       Json?
+  /// Only objective questions are auto-graded; short answers need a human.
+  correctOption String?
+  marks         Int              @default(1)
+  createdAt     DateTime         @default(now())
+
+  answers ExamAnswer[]
+
+  @@unique([mockExamId, position])
+  @@index([mockExamId])
+  @@index([topicId])
+}
+
+model ExamAssignment {
+  id         String   @id @default(cuid())
+  mockExamId String
+  mockExam   MockExam @relation(fields: [mockExamId], references: [id], onDelete: Cascade)
+  classId    String
+  class      Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@unique([mockExamId, classId])
+  @@index([classId])
+}
+
+model ExamAttempt {
+  id             String            @id @default(cuid())
+  mockExamId     String
+  mockExam       MockExam          @relation(fields: [mockExamId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         ExamAttemptStatus @default(NOT_STARTED)
+  startedAt      DateTime?
+  /// When the countdown expires. Computed server-side at start, never trusted
+  /// from the client.
+  dueAt          DateTime?
+  submittedAt    DateTime?
+  /// Auto-graded objective marks. Null until grading runs.
+  objectiveScore Int?
+  totalMarks     Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  answers         ExamAnswer[]
+  integrityEvents IntegrityEvent[]
+
+  @@unique([mockExamId, userId])
+  @@index([userId, status])
+}
+
+model ExamAnswer {
+  id             String           @id @default(cuid())
+  attemptId      String
+  attempt        ExamAttempt      @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId     String
+  question       MockExamQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  /// Objective selection, or free text for a short answer.
+  selectedOption String?
+  answerText     String?
+  isCorrect      Boolean?
+  awardedMarks   Int?
+  /// Autosave writes here repeatedly during the attempt.
+  updatedAt      DateTime         @updatedAt
+  createdAt      DateTime         @default(now())
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+/// Integrity signals, not proof. The PRD is explicit that a tab change is
+/// evidence a teacher interprets, never an automatic accusation.
+model IntegrityEvent {
+  id         String          @id @default(cuid())
+  attemptId  String
+  attempt    ExamAttempt     @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  signal     IntegritySignal
+  occurredAt DateTime
+  recordedAt DateTime        @default(now())
+
+  @@index([attemptId, occurredAt])
+}
