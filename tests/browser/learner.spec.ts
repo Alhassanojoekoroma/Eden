@@ -271,6 +271,32 @@ test("fractions and English run through the learner catalogue and save separate 
   ).toHaveCount(3);
 });
 
+test("slow script delivery enables input only when the first answer can be recorded", async ({
+  page,
+}) => {
+  let allowScripts!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    allowScripts = resolve;
+  });
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/sample", { waitUntil: "commit" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "Missing angle" }),
+    ).toBeDisabled();
+  } finally {
+    allowScripts();
+  }
+  const answer = page.getByRole("textbox", { name: "Missing angle" });
+  await answer.fill("40");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText("These angles make a full turn.")).toBeVisible();
+});
+
 test("minimal lesson layout at phone, tablet, desktop and enlarged text", async ({
   page,
 }) => {

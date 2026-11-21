@@ -1,6 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   reduceInput,
   validInput,
@@ -23,6 +29,9 @@ type Saved = {
   explanation?: string;
 };
 type Pending = { event: StudentEvent; localRevision: number; token?: string };
+// The server can draw the exercise before the browser can capture an answer.
+const subscribeToHydration = () => () => {};
+
 export function LessonRoom({
   lesson,
   initial,
@@ -33,6 +42,11 @@ export function LessonRoom({
   sampleToken?: string;
 }) {
   const exit = sampleToken ? "/" : "/home";
+  const interactive = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
   const [state, setState] = useState(initial.state),
     [value, setValue] = useState(initial.state.answer);
   const [selected, setSelected] = useState(""),
@@ -222,7 +236,7 @@ export function LessonRoom({
           type="button"
           className="icon-button"
           aria-label="Exit lesson"
-          disabled={busy}
+          disabled={!interactive || busy}
           onClick={leave}
         >
           <Icon name="close" />
@@ -237,6 +251,7 @@ export function LessonRoom({
             className="icon-button"
             aria-label={voice ? "Mute tutor" : "Enable tutor voice"}
             aria-pressed={voice}
+            disabled={!interactive}
             onClick={() => {
               setPlaying(false);
               deviceSpeech()?.stop();
@@ -264,7 +279,7 @@ export function LessonRoom({
             selected={selected}
             onChange={change}
             onInspect={inspect}
-            disabled={state.completed}
+            disabled={!interactive || state.completed}
           />
           {plan && playing && (
             <TutorPlayback
@@ -360,7 +375,7 @@ export function LessonRoom({
             <button
               className="button"
               type="submit"
-              disabled={busy || !validInput(lesson, value)}
+              disabled={!interactive || busy || !validInput(lesson, value)}
             >
               {busy
                 ? "Saving…"
@@ -374,6 +389,7 @@ export function LessonRoom({
               type="button"
               className="text-button"
               aria-expanded={showWhy}
+              disabled={!interactive}
               onClick={() => setShowWhy(!showWhy)}
             >
               Why?
@@ -386,7 +402,7 @@ export function LessonRoom({
               <button
                 type="button"
                 className="text-button"
-                disabled={busy}
+                disabled={!interactive || busy}
                 onClick={() => void act({ kind: "hint" })}
               >
                 Hint
@@ -398,7 +414,7 @@ export function LessonRoom({
               <button
                 type="button"
                 className="text-button"
-                disabled={busy}
+                disabled={!interactive || busy}
                 onClick={() => void act({ kind: "worked" })}
               >
                 Show method
