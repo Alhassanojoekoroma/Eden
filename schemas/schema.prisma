@@ -1,0 +1,224 @@
+// Reference schema; copy and validate against pinned Prisma + Auth.js adapter versions.
+// Prisma ORM v7 expects datasource URL in prisma.config.ts (not here).
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LessonMode { LEARN PRACTICE EXAM }
+enum ContentStatus { DRAFT IN_REVIEW APPROVED PUBLISHED RETIRED }
+enum AttemptStatus { STARTED SUBMITTED GRADED ABANDONED }
+enum TutorMode { STATIC AI }
+
+model User {
+  id String @id @default(cuid())
+  name String?
+  email String? @unique
+  emailVerified DateTime?
+  image String?
+  accounts Account[]
+  sessions Session[]
+  profile LearnerProfile?
+  attempts Attempt[]
+  progress Mastery[]
+  tutorSessions TutorSession[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Account {
+  userId String
+  type String
+  provider String
+  providerAccountId String
+  refresh_token String? @db.Text
+  access_token String? @db.Text
+  expires_at Int?
+  token_type String?
+  scope String?
+  id_token String? @db.Text
+  session_state String?
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@id([provider,providerAccountId])
+  @@index([userId])
+}
+model Session {
+  sessionToken String @unique
+  userId String
+  expires DateTime
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId])
+}
+model VerificationToken {
+  identifier String
+  token String
+  expires DateTime
+  @@id([identifier,token])
+}
+model LearnerProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  examTrackId String?
+  examTrack ExamTrack? @relation(fields:[examTrackId],references:[id])
+  gradeLabel String?
+  locale String @default("en-SL")
+  audioEnabled Boolean @default(false)
+  ageBand String? // avoid unnecessary DOB collection
+  guardianConsentState String? // record only if policy requires it
+  updatedAt DateTime @updatedAt
+}
+model ExamTrack {
+  id String @id @default(cuid())
+  code String @unique // NPSE, BECE, WASSCE
+  name String
+  profiles LearnerProfile[]
+  subjects TrackSubject[]
+  topics Topic[]
+}
+model Subject {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  tracks TrackSubject[]
+  topics Topic[]
+}
+model TrackSubject {
+  examTrackId String
+  subjectId String
+  track ExamTrack @relation(fields:[examTrackId],references:[id],onDelete:Cascade)
+  subject Subject @relation(fields:[subjectId],references:[id],onDelete:Cascade)
+  @@id([examTrackId,subjectId])
+}
+model Topic {
+  id String @id @default(cuid())
+  code String @unique
+  title String
+  examTrackId String
+  subjectId String
+  examTrack ExamTrack @relation(fields:[examTrackId],references:[id])
+  subject Subject @relation(fields:[subjectId],references:[id])
+  questions Question[]
+  lessons Lesson[]
+  mastery Mastery[]
+}
+model Question {
+  id String @id @default(cuid())
+  topicId String
+  topic Topic @relation(fields:[topicId],references:[id])
+  versions QuestionVersion[]
+  createdAt DateTime @default(now())
+}
+model QuestionVersion {
+  id String @id @default(cuid())
+  questionId String
+  version Int
+  promptJson Json
+  answerKeyJson Json // server only; not exposed in lesson exam payload
+  rubricJson Json
+  status ContentStatus @default(DRAFT)
+  rightsStatus String @default("UNVERIFIED")
+  reviewedBy String?
+  question Question @relation(fields:[questionId],references:[id])
+  attempts Attempt[]
+  createdAt DateTime @default(now())
+  @@unique([questionId,version])
+}
+model Lesson {
+  id String @id @default(cuid())
+  topicId String
+  title String
+  topic Topic @relation(fields:[topicId],references:[id])
+  versions LessonVersion[]
+}
+model LessonVersion {
+  id String @id @default(cuid())
+  lessonId String
+  version Int
+  definitionJson Json
+  status ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  lesson Lesson @relation(fields:[lessonId],references:[id])
+  attempts Attempt[]
+  createdAt DateTime @default(now())
+  @@unique([lessonId,version])
+}
+model Attempt {
+  id String @id @default(cuid())
+  userId String
+  lessonVersionId String
+  questionVersionId String
+  mode LessonMode @default(LEARN)
+  status AttemptStatus @default(STARTED)
+  score Decimal? @db.Decimal(5,2)
+  maxScore Decimal @default(1) @db.Decimal(5,2)
+  clientIdempotencyKey String
+  revision Int @default(0)
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  lessonVersion LessonVersion @relation(fields:[lessonVersionId],references:[id])
+  questionVersion QuestionVersion @relation(fields:[questionVersionId],references:[id])
+  events AttemptEvent[]
+  @@unique([userId,clientIdempotencyKey])
+  @@index([userId,startedAt])
+}
+model AttemptEvent {
+  id String @id @default(cuid())
+  attemptId String
+  clientEventId String
+  revision Int
+  kind String
+  targetId String?
+  payloadJson Json
+  createdAt DateTime @default(now())
+  attempt Attempt @relation(fields:[attemptId],references:[id],onDelete:Cascade)
+  @@unique([attemptId,clientEventId])
+  @@unique([attemptId,revision])
+}
+model Mastery {
+  id String @id @default(cuid())
+  userId String
+  topicId String
+  score Decimal @default(0) @db.Decimal(5,2)
+  unguidedCount Int @default(0)
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  topic Topic @relation(fields:[topicId],references:[id])
+  @@unique([userId,topicId])
+}
+model TutorSession {
+  id String @id @default(cuid())
+  userId String
+  lessonVersionId String
+  mode TutorMode @default(STATIC)
+  hintLevel Int @default(0)
+  summaryJson Json?
+  createdAt DateTime @default(now())
+  endedAt DateTime?
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId,createdAt])
+}
+model ContentReview {
+  id String @id @default(cuid())
+  targetType String
+  targetVersionId String
+  reviewerUserId String
+  verdict String
+  note String?
+  reviewedAt DateTime @default(now())
+  @@index([targetType,targetVersionId])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actorUserId String?
+  action String
+  resourceType String
+  resourceId String
+  metadataJson Json?
+  createdAt DateTime @default(now())
+  @@index([resourceType,resourceId,createdAt])
+}

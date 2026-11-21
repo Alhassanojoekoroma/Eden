@@ -1,0 +1,2 @@
+# Assets
+`original/` may contain EDEN-owned logos, character `.riv` files, SVG symbols, diagrams, and illustrations after creation and approval. `user_reference_only/` may contain images/videos supplied by the user for internal inspiration only; exclude from production bundles unless separately licensed. No final EDEN logo was identified/approved when v1 was prepared. The deep-violet palette is a provisional approved direction, not final trademark clearance.

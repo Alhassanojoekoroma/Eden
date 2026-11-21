@@ -1,0 +1,30 @@
+# EDEN Architecture Decision Records
+
+| ID | Decision | Status | Consequence |
+|---|---|---|---|
+| ADR-001 | Sierra Leone exam tracks NPSE/BECE/WASSCE; UniNotepad university later | Confirmed | Pilot content limited to published examples. |
+| ADR-002 | White/lavender/one violet action accent, muted diagram colors | Confirmed direction | Original clean UI. |
+| ADR-003 | React + TypeScript + Next.js PWA, SVG-first widgets | Proposed | Verify repo and Android behavior. |
+| ADR-004 | **Neon PostgreSQL + Prisma ORM**, not Supabase | Confirmed | Prisma migrations + server-side access checks; direct/pool DB URLs. |
+| ADR-005 | **Google OAuth via Continue with Google** | Confirmed | Configure Auth.js and secure Google callback. |
+| ADR-006 | **Release 1: actual student onboarding and interactive lesson vertical slice** | Confirmed | Avoid building school modules prematurely. |
+| ADR-007 | **Release 2: school integrations, teacher/guardian tools, richer offline packs** | Confirmed | Leave architectural seams and future migration path. |
+| ADR-008 | Deterministic validators own grading, not LLM | Confirmed | No hallucinated scores. |
+| ADR-009 | Semantic action DSL / overlay tutor pointer | Confirmed | No arbitrary LLM browser control. |
+| ADR-010 | Warm natural voice target; browser TTS fallback / cloud provider optional | Proposed | Test real phones and licenses; captions first. |
+| ADR-011 | Original EDEN mascot / optional Rive, SVG fallback | Proposed | Do not clone Koji art. |
+| ADR-012 | Rights-cleared, teacher-reviewed content; hints disabled in Exam | Confirmed | Content review before publication. |
+
+Every revised decision must include date, owner, alternatives, migration impact and acceptance evidence.
+
+| ADR-013 | Minimal lesson UI: one prompt, one canvas, one active action, one short contextual tutor hint; no stacked headings | Confirmed user correction | See `docs/18_MINIMAL_LESSON_UI_AND_MOTION_RULES.md`; overrides verbose mockups. |
+
+## 21 November 2026 · Phase 1 implementation decisions · Codex
+
+| Decision | Implementation and migration impact | Verification |
+| --- | --- | --- |
+| ADR-014 · Development sample visibility | The supplied example has no human review record. Its imported version begins in PREVIEW. Published versions require an original rights record and a human decision. An operator creates a new version to change a live exercise or rubric. | Database trigger and restricted-catalogue integration checks. |
+| ADR-015 · Version pinning and ownership | Attempt → LessonVersion → QuestionVersion is immutable. Composite foreign keys constrain profile selections. PostgreSQL transactions serialise event revisions and mastery updates. Verified session ownership gates access. | Replay, duplicate keys, concurrent requests and two-learner checks. |
+| ADR-016 · Graphical commands | The executable Zod contract includes bounded label and expression cues. The JSON action schema is generated from this contract. A new angle-unknown anchor completes the supplied scene registry. Each candidate model cue must match its authored purpose. | Schema equivalence, golden plan, invalid plan, stale revision and exam tests. |
+| ADR-017 · Identity and preview | Auth.js uses Google OIDC with state, nonce, PKCE and database sessions. A separate signed short-lived public sample runs the same engine and creates no account. Live service credentials and test issuer credentials are isolated. | Browser callback, logout, recovery and sample checks. |
+| ADR-018 · Deployment | Node runtime and the Prisma PostgreSQL driver use Neon's pooled URL. Prisma 7 migrations use its direct URL. npm and its lockfile define package versions. Physical devices and human review remain separate pilot evidence. | Build, migration and staging evidence in IMPLEMENTATION_STATUS.md. |

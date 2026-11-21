@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "actionBatchId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "actions": {
+      "minItems": 3,
+      "maxItems": 9,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "speak"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "point_to",
+                  "highlight",
+                  "outline",
+                  "ghost_drag"
+                ]
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 72
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 2400
+              }
+            },
+            "required": [
+              "type",
+              "targetId",
+              "durationMs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "label",
+                  "set_expression"
+                ]
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 72
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 2400
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "type",
+              "targetId",
+              "durationMs",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "draw_path"
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 72
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 2400
+              },
+              "points": {
+                "minItems": 2,
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "type",
+              "targetId",
+              "durationMs",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "pause_for_student"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "actionBatchId",
+    "expectedRevision",
+    "actions"
+  ],
+  "additionalProperties": false,
+  "$id": "https://eden.example/schemas/tutor_action.schema.json",
+  "description": "EDEN structural tutor contract. Server policy also checks the current revision, mode, total duration, exact caption, authored path and per-object capabilities."
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eden.example/schemas/lesson.schema.json",
+  "$defs": {
+    "sceneObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "role",
+        "label",
+        "capabilities"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,70}$"
+        },
+        "role": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "point_to",
+              "highlight",
+              "outline",
+              "draw_path",
+              "ghost_drag",
+              "label",
+              "set_expression"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "examTrack",
+    "subject",
+    "topic",
+    "title",
+    "widgetType",
+    "prompt",
+    "sceneObjects",
+    "content",
+    "validator",
+    "hints",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "examTrack": {
+      "enum": [
+        "NPSE",
+        "BECE",
+        "WASSCE"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "topic": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "widgetType": {
+      "enum": [
+        "angle_sum",
+        "fraction_shading",
+        "number_line",
+        "graph_transform",
+        "cloze",
+        "sentence_order",
+        "diagram_label",
+        "chemistry_reaction",
+        "process_sequence",
+        "pronunciation_practice"
+      ]
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 5
+    },
+    "sceneObjects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/sceneObject"
+      }
+    },
+    "content": {
+      "type": "object"
+    },
+    "validator": {
+      "type": "object"
+    },
+    "hints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "APPROVED",
+        "PUBLISHED"
+      ]
+    }
+  }
+}

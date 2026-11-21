@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LessonMode {
+  LEARN
+  PRACTICE
+  EXAM
+}
+
+enum ContentStatus {
+  DRAFT
+  PREVIEW
+  PUBLISHED
+  RETIRED
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String?         @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  profile       LearnerProfile?
+  attempts      Attempt[]
+  mastery       Mastery[]
+  createdAt     DateTime        @default(now())
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @id
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model LearnerProfile {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trackCode      String
+  subjectCode    String
+  topicId        String
+  topic          Topic    @relation(fields: [topicId, trackCode, subjectCode], references: [id, trackCode, subjectCode])
+  experience     String
+  consentVersion String
+  consentAt      DateTime
+  audioEnabled   Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+}
+
+model ExamTrack {
+  code     String         @id
+  name     String
+  subjects TrackSubject[]
+}
+
+model Subject {
+  code   String         @id
+  name   String
+  tracks TrackSubject[]
+}
+
+model TrackSubject {
+  trackCode   String
+  subjectCode String
+  track       ExamTrack @relation(fields: [trackCode], references: [code])
+  subject     Subject   @relation(fields: [subjectCode], references: [code])
+  topics      Topic[]
+
+  @@id([trackCode, subjectCode])
+}
+
+model Topic {
+  id          String           @id
+  title       String
+  trackCode   String
+  subjectCode String
+  mapping     TrackSubject     @relation(fields: [trackCode, subjectCode], references: [trackCode, subjectCode])
+  lessons     Lesson[]
+  profiles    LearnerProfile[]
+  mastery     Mastery[]
+
+  @@unique([id, trackCode, subjectCode])
+}
+
+model Lesson {
+  id       String          @id
+  topicId  String
+  topic    Topic           @relation(fields: [topicId], references: [id])
+  versions LessonVersion[]
+
+  @@index([topicId])
+}
+
+model Question {
+  id       String            @id
+  versions QuestionVersion[]
+}
+
+model QuestionVersion {
+  id         String          @id
+  questionId String
+  number     Int
+  question   Question        @relation(fields: [questionId], references: [id])
+  rubric     Json
+  provenance String
+  rights     String
+  lessons    LessonVersion[]
+
+  @@unique([questionId, number])
+}
+
+model LessonVersion {
+  id                String          @id
+  lessonId          String
+  lesson            Lesson          @relation(fields: [lessonId], references: [id])
+  number            Int
+  title             String
+  definition        Json
+  questionVersionId String
+  question          QuestionVersion @relation(fields: [questionVersionId], references: [id])
+  status            ContentStatus   @default(DRAFT)
+  reviews           ContentReview[]
+  attempts          Attempt[]
+
+  @@unique([lessonId, number])
+}
+
+model ContentReview {
+  id              String        @id @default(cuid())
+  lessonVersionId String
+  lessonVersion   LessonVersion @relation(fields: [lessonVersionId], references: [id])
+  reviewer        String
+  approved        Boolean
+  note            String
+  reviewedAt      DateTime      @default(now())
+
+  @@index([lessonVersionId, approved])
+}
+
+model Attempt {
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonVersionId String
+  lessonVersion   LessonVersion  @relation(fields: [lessonVersionId], references: [id])
+  mode            LessonMode
+  revision        Int            @default(0)
+  answer          String         @default("")
+  submissions     Int            @default(0)
+  hintCount       Int            @default(0)
+  worked          Boolean        @default(false)
+  score           Int?
+  startedAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  completedAt     DateTime?
+  events          AttemptEvent[]
+  startRequests   AttemptStart[]
+  tutor           TutorSession?
+
+  @@unique([id, userId])
+  @@index([userId, updatedAt])
+  @@index([userId, lessonVersionId, mode])
+}
+
+model AttemptStart {
+  userId    String
+  key       String
+  attemptId String
+  attempt   Attempt @relation(fields: [attemptId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([attemptId])
+}
+
+model AttemptEvent {
+  id        String   @id @default(cuid())
+  attemptId String
+  attempt   Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  eventId   String
+  revision  Int
+  kind      String
+  targetId  String
+  request   Json
+  result    Json
+  createdAt DateTime @default(now())
+
+  @@unique([attemptId, eventId])
+  @@unique([attemptId, revision])
+}
+
+model Mastery {
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId         String
+  topic           Topic    @relation(fields: [topicId], references: [id])
+  completions     Int      @default(0)
+  independentWins Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@id([userId, topicId])
+}
+
+model TutorSession {
+  attemptId  String   @id
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  turns      Int      @default(0)
+  lastSource String
+  updatedAt  DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  resourceId String
+  createdAt  DateTime @default(now())
+}
+
+model UsageBucket {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
