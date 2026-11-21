@@ -1,5 +1,7 @@
 # EDEN — Instructions for Codex and all coding agents
 
+The 21 November 2026 owner correction governs Phase 1. Continue the existing local application with email-first access, optional Google, all three exam tracks, subject roadmaps, tutor dialogue and timed mocks. Use synthetic reviewers and the isolated development and test databases. Hosting and public release require a later owner instruction. See [the current execution checklist](docs/EDEN_EXECUTION_CHECKLIST.md).
+
 Treat `README.md` and `docs/02_MVP_SCOPE_AND_ROADMAP.md` as authoritative. Before editing, audit the working repository and any pre-existing ZIP. Report implemented, broken, documentation-only, missing. Avoid duplicating code unnecessarily.
 
 **Scope:** Release 1 must onboard real learners using Google OAuth; set an exam track, select a subject, work through original interactive exercises, receive small verified visual hints and captions/optional TTS, and save their attempts to Neon via Prisma. The app has to work without calling a generative AI model for deterministic validation and static hints. Phase 2 owns school API/SSO, teacher/guardian dashboards, extensive content studio, rich offline lesson pack sync, and advanced analytics. Do not quietly pull Phase 2 features into the first release.

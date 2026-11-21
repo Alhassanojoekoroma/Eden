@@ -1,5 +1,7 @@
 # EDEN — MASTER CODEX BUILD INSTRUCTION
 
+The 21 November 2026 owner correction governs Phase 1. Continue the existing local application with email-first access, optional Google, all three exam tracks, subject roadmaps, tutor dialogue and timed mocks. Use synthetic reviewers and the isolated development and test databases. Hosting and public release require a later owner instruction. See [the current execution checklist](docs/EDEN_EXECUTION_CHECKLIST.md).
+
 **Use this entire document as the initial task when opening the extracted `EDEN_Developer_Handoff` folder in Codex.**
 
 You are the lead implementation engineer for **EDEN**, a Sierra Leone-focused, mobile-first interactive examination preparation platform. Your task is **to build an actual working application from the attached specification folder**, not to generate another speculative project proposal or a large collection of nonfunctional UI pages. Work carefully, execute code, run migrations and tests when credentials are available, and produce a runnable repository with a repeatable setup process.

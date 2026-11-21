@@ -28,3 +28,12 @@ Every revised decision must include date, owner, alternatives, migration impact 
 | ADR-016 · Graphical commands | The executable Zod contract includes bounded label and expression cues. The JSON action schema is generated from this contract. A new angle-unknown anchor completes the supplied scene registry. Each candidate model cue must match its authored purpose. | Schema equivalence, golden plan, invalid plan, stale revision and exam tests. |
 | ADR-017 · Identity and preview | Auth.js uses Google OIDC with state, nonce, PKCE and database sessions. A separate signed short-lived public sample runs the same engine and creates no account. Live service credentials and test issuer credentials are isolated. | Browser callback, logout, recovery and sample checks. |
 | ADR-018 · Deployment | Node runtime and the Prisma PostgreSQL driver use Neon's pooled URL. Prisma 7 migrations use its direct URL. npm and its lockfile define package versions. Physical devices and human review remain separate pilot evidence. | Build, migration and staging evidence in IMPLEMENTATION_STATUS.md. |
+
+## 21 November 2026 · Owner correction
+
+| Decision | Implementation and verification |
+| --- | --- |
+| ADR-019 · Local access | Email/password is the default. Local synthetic mail, explicit adult reviewer eligibility, hashed one-time tokens and revocable database sessions support account recovery. Google is optional. QA uses separate email-only and signed OIDC loopback servers. |
+| ADR-020 · Three examination tracks | English, Mathematics and Science each have a persisted subject path. A versioned scene registry supports shared widgets across subjects. EDEN originals await educator review. |
+| ADR-021 · Tutor and assessment boundaries | Text and editable voice questions use validated scene actions. Reviewed material may use the configured chat provider. A separate mock item pool, server deadline and transactionally graded results enforce exam integrity. |
+| ADR-022 · Local owner review | Migrations target tagged Neon development or dedicated loopback databases. The supplied environment template holds names only. The handoff includes physical-device and human approval gates. |
