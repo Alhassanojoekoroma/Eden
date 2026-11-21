@@ -67,7 +67,7 @@ async function enroll(page: Page, track = "BECE", subject = "mathematics") {
   await page
     .getByRole("combobox", { name: "Subject", exact: true })
     .selectOption(subject);
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(
     page.getByRole("heading", { name: "My learning" }),
@@ -148,6 +148,7 @@ test("new Google OIDC identity, onboarding, graphical retry and progress on a fr
     ).status(),
   ).toBe(404);
   await secondary.close();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(origin + "/");
   expect((await context.request.get("/api/v1/me/progress")).status()).toBe(401);
@@ -193,11 +194,15 @@ test("consent, exam isolation, replay, revoked sessions and strict request bodie
   await expect(page).toHaveURL(/onboarding/);
   expect((await context.request.get("/api/v1/me/progress")).status()).toBe(403);
   await enroll(page);
-  await page
+  await page.getByRole("link", { name: "Practice", exact: true }).click();
+  const geometry = page
+    .getByRole("article")
+    .filter({ hasText: "Angles around a point" });
+  await geometry
     .getByRole("combobox", { name: "Mode", exact: true })
     .first()
     .selectOption("EXAM");
-  await page.getByRole("button", { name: "Open", exact: true }).first().click();
+  await geometry.getByRole("button", { name: "Open", exact: true }).click();
   await expect(page.getByRole("button", { name: "Submit exam" })).toBeVisible();
   const id = new URL(page.url()).pathname.split("/").pop(),
     url = "/api/v1/attempts/" + id + "/events";
@@ -251,7 +256,7 @@ test("fractions and English run through the learner catalogue and save separate 
     ["NPSE", "go", "goes"],
     ["WASSCE", "are", "is"],
   ]) {
-    await page.getByRole("link", { name: "Preferences" }).click();
+    await page.getByRole("link", { name: "Change track" }).click();
     await enroll(page, track, "english");
     await page
       .getByRole("button", { name: "Start lesson", exact: true })
@@ -268,7 +273,13 @@ test("fractions and English run through the learner catalogue and save separate 
   ).toBeVisible();
   await expect(
     page.getByText("1 completed · 0 correct on the first try without hints"),
-  ).toHaveCount(3);
+  ).toHaveCount(1);
+  const progress = await (await page.request.get("/api/v1/me/progress")).json();
+  expect(
+    progress.mastery.filter(
+      (m: { completions: number }) => m.completions === 1,
+    ),
+  ).toHaveLength(3);
 });
 
 test("slow script delivery enables input only when the first answer can be recorded", async ({
@@ -301,7 +312,7 @@ test("minimal lesson layout at phone, tablet, desktop and enlarged text", async 
   page,
 }) => {
   await page.goto("/sample");
-  for (const width of [320, 768, 1280]) {
+  for (const width of [320, 375, 768, 1100, 1280]) {
     await page.setViewportSize({ width, height: 740 });
     await expect(page.locator("main h1")).toHaveCount(1);
     await expect(page.locator(".lesson-actions .button")).toHaveCount(1);

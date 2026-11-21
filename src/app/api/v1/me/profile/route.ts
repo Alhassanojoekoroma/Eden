@@ -1,4 +1,4 @@
-import { profileSchema } from "@/lesson/contracts";
+import { privacyVersion, profileSchema } from "@/lesson/contracts";
 import { database } from "@/server/db";
 import { profileFor, saveProfile } from "@/server/catalogue";
 import { requireUser } from "@/server/session";
@@ -10,6 +10,9 @@ export const PUT = endpoint(async (req) =>
 export const DELETE = endpoint(async () => {
   const userId = await requireUser();
   await database().$transaction([
+    database().consentRecord.create({
+      data: { userId, version: privacyVersion, granted: false },
+    }),
     database().learnerProfile.deleteMany({ where: { userId } }),
     database().session.deleteMany({ where: { userId } }),
   ]);

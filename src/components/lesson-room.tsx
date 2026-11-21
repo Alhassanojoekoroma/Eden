@@ -19,12 +19,16 @@ import type { Plan } from "@/lesson/visual";
 import type { Outcome } from "@/server/engine";
 import { Icon } from "./brand";
 import { Widget } from "./widget";
-import { Caption, deviceSpeech, TutorPlayback } from "./tutor-player";
+import { Caption, TutorPlayback } from "./tutor-player";
+import { deviceSpeech } from "./speech";
+import { GuideFace, TutorDesk } from "./tutor-desk";
+import type { VoicePrefs } from "./settings";
 import { RequestError, send } from "./api";
 
 type Saved = {
   state: Snapshot;
   plan?: Plan;
+  source?: "model" | "static";
   feedback?: "correct" | "incorrect";
   explanation?: string;
 };
@@ -36,10 +40,16 @@ export function LessonRoom({
   lesson,
   initial,
   sampleToken,
+  prefs,
+  model = false,
+  remoteVoice = false,
 }: {
   lesson: Lesson;
   initial: Saved;
   sampleToken?: string;
+  prefs?: VoicePrefs;
+  model?: boolean;
+  remoteVoice?: boolean;
 }) {
   const exit = sampleToken ? "/" : "/home";
   const interactive = useSyncExternalStore(
@@ -55,7 +65,10 @@ export function LessonRoom({
     [feedback, setFeedback] = useState(initial.feedback);
   const [explanation, setExplanation] = useState(initial.explanation),
     [showWhy, setShowWhy] = useState(false);
-  const [voice, setVoice] = useState(false),
+  const [source, setSource] = useState(initial.source);
+  const [desk, setDesk] = useState(false),
+    [hadGuidance, setHadGuidance] = useState(Boolean(initial.plan));
+  const [voice, setVoice] = useState(Boolean(prefs?.audioEnabled)),
     [playing, setPlaying] = useState(false),
     [playId, setPlayId] = useState(0);
   const [warning, setWarning] = useState<{
@@ -104,6 +117,8 @@ export function LessonRoom({
       setFeedback(result.feedback);
       setExplanation(result.explanation);
       setPlan(result.plan);
+      setSource(result.source);
+      if (result.plan) setHadGuidance(true);
       setPlaying(Boolean(result.plan));
       setPlayId((n) => n + 1);
       if (result.state.completed) {
@@ -230,7 +245,11 @@ export function LessonRoom({
   }
   const maxHints = state.mode === "PRACTICE" ? 1 : 3;
   return (
-    <main id="main" className="room">
+    <main
+      id="main"
+      className="room"
+      data-reduce={prefs?.reducedMotion || false}
+    >
       <header className="room-bar">
         <button
           type="button"
@@ -261,7 +280,48 @@ export function LessonRoom({
             <Icon name={voice ? "sound" : "mute"} />
           </button>
         )}
+        {!sampleToken && state.mode !== "EXAM" && !state.completed && (
+          <button
+            className="icon-button guide-toggle"
+            type="button"
+            aria-label="Ask EDEN tutor"
+            aria-expanded={desk}
+            disabled={!interactive}
+            onClick={() => {
+              setPlaying(false);
+              deviceSpeech()?.stop();
+              setDesk(!desk);
+            }}
+          >
+            <GuideFace />
+          </button>
+        )}
       </header>
+      {desk && !state.completed && (
+        <TutorDesk
+          busy={busy}
+          model={model}
+          onClose={() => setDesk(false)}
+          hasReplay={hadGuidance}
+          onStop={() => {
+            setPlaying(false);
+            deviceSpeech()?.stop();
+          }}
+          onReplay={() => {
+            setDesk(false);
+            if (plan?.expectedRevision === state.revision) {
+              setPlayId((n) => n + 1);
+              setPlaying(true);
+            } else
+              void act({
+                kind: "ask",
+                text: "Repeat the last hint",
+                via: "text",
+              });
+          }}
+          onAsk={(text, via) => act({ kind: "ask", text, via })}
+        />
+      )}
       <form
         className="lesson-body"
         onSubmit={(e) => {
@@ -287,6 +347,8 @@ export function LessonRoom({
               plan={plan}
               stage={stage}
               voice={voice}
+              prefs={prefs}
+              speechAttempt={remoteVoice ? state.id : undefined}
               paused={!playing}
               onFinish={onFinish}
             />
@@ -295,6 +357,7 @@ export function LessonRoom({
         <div className="lesson-feedback">
           {plan ? (
             <Caption
+              source={source}
               plan={plan}
               playing={playing}
               onStop={() => {

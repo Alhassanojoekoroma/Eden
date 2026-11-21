@@ -21,6 +21,8 @@ export default async function Onboarding() {
                 subjectCode: profile.subjectCode,
                 topicId: profile.topicId,
                 experience: profile.experience,
+                subjects: profile.subjects,
+                displayName: profile.user.name || "",
               }
             : undefined
         }

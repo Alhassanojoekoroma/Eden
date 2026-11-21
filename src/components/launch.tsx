@@ -8,14 +8,16 @@ export function Launch({
   versionId,
   label = "Start lesson",
   modes = false,
+  initialMode = "LEARN",
 }: {
   versionId: string;
   label?: string;
   modes?: boolean;
+  initialMode?: Mode;
 }) {
   const router = useRouter(),
     key = useRef("");
-  const [mode, setMode] = useState<Mode>("LEARN"),
+  const [mode, setMode] = useState<Mode>(initialMode),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function start() {

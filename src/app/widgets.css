@@ -1,0 +1,107 @@
+.sentence {
+  font: clamp(1.7rem, 5vw, 2.7rem) / 1.5 var(--serif);
+  text-align: center;
+}
+.drop-word {
+  display: inline-block;
+  min-width: 3ch;
+}
+.word-choices button[draggable="true"] {
+  cursor: grab;
+}
+.canvas.sequence-canvas,
+.canvas.choice-canvas,
+.canvas.match-canvas,
+.canvas.graph-canvas {
+  min-height: 170px;
+  display: grid;
+  place-items: center;
+  padding: 15px;
+}
+.sentence-strip {
+  width: 100%;
+  min-height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-bottom: 2px dashed #aaa1bd;
+  color: var(--muted);
+}
+.ordered-token {
+  display: flex;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 8px;
+}
+.ordered-token button,
+.move-token {
+  min-height: 44px;
+  padding: 4px 8px;
+}
+.science-diagram,
+.graph-canvas svg {
+  max-width: 290px;
+  width: 100%;
+  height: auto;
+}
+.label-slot {
+  min-width: 100px;
+  text-align: center;
+  padding: 8px 13px;
+  border: 1px dashed #857995;
+  border-radius: 9px;
+  color: var(--ink);
+}
+.match-canvas > div {
+  width: 100%;
+}
+.match-canvas label,
+.graph-controls label {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0;
+}
+.match-canvas select,
+.graph-controls select {
+  min-height: 44px;
+  max-width: 60%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+.graph-canvas svg {
+  touch-action: manipulation;
+}
+.graph-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.graph-controls label {
+  flex-direction: column;
+}
+.graph-controls input {
+  max-width: 105px;
+  accent-color: var(--accent);
+  min-height: 44px;
+}
+.graph-canvas text {
+  font-size: 11px;
+  fill: var(--ink);
+}
+.settings-form {
+  max-width: 410px;
+  margin-top: 20px;
+}
+.alias-label {
+  display: block;
+}
+.ordered-token button:focus-visible {
+  z-index: 1;
+}

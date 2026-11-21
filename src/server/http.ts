@@ -23,7 +23,13 @@ export function endpoint(action: (req: Request) => Promise<unknown>) {
         )
           throw new AppError("INVALID_BODY", 415, "Use a JSON request.");
       }
-      return Response.json(await action(req), { headers });
+      const result = await action(req);
+      if (result instanceof Response) {
+        for (const [name, value] of Object.entries(headers))
+          result.headers.set(name, value);
+        return result;
+      }
+      return Response.json(result, { headers });
     } catch (err) {
       const problem =
         err instanceof AppError

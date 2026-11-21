@@ -24,6 +24,11 @@ export function authoredPlan(
 ): Plan {
   const hint = rubric.hints[Math.min(Math.max(level, 1), 3) - 1];
   const actions: Plan["actions"] = [{ type: "speak", text: hint.caption }];
+  if (
+    lesson.widgetType === "cloze" &&
+    lesson.sceneObjects.some((s) => s.id === "word-slot")
+  )
+    actions.push({ type: "highlight", targetId: "word-slot", durationMs: 500 });
   if (lesson.widgetType === "angle_sum" && hint.target === "full-turn-arc")
     actions.push({ type: "point_to", targetId: "angle-a", durationMs: 480 });
   actions.push(
@@ -42,8 +47,27 @@ export function authoredPlan(
       durationMs: 1100,
     });
   }
+  const focus = lesson.sceneObjects.find((s) => s.id === hint.target);
+  if (
+    level === 2 &&
+    lesson.widgetType === "sequence" &&
+    focus?.capabilities.includes("ghost_drag")
+  )
+    actions.push({ type: "ghost_drag", targetId: focus.id, durationMs: 850 });
+  if (
+    level === 2 &&
+    lesson.widgetType === "diagram_label" &&
+    focus?.capabilities.includes("label")
+  )
+    actions.push({
+      type: "label",
+      targetId: focus.id,
+      text: focus.label,
+      durationMs: 850,
+    });
   actions.push({ type: "pause_for_student" });
   const plan = {
+    version: 1 as const,
     actionBatchId: crypto.randomUUID(),
     expectedRevision: revision,
     actions,

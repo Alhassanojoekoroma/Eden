@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
+import "./portal.css";
+import "./learning.css";
+import "./widgets.css";
+import "./tutor.css";
+import "./assessment.css";
 export const metadata: Metadata = {
   title: { default: "EDEN · Interactive exam practice", template: "%s · EDEN" },
   description:

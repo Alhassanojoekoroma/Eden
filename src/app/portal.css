@@ -1,0 +1,68 @@
+.study-art {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.entrance .intro h1 {
+  font-size: clamp(3.25rem, 6.3vw, 6.15rem);
+  letter-spacing: -0.048em;
+}
+.access-card {
+  max-width: 420px;
+  margin: clamp(32px, 8vh, 78px) auto;
+}
+.access-card h1 {
+  font-size: clamp(2.45rem, 6vw, 3.45rem);
+  letter-spacing: -0.035em;
+  margin-bottom: 26px;
+}
+.access-card > p,
+.access-card > form + form {
+  margin-top: 18px;
+}
+.form-stack input:not([type="checkbox"]),
+.form-stack select,
+.plain-input,
+.tutor-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #bdb5cc;
+  border-radius: 9px;
+  background: white;
+  padding: 11px 13px;
+  min-height: 46px;
+  font: inherit;
+}
+.form-stack small,
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+.access-fields {
+  gap: 15px;
+}
+.access-fields .subtle-link {
+  justify-self: start;
+}
+.access-fields label {
+  display: grid;
+  gap: 5px;
+}
+.study-art {
+  max-height: 470px;
+}
+.access-card .button {
+  width: 100%;
+}
+@media (max-width: 690px) {
+  .entrance .landing {
+    padding-top: 38px;
+    gap: 28px;
+  }
+  .entrance .site-header {
+    min-height: 66px;
+  }
+  .study-art {
+    max-height: 325px;
+  }
+}

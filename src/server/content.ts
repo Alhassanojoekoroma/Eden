@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { lessonSchema, type Lesson, type Capability } from "@/lesson/contracts";
+import {
+  lessonSchema,
+  validInput,
+  type Lesson,
+  type Capability,
+} from "@/lesson/contracts";
 import original from "../../examples/angles_around_point.lesson.json";
 
 const hint = z.strictObject({
@@ -49,6 +54,13 @@ export function validateFixture(f: Fixture) {
     !rubric.expected.every((answer) => lesson.options.includes(answer))
   )
     throw Error("Cloze key missing from choices");
+  if (
+    ["choice", "sequence", "diagram_label", "match", "graph"].includes(
+      lesson.widgetType,
+    ) &&
+    !rubric.expected.every((answer) => validInput(lesson, answer))
+  )
+    throw Error("Rubric answers must be valid widget input.");
   return f;
 }
 export const anchor = (
@@ -70,10 +82,7 @@ export const angles = validateFixture({
     prompt: "Find the missing angle.",
     widgetType: "angle_sum",
     given: original.content.givenAnglesDegrees,
-    sceneObjects: [
-      ...original.sceneObjects,
-      anchor(original.content.unknownAngleId, "Unknown angle"),
-    ],
+    sceneObjects: original.sceneObjects,
   }),
   rubric: {
     expected: [String(original.validator.correctDegrees)],

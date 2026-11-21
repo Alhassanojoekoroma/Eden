@@ -20,10 +20,18 @@ export default defineConfig({
     launchOptions: { executablePath: chrome },
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: "node scripts/qa.mjs server",
-    url: "http://127.0.0.1:3215",
-    reuseExistingServer: false,
-    timeout: 90000,
-  },
+  webServer: [
+    {
+      command: "node scripts/qa.mjs server",
+      url: "http://127.0.0.1:3215",
+      reuseExistingServer: false,
+      timeout: 90000,
+    },
+    {
+      command: "node scripts/qa.mjs email-server",
+      url: "http://127.0.0.1:3216",
+      reuseExistingServer: false,
+      timeout: 90000,
+    },
+  ],
 });

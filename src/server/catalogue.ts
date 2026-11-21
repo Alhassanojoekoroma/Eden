@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { database } from "./db";
 import {
   privacyVersion,
@@ -7,20 +8,23 @@ import {
 import { AppError, missing } from "./errors";
 import type { Prisma } from "@/generated/prisma/client";
 
-export function visibleVersions(): Prisma.LessonVersionWhereInput {
+export function visibleVersions(
+  purpose: "LEARNING" | "MOCK" = "LEARNING",
+): Prisma.LessonVersionWhereInput {
   const published: Prisma.LessonVersionWhereInput = {
-    status: "PUBLISHED",
+    status: "APPROVED",
     question: { rights: "EDEN_ORIGINAL" },
     reviews: { some: { approved: true } },
   };
   return process.env.EDEN_PREVIEW_CONTENT === "true"
     ? {
+        purpose,
         OR: [
           published,
-          { status: "PREVIEW", question: { rights: "EDEN_ORIGINAL" } },
+          { status: "IN_REVIEW", question: { rights: "EDEN_ORIGINAL" } },
         ],
       }
-    : published;
+    : { ...published, purpose };
 }
 export async function catalogue(): Promise<Catalogue> {
   const tracks = await database().examTrack.findMany({
@@ -32,6 +36,7 @@ export async function catalogue(): Promise<Catalogue> {
             orderBy: { title: "asc" },
             include: {
               lessons: {
+                orderBy: [{ position: "asc" }, { id: "asc" }],
                 include: {
                   versions: {
                     where: visibleVersions(),
@@ -66,17 +71,29 @@ export async function catalogue(): Promise<Catalogue> {
             lessons: topic.lessons.flatMap((l) =>
               l.versions.map((v) => ({
                 id: v.id,
+                lessonId: l.id,
                 title: v.title,
-                preview: v.status === "PREVIEW",
+                preview: v.status === "IN_REVIEW",
+                position: l.position,
               })),
             ),
           })),
         )
-        .filter((t) => t.lessons.length),
+        .filter((t) => t.lessons.length)
+        .sort(
+          (a, b) =>
+            Math.min(...a.lessons.map((l) => l.position)) -
+              Math.min(...b.lessons.map((l) => l.position)) ||
+            a.title.localeCompare(b.title),
+        ),
     }));
 }
-export const profileFor = (userId: string) =>
-  database().learnerProfile.findUnique({ where: { userId } });
+export const profileFor = cache((userId: string) =>
+  database().learnerProfile.findUnique({
+    where: { userId },
+    include: { subjects: true, user: { select: { name: true } } },
+  }),
+);
 export async function requireConsent(userId: string) {
   const profile = await profileFor(userId);
   if (profile?.consentVersion !== privacyVersion)
@@ -104,10 +121,34 @@ export async function saveProfile(userId: string, input: ProfileInput) {
     consentVersion: privacyVersion,
     consentAt: new Date(),
   };
-  return database().learnerProfile.upsert({
-    where: { userId },
-    create: { userId, ...data },
-    update: data,
+  const codes = [...new Set(input.subjectCodes || [subjectCode])];
+  if (
+    !codes.includes(subjectCode) ||
+    codes.some((c) => !track.topics.some((t) => t.subjectCode === c))
+  )
+    missing();
+  return database().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id=${userId} FOR UPDATE`;
+    const old = await tx.learnerProfile.findUnique({ where: { userId } });
+    const profile = await tx.learnerProfile.upsert({
+      where: { userId },
+      create: { userId, ...data },
+      update: data,
+    });
+    await tx.learnerSubject.deleteMany({ where: { userId, trackCode } });
+    await tx.learnerSubject.createMany({
+      data: codes.map((subjectCode) => ({ userId, trackCode, subjectCode })),
+    });
+    if (input.displayName !== undefined)
+      await tx.user.update({
+        where: { id: userId },
+        data: { name: input.displayName || null },
+      });
+    if (old?.consentVersion !== privacyVersion)
+      await tx.consentRecord.create({
+        data: { userId, version: privacyVersion, granted: true },
+      });
+    return profile;
   });
 }
 export async function progressFor(userId: string) {

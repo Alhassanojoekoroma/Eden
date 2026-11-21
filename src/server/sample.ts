@@ -66,6 +66,12 @@ export function sampleEvent(token: string, event: StudentEvent) {
     angles.rubric,
     event.action,
   );
+  if (event.action.kind === "ask")
+    throw new AppError(
+      "SIGN_IN_REQUIRED",
+      401,
+      "Sign in to ask a tutor question.",
+    );
   if (offerHint) {
     outcome.plan = authoredPlan(
       angles.lesson,

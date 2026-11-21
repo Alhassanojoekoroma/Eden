@@ -40,8 +40,47 @@ const cloze = z.strictObject({
   after: z.string(),
   options: z.array(z.string().min(1)).min(2).max(6),
 });
+const choices = z.array(z.string().min(1).max(50)).min(2).max(8);
+const choice = z.strictObject({
+  ...common,
+  widgetType: z.literal("choice"),
+  options: choices,
+});
+const sequence = z.strictObject({
+  ...common,
+  widgetType: z.literal("sequence"),
+  tokens: choices,
+});
+const labels = z.strictObject({
+  ...common,
+  widgetType: z.literal("diagram_label"),
+  diagram: z.enum(["plant", "water", "circuit"]),
+  focus: z.int().min(0).max(2),
+  options: choices,
+});
+const matching = z.strictObject({
+  ...common,
+  widgetType: z.literal("match"),
+  left: choices,
+  options: choices,
+});
+const graph = z.strictObject({
+  ...common,
+  widgetType: z.literal("graph"),
+  maximum: z.int().min(3).max(10),
+  points: z.int().min(1).max(2),
+});
 export const lessonSchema = z
-  .discriminatedUnion("widgetType", [angle, fraction, cloze])
+  .discriminatedUnion("widgetType", [
+    angle,
+    fraction,
+    cloze,
+    choice,
+    sequence,
+    labels,
+    matching,
+    graph,
+  ])
   .superRefine((value, ctx) => {
     const ids = new Set(value.sceneObjects.map((item) => item.id));
     const required =
@@ -57,7 +96,17 @@ export const lessonSchema = z
           ]
         : value.widgetType === "fraction_shading"
           ? ["equal-parts", "answer-input"]
-          : ["subject-word", "time-clue", "answer-input"];
+          : value.widgetType === "cloze"
+            ? ["subject-word", "time-clue", "answer-input"]
+            : ["focus-region", "answer-input"];
+    if (
+      value.widgetType === "match" &&
+      value.left.length !== value.options.length
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Match lists need the same length.",
+      });
     if (
       ids.size !== value.sceneObjects.length ||
       required.some((id) => !ids.has(id))
@@ -88,6 +137,11 @@ export const editSchema = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("hint") }),
   z.strictObject({ kind: z.literal("worked") }),
+  z.strictObject({
+    kind: z.literal("ask"),
+    text: z.string().trim().min(1).max(240),
+    via: z.enum(["text", "voice"]),
+  }),
 ]);
 export const eventSchema = z.strictObject({
   eventId: z.uuid(),
@@ -108,6 +162,8 @@ export const profileSchema = z.strictObject({
   topicId: z.string().max(100),
   experience: z.enum(["STARTING", "REVISING"]),
   consent: z.literal(true),
+  subjectCodes: z.array(z.string().min(1).max(40)).min(1).max(12).optional(),
+  displayName: z.string().trim().max(40).optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 export type Catalogue = {
@@ -118,7 +174,13 @@ export type Catalogue = {
     title: string;
     subjectCode: string;
     subject: string;
-    lessons: { id: string; title: string; preview: boolean }[];
+    lessons: {
+      id: string;
+      lessonId: string;
+      title: string;
+      preview: boolean;
+      position: number;
+    }[];
   }[];
 }[];
 export type Snapshot = {
@@ -146,7 +208,40 @@ export const emptyState = (id: string, mode: Mode): Snapshot => ({
 
 export function validInput(lesson: Lesson, input: string, draft = false) {
   if (draft && input === "") return true;
-  if (lesson.widgetType === "cloze") return lesson.options.includes(input);
+  if (
+    ["cloze", "choice", "diagram_label"].includes(lesson.widgetType) &&
+    "options" in lesson
+  )
+    return lesson.options.includes(input);
+  if (lesson.widgetType === "sequence" || lesson.widgetType === "match") {
+    const indices = input.split(","),
+      count =
+        lesson.widgetType === "sequence"
+          ? lesson.tokens.length
+          : lesson.left.length;
+    if (indices.length > count || (!draft && indices.length !== count))
+      return false;
+    const chosen = indices.filter((i) => i !== "_");
+    return (
+      (lesson.widgetType !== "match" || indices.length === count) &&
+      (draft || chosen.length === count) &&
+      (lesson.widgetType !== "sequence" || chosen.length === indices.length) &&
+      new Set(chosen).size === chosen.length &&
+      chosen.every((i) => /^[0-7]$/.test(i) && Number(i) < count)
+    );
+  }
+  if (lesson.widgetType === "graph") {
+    const points = input.split("|");
+    return (
+      points.length <= lesson.points &&
+      (draft || points.length === lesson.points) &&
+      points.every(
+        (p) =>
+          /^\d{1,2},\d{1,2}$/.test(p) &&
+          p.split(",").every((n) => Number(n) <= lesson.maximum),
+      )
+    );
+  }
   if (lesson.widgetType === "fraction_shading")
     return new RegExp("^[01]{" + lesson.parts + "}$").test(input);
   return /^\d{1,3}$/.test(input) && Number(input) <= 360;

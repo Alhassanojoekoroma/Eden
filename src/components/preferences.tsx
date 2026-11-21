@@ -1,50 +1,55 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import type { Catalogue, ProfileInput } from "@/lesson/contracts";
+import { useRouter } from "next/navigation";
+import type { Catalogue } from "@/lesson/contracts";
 import { send } from "./api";
 import { Icon } from "./brand";
-
+type Saved = {
+  trackCode: string;
+  subjectCode: string;
+  topicId: string;
+  experience: string;
+  displayName: string;
+  subjects: { trackCode: string; subjectCode: string }[];
+};
 export function Preferences({
   catalogue,
   saved,
 }: {
   catalogue: Catalogue;
-  saved?: {
-    trackCode: string;
-    subjectCode: string;
-    topicId: string;
-    experience: string;
-  };
+  saved?: Saved;
 }) {
   const router = useRouter();
-  const [track, setTrack] = useState(saved?.trackCode || "");
-  const [subject, setSubject] = useState(saved?.subjectCode || "");
-  const [topic, setTopic] = useState(saved?.topicId || "");
-  const [experience, setExperience] = useState(saved?.experience || "STARTING");
-  const [consent, setConsent] = useState(Boolean(saved));
   const [step, setStep] = useState(1),
+    [track, setTrack] = useState(saved?.trackCode || "");
+  const [main, setMain] = useState(saved?.subjectCode || ""),
+    [chosen, setChosen] = useState<string[]>(
+      saved?.subjects
+        .filter((s) => s.trackCode === saved.trackCode)
+        .map((s) => s.subjectCode) || [],
+    );
+  const [name, setName] = useState(saved?.displayName || ""),
+    [consent, setConsent] = useState(Boolean(saved)),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const [revoke, setRevoke] = useState(false);
-  const selected = catalogue.find((t) => t.code === track);
+    [error, setError] = useState(""),
+    [confirm, setConfirm] = useState(false);
+  const selection = catalogue.find((t) => t.code === track),
+    topics = selection?.topics || [];
   const subjects = [
-    ...new Map(
-      selected?.topics.map((t) => [t.subjectCode, t.subject] as const),
-    ).entries(),
+    ...new Map(topics.map((t) => [t.subjectCode, t.subject])).entries(),
   ];
-  const topics =
-    selected?.topics.filter((t) => t.subjectCode === subject) || [];
-  function choose(code: string) {
+  function chooseTrack(code: string) {
     setTrack(code);
-    const first = catalogue.find((t) => t.code === code)?.topics[0];
-    setSubject(first?.subjectCode || "");
-    setTopic(first?.id || "");
-    setError("");
+    const prior =
+      saved?.subjects
+        .filter((s) => s.trackCode === code)
+        .map((s) => s.subjectCode) || [];
+    setChosen(prior);
+    setMain(prior[0] || "");
   }
   async function save() {
-    if (!consent || !topic || busy) return;
+    if (!main || !consent || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -52,11 +57,15 @@ export function Preferences({
         "/api/v1/me/profile",
         {
           trackCode: track,
-          subjectCode: subject,
-          topicId: topic,
-          experience,
+          subjectCode: main,
+          subjectCodes: [...new Set([main, ...chosen])],
+          topicId: (topics.find(
+            (t) => t.id === saved?.topicId && t.subjectCode === main,
+          ) || topics.find((t) => t.subjectCode === main))!.id,
+          experience: saved?.experience || "STARTING",
+          displayName: name,
           consent,
-        } as ProfileInput,
+        },
         "PUT",
       );
       router.replace("/home");
@@ -84,19 +93,22 @@ export function Preferences({
         <i className={step === 2 ? "filled" : ""} />
       </div>
       <h1>
-        {step === 1 ? "Which exam are you preparing for?" : "Make it your own."}
+        {step === 1
+          ? "Which exam are you preparing for?"
+          : "Choose your subjects."}
       </h1>
       {step === 1 ? (
         <>
           <div className="track-list" role="group" aria-label="Exam track">
             {catalogue.map((t) => (
               <button
+                type="button"
                 key={t.code}
                 className={
                   "track-choice " + (track === t.code ? "selected" : "")
                 }
                 aria-pressed={track === t.code}
-                onClick={() => choose(t.code)}
+                onClick={() => chooseTrack(t.code)}
               >
                 <span>
                   <strong>{t.code}</strong>
@@ -108,15 +120,9 @@ export function Preferences({
               </button>
             ))}
           </div>
-          {selected && !selected.topics.length && (
-            <p className="notice" role="status">
-              There are no lessons for this track yet. Choose another to get
-              started.
-            </p>
-          )}
           <button
             className="button"
-            disabled={!selected?.topics.length}
+            disabled={!topics.length}
             onClick={() => setStep(2)}
           >
             Continue
@@ -124,53 +130,64 @@ export function Preferences({
         </>
       ) : (
         <form
+          className="form-stack"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
-          className="form-stack"
         >
           <label>
             Subject
             <select
-              value={subject}
+              value={main}
               onChange={(e) => {
-                setSubject(e.target.value);
-                setTopic(
-                  selected?.topics.find((t) => t.subjectCode === e.target.value)
-                    ?.id || "",
-                );
+                setMain(e.target.value);
+                setChosen(chosen.filter((c) => c !== main));
               }}
+              required
             >
-              {subjects.map(([code, name]) => (
+              <option value="">Choose your first subject</option>
+              {subjects.map(([code, title]) => (
                 <option key={code} value={code}>
-                  {name}
+                  {title}
                 </option>
               ))}
             </select>
           </label>
-          <label>
-            First topic
-            <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-              {topics.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Experience
-            <select
-              value={experience}
-              onChange={(e) => setExperience(e.target.value)}
-            >
-              <option value="STARTING">
-                I’m learning this for the first time
-              </option>
-              <option value="REVISING">I’m revising</option>
-            </select>
-          </label>
+          {main && subjects.length > 1 && (
+            <fieldset className="subject-checks">
+              <legend>Also study</legend>
+              {subjects
+                .filter(([c]) => c !== main)
+                .map(([c, title]) => (
+                  <label className="checkline" key={c}>
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(c)}
+                      onChange={(e) =>
+                        setChosen(
+                          e.target.checked
+                            ? [...chosen, c]
+                            : chosen.filter((v) => v !== c),
+                        )
+                      }
+                    />
+                    {title}
+                  </label>
+                ))}
+            </fieldset>
+          )}
+          <details>
+            <summary>Display name (optional)</summary>
+            <label className="alias-label">
+              Study name
+              <input
+                maxLength={40}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+          </details>
           <label className="checkline">
             <input
               type="checkbox"
@@ -178,16 +195,13 @@ export function Preferences({
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
             />
-            <span>
-              I have permission to use EDEN and agree to save my answers and
-              progress.
-            </span>
+            <span>I agree to save my practice answers and progress.</span>
           </label>
-          <Link className="subtle-link" href="/privacy" target="_blank">
-            Read the privacy notice
+          <Link href="/privacy" target="_blank" className="subtle-link">
+            Privacy &amp; terms
           </Link>
           <div className="actions">
-            <button className="button" disabled={!consent || busy}>
+            <button className="button" disabled={busy || !consent || !main}>
               {busy ? "Saving…" : "Save and continue"}
             </button>
             <button
@@ -202,7 +216,7 @@ export function Preferences({
       )}
       {saved && (
         <div className="withdraw">
-          {revoke ? (
+          {confirm ? (
             <>
               <p>Withdraw consent and sign out on all devices?</p>
               <button
@@ -212,22 +226,18 @@ export function Preferences({
               >
                 Withdraw and sign out
               </button>
-              <button className="text-button" onClick={() => setRevoke(false)}>
+              <button className="text-button" onClick={() => setConfirm(false)}>
                 Cancel
               </button>
             </>
           ) : (
-            <button className="text-button" onClick={() => setRevoke(true)}>
+            <button className="text-button" onClick={() => setConfirm(true)}>
               Withdraw consent
             </button>
           )}
         </div>
       )}
-      {error && (
-        <p role="alert" className="error-line">
-          {error}
-        </p>
-      )}
+      {error && <p role="alert">{error}</p>}
     </main>
   );
 }

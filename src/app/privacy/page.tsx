@@ -8,31 +8,33 @@ export default function Privacy() {
         <Link href="/home">My learning</Link>
       </header>
       <main id="main" className="article">
-        <h1>Your privacy</h1>
+        <h1>Privacy &amp; terms</h1>
+        <h2>Local reviewer access</h2>
         <p>
-          EDEN uses your Google email and account identifier to sign you in.
-          Your exam choices, answers, hints and progress stay in your learning
-          account.
+          Use an invented learner identity. Real student enrolment is awaiting
+          the owner’s guardian consent and privacy review. Exercises are
+          original previews pending educator review.
         </p>
-        <h2>Before you join</h2>
+        <h2>Your learning account</h2>
         <p>
-          If you need permission to use a learning account, ask a parent,
-          guardian or your pilot organiser before you continue. You can try the
-          development sample without giving your name or signing in.
+          EDEN keeps a password hash or an optional Google account link, your
+          subject choices, consent, submitted answers and progress. Learner
+          records are private. In learning preferences you can withdraw consent
+          and sign out on all devices.
         </p>
-        <h2>While you learn</h2>
+        <h2>Tutor and voice</h2>
         <p>
-          EDEN stores account and lesson records in PostgreSQL on Neon. Other
-          learners cannot see them. Hints have captions. Voice is optional and
-          uses your device’s speech service. EDEN does not request your
-          microphone.
+          Each microphone session requires your action. Your browser’s speech
+          service may process sound online. EDEN stores no audio. You can edit a
+          transcription before sending. The tutor uses lesson guidance locally.
+          Approved exercises may use a configured model for the current
+          question. Keep personal details out of tutor questions.
         </p>
-        <h2>Your choices</h2>
+        <h2>Review and support</h2>
         <p>
-          In learning preferences you can change your track or withdraw consent
-          and end your sessions. For an account export, correction or deletion,
-          contact the organiser who invited you. Original development exercises
-          are awaiting educator review.
+          Contact the organiser who invited you to request export, correction or
+          deletion. Terms, retention and the pilot contact must be approved
+          before real learners join.
         </p>
         <Link className="subtle-link" href="/">
           Back to EDEN

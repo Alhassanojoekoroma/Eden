@@ -1,7 +1,7 @@
 import NextAuth, { type DefaultSession } from "next-auth";
 import Google from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
-import { database } from "@/server/db";
+import { eligibleReviewer, localReview } from "@/server/mail";
+import { sessionAdapter } from "@/server/auth-adapter";
 
 declare module "next-auth" {
   interface Session {
@@ -12,34 +12,36 @@ declare module "next-auth" {
 export function googleReady() {
   return Boolean(
     process.env.AUTH_GOOGLE_ID &&
-    process.env.AUTH_GOOGLE_SECRET &&
-    process.env.AUTH_SECRET &&
-    process.env.DATABASE_URL,
+      process.env.AUTH_GOOGLE_SECRET &&
+      process.env.AUTH_SECRET &&
+      process.env.DATABASE_URL,
   );
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
-  adapter: process.env.DATABASE_URL ? PrismaAdapter(database()) : undefined,
-  providers: [
-    Google({
-      clientId: process.env.AUTH_GOOGLE_ID,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET,
-      checks: ["pkce", "state", "nonce"],
-      authorization: { params: { scope: "openid email" } },
-      profile(profile) {
-        return {
-          id: profile.sub,
-          email: profile.email,
-          name: null,
-          image: null,
-        };
-      },
-      // Only the stable provider identity is needed for future sign-ins.
-      account() {
-        return {};
-      },
-    }),
-  ],
+  adapter: process.env.DATABASE_URL ? sessionAdapter() : undefined,
+  providers: googleReady()
+    ? [
+        Google({
+          clientId: process.env.AUTH_GOOGLE_ID,
+          clientSecret: process.env.AUTH_GOOGLE_SECRET,
+          checks: ["pkce", "state", "nonce"],
+          authorization: { params: { scope: "openid email" } },
+          profile(profile) {
+            return {
+              id: profile.sub,
+              email: profile.email?.trim().toLowerCase(),
+              name: null,
+              image: null,
+            };
+          },
+          // Only the stable provider identity is needed for future sign-ins.
+          account() {
+            return {};
+          },
+        }),
+      ]
+    : [],
   session: {
     strategy: "database",
     maxAge: 7 * 24 * 3600,
@@ -64,7 +66,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
       return (
         account?.provider === "google" &&
         profile?.email_verified === true &&
-        Boolean(profile.email)
+        typeof profile.email === "string" &&
+        localReview() &&
+        eligibleReviewer(profile.email)
       );
     },
     session({ session, user }) {

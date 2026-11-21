@@ -13,15 +13,35 @@ if (
   local.DIRECT_URL !== local.DATABASE_URL
 )
   throw Error("Use npm run db:local to initialise isolated QA.");
-const env = { ...process.env, ...local, NEXT_TELEMETRY_DISABLED: "1" };
+const env = {
+  ...process.env,
+  ...local,
+  EDEN_LOCAL_REVIEW: "true",
+  EDEN_MAIL_MODE: "local",
+  NEXT_TELEMETRY_DISABLED: "1",
+};
 const check = process.argv[2];
+if (check === "email-server") {
+  env.AUTH_URL = "http://127.0.0.1:3216";
+  env.AUTH_GOOGLE_ID = "";
+  env.AUTH_GOOGLE_SECRET = "";
+}
 const commands = {
+  "email-server": [
+    "node_modules/next/dist/bin/next",
+    "start",
+    "-H",
+    "127.0.0.1",
+    "-p",
+    "3216",
+  ],
   migrate: ["node_modules/prisma/build/index.js", "migrate", "deploy"],
   seed: ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"],
   integration: [
     "node_modules/tsx/dist/cli.mjs",
     "--test",
-    "tests/integration/persistence.test.ts",
+    "--test-concurrency=1",
+    "tests/integration/*.test.ts",
   ],
   server: [
     "node_modules/next/dist/bin/next",

@@ -1,7 +1,13 @@
 {
+  "$id": "https://eden.example/schemas/tutor_action.schema.json",
+  "description": "EDEN structural tutor contract. Server policy also checks the current revision, mode, total duration, exact caption, authored path and per-object capabilities.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
     "actionBatchId": {
       "type": "string",
       "minLength": 1,
@@ -174,7 +180,5 @@
     "expectedRevision",
     "actions"
   ],
-  "additionalProperties": false,
-  "$id": "https://eden.example/schemas/tutor_action.schema.json",
-  "description": "EDEN structural tutor contract. Server policy also checks the current revision, mode, total duration, exact caption, authored path and per-object capabilities."
+  "additionalProperties": false
 }

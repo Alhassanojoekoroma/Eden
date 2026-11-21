@@ -1,79 +1,53 @@
 import Link from "next/link";
 import { Brand, Icon } from "@/components/brand";
-import { AngleDrawing } from "@/components/geometry";
+import { StudyArt } from "@/components/study-art";
 import { sampleEnabled } from "@/server/sample";
-import { angles } from "@/server/content";
-
+import { sessionId } from "@/server/session";
 export const dynamic = "force-dynamic";
-export default function Landing() {
-  const sample = sampleEnabled();
+export default async function Landing() {
+  const signedIn = Boolean(await sessionId());
   return (
-    <div className="site">
+    <div className="site entrance">
       <header className="site-header">
         <Brand />
         <nav aria-label="Main navigation">
-          <Link href="/privacy">Privacy</Link>
-          <Link className="outline-button" href="/home">
-            My learning
+          <Link href={signedIn ? "/home" : "/signin"}>
+            {signedIn ? "My learning" : "Sign in"}
           </Link>
         </nav>
       </header>
       <main id="main" className="landing">
         <section className="intro">
           <p className="eyebrow">
-            <span className="rule" /> Exam practice for Sierra Leone
+            <span className="rule" />
+            NPSE · BECE · WASSCE
           </p>
           <h1>
-            Learn by
+            Exam preparation
             <br />
-            <em>working it out.</em>
+            <em>for Sierra Leone.</em>
           </h1>
           <p className="lead">
-            Explore a diagram, try an answer, and follow a visual hint when you
-            need one.
+            Work through English, mathematics and science with interactive
+            lessons and practice exams.
           </p>
           <div className="actions">
-            <Link className="button" href="/home">
-              Start learning
+            <Link className="button" href={signedIn ? "/home" : "/signup"}>
+              {signedIn ? "Continue learning" : "Get started"}{" "}
+              <Icon name="chevron" size={16} />
             </Link>
-            {sample && (
+            {sampleEnabled() && (
               <Link className="subtle-link" href="/sample">
                 Try a sample lesson
               </Link>
             )}
           </div>
         </section>
-        <section className="feature" aria-label="Featured mathematics lesson">
-          <div className="feature-head">
-            <span>
-              <Icon name="compass" size={17} />
-              Geometry
-            </span>
-            <span>BECE · Mathematics</span>
-          </div>
-          <div className="feature-diagram">
-            <AngleDrawing
-              given={
-                angles.lesson.widgetType === "angle_sum"
-                  ? angles.lesson.given
-                  : []
-              }
-            />
-          </div>
-          <Link className="feature-foot" href={sample ? "/sample" : "/home"}>
-            <span>
-              <small>Interactive lesson</small>
-              <strong>Angles around a point</strong>
-            </span>
-            <span className="round-icon">
-              <Icon name="book" />
-            </span>
-          </Link>
-        </section>
+        <StudyArt />
       </main>
       <footer className="site-footer">
         <span>EDEN Learning</span>
-        <span>Original exam-style exercises</span>
+        <Link href="/privacy">Privacy &amp; terms</Link>
       </footer>
     </div>
   );

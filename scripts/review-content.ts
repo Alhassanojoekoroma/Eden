@@ -20,6 +20,7 @@ if (
   throw Error(
     "Supply --version, --reviewer, --decision publish|withdraw and --note with the human review record.",
   );
+await import("./" + "check-local-db.mjs");
 const db = database();
 try {
   await db.$transaction(async (tx) => {
@@ -37,7 +38,7 @@ try {
     });
     await tx.lessonVersion.update({
       where: { id: version },
-      data: { status: decision === "publish" ? "PUBLISHED" : "RETIRED" },
+      data: { status: decision === "publish" ? "APPROVED" : "RETIRED" },
     });
     await tx.auditLog.create({
       data: {

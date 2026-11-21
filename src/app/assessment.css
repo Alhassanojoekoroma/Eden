@@ -1,0 +1,118 @@
+.access-links {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.filter-row,
+.mock-nav,
+.mock-bar,
+.mock-meta {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.filter-row {
+  margin: 1.5rem 0;
+}
+.filter-row a {
+  padding: 0.65rem 0.9rem;
+  border-radius: 2rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.filter-row a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--accent, #5b3fd6);
+}
+.bank-list article,
+.result-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.bank-list article h2 {
+  margin: 0.25rem 0;
+  font-size: 1.25rem;
+}
+.bank-list article small,
+.result-list small,
+.mock-position,
+.save-state {
+  color: var(--muted, #666275);
+}
+.result-list {
+  padding: 0;
+  list-style: none;
+}
+.result-list li a {
+  font-weight: 600;
+}
+.mock-bar {
+  max-width: 65rem;
+  margin: auto;
+  justify-content: space-between;
+  padding: 1rem;
+}
+.mock-main {
+  max-width: 46rem;
+  margin: 1.25rem auto 4rem;
+  padding: 0 clamp(0.9rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.mock-main h1 {
+  font-size: clamp(1.75rem, 4vw, 2.65rem);
+  line-height: 1.15;
+}
+.mock-meta {
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.mock-meta [role="timer"] {
+  background: #f5f3fa;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.8rem;
+}
+.mock-nav {
+  justify-content: space-between;
+  margin: 1.4rem 0;
+}
+.mock-score {
+  font:
+    3rem/1.1 "Instrument Serif Variable",
+    "Instrument Serif",
+    serif;
+  color: var(--accent, #5b3fd6);
+}
+.review-item {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #e7e4ed;
+}
+.review-item summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.mock-main h2 small {
+  font-size: 1rem;
+  color: #666275;
+}
+.save-state {
+  margin-top: 1rem;
+}
+.text-button {
+  background: none;
+  border: 0;
+  color: #5035bc;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  min-height: 44px;
+  cursor: pointer;
+}

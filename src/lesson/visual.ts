@@ -10,6 +10,7 @@ const point = z.strictObject({
   y: z.number().min(0).max(1),
 });
 export const planSchema = z.strictObject({
+  version: z.literal(1).optional(),
   actionBatchId: z.string().min(1).max(80),
   expectedRevision: z.int().nonnegative(),
   actions: z

@@ -153,7 +153,7 @@ test("exam edits have no early correctness, final mark is independent; versions 
   await assert.rejects(
     db.lessonVersion.update({
       where: { id: lesson },
-      data: { status: "PUBLISHED" },
+      data: { status: "APPROVED" },
     }),
   );
 });

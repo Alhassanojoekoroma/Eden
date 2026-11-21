@@ -4,26 +4,34 @@
   "private": true,
   "type": "module",
   "overrides": {
-    "@prisma/config": { "effect": "3.22.1" }
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   },
   "engines": {
     "node": "^22.12.0 || ^24.0.0"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "prisma generate && next build",
-    "start": "next start",
+    "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "prisma generate && next typegen && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
-    "db:migrate": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
+    "db:migrate": "node scripts/check-local-db.mjs && prisma migrate deploy",
+    "db:seed": "node scripts/check-local-db.mjs && prisma db seed",
     "db:local": "tsx scripts/local-db.ts",
+    "local:setup": "node scripts/local-development.mjs setup",
+    "local:dev": "node scripts/local-development.mjs start",
+    "local:account": "node scripts/local-development.mjs fixture",
+    "local:mail": "node scripts/local-development.mjs mail",
     "test": "tsx --test tests/unit/*.test.ts",
     "test:db": "node scripts/qa.mjs integration",
     "test:e2e": "node scripts/qa.mjs browser",
     "test:setup": "node scripts/qa.mjs migrate && node scripts/qa.mjs seed",
+    "account:fixture": "tsx scripts/local-account.ts",
+    "mail:open": "tsx scripts/local-mail.ts",
     "content:review": "tsx scripts/review-content.ts",
     "ops:status": "tsx scripts/pilot-status.ts"
   },

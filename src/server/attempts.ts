@@ -6,6 +6,7 @@ import {
   type StudentEvent,
 } from "@/lesson/contracts";
 import { database } from "./db";
+import { privateQuestion, tutorReply, modelReply } from "./dialogue";
 import { privacyVersion } from "@/lesson/contracts";
 import { requireConsent, visibleVersions } from "./catalogue";
 import { AppError, missing } from "./errors";
@@ -83,7 +84,10 @@ export async function budget(
     WHERE "UsageBucket"."count" < ${maximum} RETURNING "count"`;
   return rows.length === 1;
 }
-async function lockedProfile(tx: Prisma.TransactionClient, userId: string) {
+export async function lockedProfile(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
   const rows = await tx.$queryRaw<
     { trackCode: string }[]
   >`SELECT "trackCode" FROM "LearnerProfile"
@@ -161,11 +165,18 @@ export async function applyEvent(
       const duplicate = await tx.attemptEvent.findUnique({
         where: { attemptId_eventId: { attemptId: id, eventId: event.eventId } },
       });
+      const savedRequest =
+        event.action.kind === "ask"
+          ? { ...event, action: privateQuestion(event.action) }
+          : event;
       if (duplicate) {
         const original = duplicate.request as unknown as StudentEvent;
         if (
           original.expectedRevision !== event.expectedRevision ||
           original.action.kind !== event.action.kind ||
+          (event.action.kind === "ask" &&
+            (original.action as unknown as { digest?: string }).digest !==
+              privateQuestion(event.action).digest) ||
           ("value" in original.action ? original.action.value : undefined) !==
             ("value" in event.action ? event.action.value : undefined)
         )
@@ -200,20 +211,49 @@ export async function applyEvent(
       if (offerHint) {
         const cloud =
           process.env.EDEN_TUTOR_PROVIDER === "structured" &&
-          row.lessonVersion.status === "PUBLISHED" &&
+          row.lessonVersion.status === "APPROVED" &&
           (await budget(tx, "model/" + userId, 8, 86400000)) &&
           (await budget(tx, "model/global", 200, 86400000));
-        Object.assign(
-          outcome,
-          await choosePlan(
-            lesson,
-            rubric,
-            state.hintCount,
-            state.revision,
-            state.mode,
-            cloud ? structuredProvider : undefined,
-          ),
-        );
+        if (event.action.kind === "ask") {
+          if (!(await budget(tx, "talk/" + userId, 24, 15 * 60000)))
+            throw new AppError(
+              "RATE_LIMIT",
+              429,
+              "Take a short break before asking again.",
+            );
+          const history = await tx.attemptEvent.findMany({
+            where: { attemptId: id, kind: { in: ["ask", "hint", "check"] } },
+            orderBy: { revision: "desc" },
+            select: { result: true },
+            take: 3,
+          });
+          const captions = history.flatMap((r) => {
+            const a = (r.result as unknown as Outcome).plan?.actions[0];
+            return a?.type === "speak" ? [a.text] : [];
+          });
+          Object.assign(
+            outcome,
+            await tutorReply(
+              lesson,
+              rubric,
+              state,
+              event.action,
+              captions,
+              cloud ? modelReply : undefined,
+            ),
+          );
+        } else
+          Object.assign(
+            outcome,
+            await choosePlan(
+              lesson,
+              rubric,
+              state.hintCount,
+              state.revision,
+              state.mode,
+              cloud ? structuredProvider : undefined,
+            ),
+          );
         await tx.tutorSession.upsert({
           where: { attemptId: id },
           create: { attemptId: id, turns: 1, lastSource: outcome.source! },
@@ -253,7 +293,7 @@ export async function applyEvent(
           targetId: offerHint
             ? rubric.hints[state.hintCount - 1].target
             : "answer-input",
-          request: event,
+          request: savedRequest,
           result: outcome as unknown as Prisma.InputJsonValue,
         },
       });

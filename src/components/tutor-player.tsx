@@ -3,39 +3,9 @@ import { useEffect, useState, type RefObject } from "react";
 import type { Plan, VisualAction } from "@/lesson/visual";
 import { Icon } from "./brand";
 
-export interface SpeechOutput {
-  speak(text: string, onEnd: () => void): void;
-  stop(): void;
-}
-export function deviceSpeech(): SpeechOutput | undefined {
-  if (
-    typeof window === "undefined" ||
-    !("speechSynthesis" in window) ||
-    typeof SpeechSynthesisUtterance === "undefined"
-  )
-    return;
-  return {
-    speak(text, onEnd) {
-      try {
-        const line = new SpeechSynthesisUtterance(text);
-        line.lang = "en";
-        line.rate = 0.92;
-        line.onend = onEnd;
-        line.onerror = onEnd;
-        window.speechSynthesis.speak(line);
-      } catch {
-        onEnd();
-      }
-    },
-    stop() {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        /* Some devices expose an unavailable engine. */
-      }
-    },
-  };
-}
+import { deviceSpeech, lessonSpeech } from "./speech";
+import { GuideFace } from "./tutor-desk";
+import type { VoicePrefs } from "./settings";
 type Rect = { x: number; y: number; w: number; h: number };
 type Cue = { action: VisualAction; box: Rect; nativeShape: boolean };
 function locate(stage: HTMLElement, node: Element): Rect {
@@ -54,12 +24,16 @@ export function TutorPlayback({
   voice,
   paused,
   onFinish,
+  prefs,
+  speechAttempt,
 }: {
   plan: Plan;
   stage: RefObject<HTMLDivElement | null>;
   voice: boolean;
   paused: boolean;
   onFinish: () => void;
+  prefs?: VoicePrefs;
+  speechAttempt?: string;
 }) {
   const [cue, setCue] = useState<Cue | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
@@ -69,7 +43,11 @@ export function TutorPlayback({
       active = true,
       step = 0,
       current: VisualAction | undefined;
-    const speech = voice ? deviceSpeech() : undefined;
+    const speech = voice
+      ? speechAttempt
+        ? lessonSpeech(speechAttempt, plan.expectedRevision, prefs)
+        : deviceSpeech(prefs)
+      : undefined;
     let marked: Element | undefined;
     let voiceEnded = !speech;
     let visualsEnded = false;
@@ -106,7 +84,7 @@ export function TutorPlayback({
       if (!action || action.type === "pause_for_student") {
         visualsEnded = true;
         if (voiceEnded) onFinish();
-        else timer = setTimeout(onFinish, 4500);
+        else timer = setTimeout(onFinish, 16000);
         return;
       }
       if (action.type === "speak") {
@@ -133,7 +111,7 @@ export function TutorPlayback({
       observer.disconnect();
       window.removeEventListener("resize", resize);
     };
-  }, [plan, stage, voice, paused, onFinish]);
+  }, [plan, stage, voice, paused, onFinish, prefs, speechAttempt]);
   if (paused) return null;
   return (
     <div
@@ -141,6 +119,21 @@ export function TutorPlayback({
       className="tutor-overlay"
       data-testid="tutor-overlay"
     >
+      {pointer && (
+        <span
+          className="moving-guide"
+          style={{
+            transform:
+              "translate(" +
+              Math.max(0, pointer.x - 31) +
+              "px," +
+              Math.max(0, pointer.y - 22) +
+              "px)",
+          }}
+        >
+          <GuideFace size={25} />
+        </span>
+      )}
       {pointer && (
         <svg
           className="tutor-pointer"
@@ -187,6 +180,22 @@ function CueGraphic({ cue: { action, box, nativeShape } }: { cue: Cue }) {
         />
       </svg>
     );
+  if (action.type === "ghost_drag")
+    return (
+      <span
+        className="ghost-token"
+        style={
+          {
+            left: box.x + box.w * 0.18,
+            top: box.y + box.h * 0.45,
+            "--travel": Math.max(16, box.w * 0.55) + "px",
+            animationDuration: action.durationMs + "ms",
+          } as React.CSSProperties
+        }
+      >
+        …
+      </span>
+    );
   if ("text" in action)
     return (
       <span className="symbol-cue" style={{ left: box.x, top: box.y }}>
@@ -206,18 +215,27 @@ function CueGraphic({ cue: { action, box, nativeShape } }: { cue: Cue }) {
 export function Caption({
   plan,
   playing,
+  source,
   onReplay,
   onStop,
 }: {
   plan: Plan;
   playing: boolean;
+  source?: "static" | "model";
   onReplay: () => void;
   onStop: () => void;
 }) {
   const caption = plan.actions.find((a) => a.type === "speak");
   return (
     <div className="caption">
-      <span className="caption-glyph">
+      <span
+        className="caption-glyph"
+        title={
+          source === "model"
+            ? "AI-assisted guidance"
+            : "Authored lesson guidance"
+        }
+      >
         <Icon name="compass" size={18} />
       </span>
       <span role="status">{caption?.text}</span>

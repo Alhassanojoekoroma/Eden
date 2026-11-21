@@ -15,23 +15,57 @@ enum LessonMode {
 
 enum ContentStatus {
   DRAFT
-  PREVIEW
-  PUBLISHED
+  IN_REVIEW @map("PREVIEW")
+  APPROVED  @map("PUBLISHED")
   RETIRED
 }
 
 model User {
-  id            String          @id @default(cuid())
+  id            String              @id @default(cuid())
   name          String?
-  email         String?         @unique
+  email         String?             @unique
   emailVerified DateTime?
   image         String?
   accounts      Account[]
   sessions      Session[]
   profile       LearnerProfile?
+  credential    PasswordCredential?
+  accessTokens  AccessToken[]
+  consents      ConsentRecord[]
   attempts      Attempt[]
   mastery       Mastery[]
-  createdAt     DateTime        @default(now())
+  mockStarts    MockStart[]
+  mocks         MockExam[]
+  createdAt     DateTime            @default(now())
+}
+
+model PasswordCredential {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hash      String
+  updatedAt DateTime @updatedAt
+}
+
+model AccessToken {
+  digest    String   @id
+  userId    String
+  purpose   String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, purpose])
+  @@index([expiresAt])
+}
+
+model ConsentRecord {
+  id      String   @id @default(cuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version String
+  granted Boolean
+  at      DateTime @default(now())
+
+  @@index([userId, at])
 }
 
 model Account {
@@ -71,23 +105,38 @@ model VerificationToken {
 }
 
 model LearnerProfile {
-  userId         String   @id
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String           @id
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   trackCode      String
   subjectCode    String
   topicId        String
-  topic          Topic    @relation(fields: [topicId, trackCode, subjectCode], references: [id, trackCode, subjectCode])
+  topic          Topic            @relation(fields: [topicId, trackCode, subjectCode], references: [id, trackCode, subjectCode])
   experience     String
   consentVersion String
   consentAt      DateTime
-  audioEnabled   Boolean  @default(false)
-  updatedAt      DateTime @updatedAt
+  audioEnabled   Boolean          @default(false)
+  voiceSpeed     Float            @default(1)
+  voiceName      String           @default("")
+  reducedMotion  Boolean          @default(false)
+  subjects       LearnerSubject[]
+  updatedAt      DateTime         @updatedAt
+}
+
+model LearnerSubject {
+  userId      String
+  trackCode   String
+  subjectCode String
+  profile     LearnerProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  mapping     TrackSubject   @relation(fields: [trackCode, subjectCode], references: [trackCode, subjectCode])
+
+  @@id([userId, trackCode, subjectCode])
 }
 
 model ExamTrack {
   code     String         @id
   name     String
   subjects TrackSubject[]
+  mocks    MockExam[]
 }
 
 model Subject {
@@ -99,9 +148,10 @@ model Subject {
 model TrackSubject {
   trackCode   String
   subjectCode String
-  track       ExamTrack @relation(fields: [trackCode], references: [code])
-  subject     Subject   @relation(fields: [subjectCode], references: [code])
+  track       ExamTrack        @relation(fields: [trackCode], references: [code])
+  subject     Subject          @relation(fields: [subjectCode], references: [code])
   topics      Topic[]
+  followers   LearnerSubject[]
 
   @@id([trackCode, subjectCode])
 }
@@ -122,6 +172,7 @@ model Topic {
 model Lesson {
   id       String          @id
   topicId  String
+  position Int             @default(0)
   topic    Topic           @relation(fields: [topicId], references: [id])
   versions LessonVersion[]
 
@@ -158,6 +209,8 @@ model LessonVersion {
   status            ContentStatus   @default(DRAFT)
   reviews           ContentReview[]
   attempts          Attempt[]
+  mockItems         MockItem[]
+  purpose           String          @default("LEARNING")
 
   @@unique([lessonId, number])
 }
@@ -250,6 +303,60 @@ model AuditLog {
   action     String
   resourceId String
   createdAt  DateTime @default(now())
+}
+
+model MockExam {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trackCode    String
+  track        ExamTrack   @relation(fields: [trackCode], references: [code], onDelete: NoAction, onUpdate: NoAction)
+  startKey     String
+  startedAt    DateTime    @default(now())
+  deadline     DateTime
+  submittedAt  DateTime?
+  score        Int?
+  revision     Int         @default(0)
+  currentIndex Int         @default(0)
+  items        MockItem[]
+  events       MockEvent[]
+  starts       MockStart[]
+
+  @@unique([userId, startKey])
+  @@index([userId, startedAt])
+}
+
+model MockStart {
+  userId String
+  key    String
+  examId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam   MockExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([examId])
+}
+
+model MockItem {
+  examId          String
+  exam            MockExam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  position        Int
+  section         String
+  lessonVersionId String
+  lessonVersion   LessonVersion @relation(fields: [lessonVersionId], references: [id])
+  answer          String        @default("")
+  correct         Boolean?
+
+  @@id([examId, position])
+}
+
+model MockEvent {
+  examId      String
+  exam        MockExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  key         String
+  fingerprint String
+
+  @@id([examId, key])
 }
 
 model UsageBucket {

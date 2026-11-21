@@ -37,7 +37,9 @@ export function transition(
 ): { outcome: Outcome; offerHint: boolean } {
   if (
     previous.mode === "EXAM" &&
-    (action.kind === "hint" || action.kind === "worked")
+    (action.kind === "hint" ||
+      action.kind === "worked" ||
+      action.kind === "ask")
   )
     throw new AppError(
       "TUTOR_DISABLED",
@@ -70,6 +72,15 @@ export function transition(
       }
       break;
     }
+    case "ask":
+      if (previous.mode === "PRACTICE" && previous.hintCount >= 1)
+        throw new AppError(
+          "HINT_LIMIT",
+          429,
+          "This practice attempt has already used its hint.",
+        );
+      offerHint = true;
+      break;
     case "hint":
       if (previous.hintCount >= (previous.mode === "PRACTICE" ? 1 : 3))
         throw new AppError(
@@ -90,7 +101,7 @@ export function transition(
       outcome.explanation = rubric.explanation;
       break;
   }
-  if (offerHint) state.hintCount++;
+  if (offerHint) state.hintCount = Math.min(3, state.hintCount + 1);
   return { outcome, offerHint };
 }
 export function independentWin(state: Snapshot) {

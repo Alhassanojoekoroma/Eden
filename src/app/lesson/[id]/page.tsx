@@ -1,3 +1,4 @@
+import { database } from "@/server/db";
 import { notFound } from "next/navigation";
 import { LessonRoom } from "@/components/lesson-room";
 import { readAttempt } from "@/server/attempts";
@@ -15,5 +16,33 @@ export default async function LessonPage({
       throw e;
     },
   );
-  return <LessonRoom lesson={saved.lesson} initial={saved} />;
+  const { audioEnabled, voiceSpeed, voiceName, reducedMotion } = user.profile!;
+  const approved =
+    (
+      await database().lessonVersion.findUnique({
+        where: { id: saved.versionId },
+        select: { status: true },
+      })
+    )?.status === "APPROVED";
+  return (
+    <LessonRoom
+      lesson={saved.lesson}
+      initial={saved}
+      prefs={{ audioEnabled, voiceSpeed, voiceName, reducedMotion }}
+      model={
+        approved &&
+        process.env.EDEN_TUTOR_PROVIDER === "structured" &&
+        Boolean(
+          process.env.TUTOR_API_KEY &&
+            process.env.TUTOR_ENDPOINT &&
+            process.env.TUTOR_MODEL,
+        )
+      }
+      remoteVoice={
+        approved &&
+        process.env.EDEN_TTS_MODE === "provider" &&
+        Boolean(process.env.TTS_API_KEY && process.env.TTS_ENDPOINT)
+      }
+    />
+  );
 }

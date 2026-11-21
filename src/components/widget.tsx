@@ -1,6 +1,13 @@
 "use client";
 import type { Lesson } from "@/lesson/contracts";
 import { AngleDrawing } from "./geometry";
+import {
+  ClozeWords,
+  WordSequence,
+  Selection,
+  Matching,
+  Graph,
+} from "./manipulatives";
 type Props = {
   lesson: Lesson;
   value: string;
@@ -113,42 +120,15 @@ function Fraction({ lesson, value, onChange, disabled }: Props) {
     </div>
   );
 }
-function Cloze({ lesson, value, onChange, disabled }: Props) {
-  if (lesson.widgetType !== "cloze") return null;
-  return (
-    <>
-      <div className="canvas cloze-canvas">
-        <p>
-          <span data-scene="subject-word">{lesson.before}</span>{" "}
-          <span className="word-slot">{value || "___"}</span>{" "}
-          <span data-scene="time-clue">{lesson.after}</span>
-        </p>
-      </div>
-      <div
-        data-scene="answer-input"
-        role="group"
-        aria-label="Answer choices"
-        className="word-choices"
-      >
-        {lesson.options.map((option) => (
-          <button
-            type="button"
-            key={option}
-            disabled={disabled}
-            aria-pressed={option === value}
-            onClick={() => onChange(option)}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
 const widgets: Record<Lesson["widgetType"], React.ComponentType<Props>> = {
   angle_sum: Angle,
   fraction_shading: Fraction,
-  cloze: Cloze,
+  cloze: ClozeWords,
+  sequence: WordSequence,
+  choice: Selection,
+  diagram_label: Selection,
+  match: Matching,
+  graph: Graph,
 };
 export function Widget(props: Props) {
   const Renderer = widgets[props.lesson.widgetType];
