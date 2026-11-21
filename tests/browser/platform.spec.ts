@@ -63,6 +63,9 @@ test("email-first WASSCE learner selects subjects, uses a live roadmap and resum
     animations: "disabled",
   });
   await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.locator("[data-scene=subject-word]")).toHaveText(
+    "the supervisor",
+  );
   await page
     .getByRole("button", { name: "are", exact: true })
     .dragTo(page.locator("[data-eden-drop=word]"));
@@ -253,6 +256,10 @@ test("a WASSCE learner draws a segment using pointer and keyboard coordinates", 
   });
   await page.mouse.click(first.x, first.y);
   await expect(page.getByLabel("Endpoint")).toHaveValue("1");
+  await page.getByRole("button", { name: "Hint", exact: true }).click();
+  await expect(page.locator(".draw-cue polyline")).toBeVisible();
+  await page.getByRole("button", { name: "Hint", exact: true }).click();
+  await expect(page.locator(".symbol-cue")).toHaveText("(x, y)");
   const x = page.getByRole("slider", { name: "x coordinate" }),
     y = page.getByRole("slider", { name: "y coordinate" });
   await x.focus();
@@ -378,6 +385,11 @@ test("landing, account and path fit five viewports, keyboard, reduced motion and
     path: shots + "/science-path-mobile.png",
     animations: "disabled",
   });
+  await page.getByText("Menu", { exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Account", exact: true }),
+  ).toBeVisible();
+  await page.getByText("Menu", { exact: true }).click();
   const scan = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();

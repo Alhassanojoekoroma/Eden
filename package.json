@@ -20,7 +20,7 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate": "node scripts/check-local-db.mjs && prisma migrate deploy",
-    "db:seed": "node scripts/check-local-db.mjs && prisma db seed",
+    "db:seed": "prisma db seed",
     "db:local": "tsx scripts/local-db.ts",
     "local:setup": "node scripts/local-development.mjs setup",
     "local:dev": "node scripts/local-development.mjs start",

@@ -1,3 +1,42 @@
+.mobile-navigation {
+  display: none;
+}
+@media (max-width: 690px) {
+  .student-shell .student-bar {
+    display: flex;
+    align-items: center;
+    min-height: 58px;
+    position: relative;
+  }
+  .desktop-navigation {
+    display: none;
+  }
+  .mobile-navigation {
+    display: block;
+  }
+  .mobile-navigation summary {
+    min-height: 44px;
+    align-content: center;
+    padding-inline: 12px;
+    cursor: pointer;
+    color: var(--accent);
+  }
+  .mobile-navigation[open] nav {
+    display: grid;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    z-index: 4;
+    min-width: 160px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .mobile-navigation nav a {
+    min-height: 44px;
+  }
+}
 .next-study > div {
   min-width: 0;
 }

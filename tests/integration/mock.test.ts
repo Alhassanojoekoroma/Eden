@@ -42,6 +42,12 @@ test("a timed mock autosaves, pins versions, prevents cross-account reads, and s
   assert.equal(a.id, b.id);
   const first = await readMock(learner, a.id);
   assert.equal(first.items.length, 4);
+  process.env.EDEN_PREVIEW_CONTENT = "false";
+  try {
+    await assert.rejects(readMock(learner, a.id), { code: "NOT_FOUND" });
+  } finally {
+    process.env.EDEN_PREVIEW_CONTENT = "true";
+  }
   assert.equal(first.score, null);
   assert.ok(
     first.items.every(

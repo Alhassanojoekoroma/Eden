@@ -1,3 +1,7 @@
+.named-subject {
+  display: inline-block;
+  max-width: 100%;
+}
 .sentence {
   font: clamp(1.7rem, 5vw, 2.7rem) / 1.5 var(--serif);
   text-align: center;

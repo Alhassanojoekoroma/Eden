@@ -3,7 +3,12 @@ import { StudentShell } from "@/components/student-shell";
 import { MockLaunch } from "@/components/mock-launch";
 import { SubjectArt } from "@/components/study-art";
 import { pageUser } from "@/server/session";
-import { availableMock, mockMinutes, readMock } from "@/server/mocks";
+import {
+  availableMock,
+  mockMinutes,
+  readMock,
+  visibleMockItems,
+} from "@/server/mocks";
 import { database } from "@/server/db";
 export default async function Mocks() {
   const { id, profile } = await pageUser();
@@ -11,7 +16,12 @@ export default async function Mocks() {
   const [items, open] = await Promise.all([
     availableMock(track),
     database().mockExam.findFirst({
-      where: { userId: id, trackCode: track, submittedAt: null },
+      where: {
+        userId: id,
+        trackCode: track,
+        submittedAt: null,
+        ...visibleMockItems(),
+      },
       select: { id: true },
     }),
   ]);

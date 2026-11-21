@@ -68,11 +68,14 @@ function asView(row: Exam): MockView {
     })),
   };
 }
-async function owned(tx: Tx, who: string, id: string) {
+export const visibleMockItems = () => ({
+  items: { every: { lessonVersion: visibleVersions("MOCK") } },
+});
+async function owned(tx: Tx, who: string, id: string, checkVisibility = true) {
   await lockedProfile(tx, who);
   await tx.$queryRaw`SELECT id FROM "MockExam" WHERE id=${id} AND "userId"=${who} FOR UPDATE`;
   const row = await tx.mockExam.findFirst({
-    where: { id, userId: who },
+    where: { id, userId: who, ...(checkVisibility ? visibleMockItems() : {}) },
     include,
   });
   if (!row) missing();
@@ -159,7 +162,13 @@ export async function startMock(who: string, key: string) {
       where: { userId: who, trackCode: profile.trackCode, submittedAt: null },
     });
     if (active) {
-      const current = await settle(tx, await owned(tx, who, active.id));
+      const existing = await owned(tx, who, active.id, false);
+      const visible = await tx.mockExam.count({
+        where: { id: existing.id, ...visibleMockItems() },
+      });
+      const current = visible
+        ? await settle(tx, existing)
+        : await finish(tx, existing, new Date());
       if (!current.submittedAt) {
         await tx.mockStart.create({
           data: { userId: who, key, examId: current.id },

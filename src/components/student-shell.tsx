@@ -15,21 +15,28 @@ export function StudentShell({
     ["/results", "Results"],
     ["/account", "Account"],
   ];
+  const navigation = (
+    <nav aria-label="Student navigation">
+      {links.map(([href, title]) => (
+        <Link
+          href={href}
+          key={href}
+          aria-current={active === href ? "page" : undefined}
+        >
+          {title}
+        </Link>
+      ))}
+    </nav>
+  );
   return (
     <div className="student-shell">
       <header className="student-bar">
         <Brand />
-        <nav aria-label="Student navigation">
-          {links.map(([href, title]) => (
-            <Link
-              href={href}
-              key={href}
-              aria-current={active === href ? "page" : undefined}
-            >
-              {title}
-            </Link>
-          ))}
-        </nav>
+        <div className="desktop-navigation">{navigation}</div>
+        <details className="mobile-navigation">
+          <summary>Menu</summary>
+          {navigation}
+        </details>
       </header>
       <main id="main" className="student-main">
         {children}

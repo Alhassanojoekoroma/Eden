@@ -148,6 +148,7 @@ test("new Google OIDC identity, onboarding, graphical retry and progress on a fr
     ).status(),
   ).toBe(404);
   await secondary.close();
+  await page.getByText("Menu", { exact: true }).click();
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(origin + "/");

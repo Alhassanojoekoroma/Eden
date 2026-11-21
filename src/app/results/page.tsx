@@ -3,18 +3,23 @@ import { StudentShell } from "@/components/student-shell";
 import { database } from "@/server/db";
 import { progressFor } from "@/server/catalogue";
 import { pageUser } from "@/server/session";
-import { readMock } from "@/server/mocks";
+import { readMock, visibleMockItems } from "@/server/mocks";
 export default async function Results() {
   const { id } = await pageUser();
   const expired = await database().mockExam.findMany({
-    where: { userId: id, submittedAt: null, deadline: { lte: new Date() } },
+    where: {
+      userId: id,
+      ...visibleMockItems(),
+      submittedAt: null,
+      deadline: { lte: new Date() },
+    },
     select: { id: true },
   });
   await Promise.all(expired.map((e) => readMock(id, e.id)));
   const [learning, mocks] = await Promise.all([
     progressFor(id),
     database().mockExam.findMany({
-      where: { userId: id, submittedAt: { not: null } },
+      where: { userId: id, ...visibleMockItems(), submittedAt: { not: null } },
       orderBy: { submittedAt: "desc" },
       select: {
         id: true,

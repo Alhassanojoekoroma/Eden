@@ -91,7 +91,15 @@ export function ClozeWords({ lesson, value, onChange, disabled }: Base) {
     <>
       <div className="canvas cloze-canvas">
         <div className="sentence">
-          <span data-scene="subject-word">{lesson.before}</span>{" "}
+          {lesson.subjectText
+            ? lesson.before.slice(0, -lesson.subjectText.length)
+            : ""}
+          <span
+            className={lesson.subjectText ? "named-subject" : undefined}
+            data-scene="subject-word"
+          >
+            {lesson.subjectText || lesson.before}
+          </span>{" "}
           <Drop
             zone="word"
             scene="word-slot"
@@ -397,6 +405,7 @@ export function Graph({ lesson, value, onChange, disabled }: Base) {
     <>
       <div className="canvas graph-canvas" data-scene="focus-region">
         <svg
+          data-scene="graph-frame"
           role="img"
           aria-label={
             "Coordinate grid from zero to " +

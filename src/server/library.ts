@@ -290,6 +290,7 @@ const items: Input[] = [
     position: 10,
   },
 ];
+const exercises = items.map(originalExercise);
 export const library = [
   ...original.map((f) => ({ ...f, position: 10 })),
   ...original
@@ -308,5 +309,46 @@ export const library = [
       }),
       position: 10,
     })),
-  ...items.map(originalExercise),
+  ...original.flatMap((f) =>
+    f.track === "WASSCE" && f.lesson.widgetType === "cloze"
+      ? [
+          {
+            ...validateFixture({
+              ...f,
+              lesson: {
+                ...f.lesson,
+                version: 3,
+                subjectText: "the supervisor",
+                sceneObjects: [
+                  ...f.lesson.sceneObjects,
+                  anchor("word-slot", "Word in the gap"),
+                ],
+              },
+            }),
+            position: 10,
+          },
+        ]
+      : [],
+  ),
+  ...exercises,
+  ...exercises
+    .filter((f) => f.lesson.widgetType === "graph")
+    .map((f) => ({
+      ...f,
+      ...validateFixture({
+        ...f,
+        lesson: {
+          ...f.lesson,
+          version: 2,
+          sceneObjects: [
+            ...f.lesson.sceneObjects,
+            anchor("graph-frame", "(x, y)", [
+              "point_to",
+              "draw_path",
+              "set_expression",
+            ]),
+          ],
+        },
+      }),
+    })),
 ];

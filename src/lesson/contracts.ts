@@ -37,6 +37,7 @@ const cloze = z.strictObject({
   ...common,
   widgetType: z.literal("cloze"),
   before: z.string(),
+  subjectText: z.string().min(1).max(80).optional(),
   after: z.string(),
   options: z.array(z.string().min(1)).min(2).max(6),
 });
@@ -83,6 +84,15 @@ export const lessonSchema = z
   ])
   .superRefine((value, ctx) => {
     const ids = new Set(value.sceneObjects.map((item) => item.id));
+    if (
+      value.widgetType === "cloze" &&
+      value.subjectText &&
+      !value.before.endsWith(value.subjectText)
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "The named subject must be present before the word gap.",
+      });
     const required =
       value.widgetType === "angle_sum"
         ? [

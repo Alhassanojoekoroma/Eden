@@ -105,6 +105,7 @@ export function MockRunner({ initial }: { initial: MockView }) {
             setStatus(message.kind === "submit" ? "Submitting…" : "Saving…");
             const saved = await send<MockView>(path, message);
             pending.current = null;
+            if (saved.revision < examRef.current.revision) continue;
             examRef.current = saved;
             setExam(saved);
             if (saved.submittedAt) {
@@ -142,6 +143,7 @@ export function MockRunner({ initial }: { initial: MockView }) {
       });
       if (!result.ok) throw Error();
       const latest: MockView = await result.json();
+      if (latest.revision < examRef.current.revision) return;
       if (debounce.current) clearTimeout(debounce.current);
       examRef.current = latest;
       setExam(latest);

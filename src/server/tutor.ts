@@ -65,6 +65,28 @@ export function authoredPlan(
       text: focus.label,
       durationMs: 850,
     });
+  if (
+    lesson.widgetType === "graph" &&
+    lesson.sceneObjects.some((s) => s.id === "graph-frame")
+  ) {
+    if (level === 1)
+      actions.push({
+        type: "draw_path",
+        targetId: "graph-frame",
+        points: [
+          { x: 28 / 246, y: 218 / 246 },
+          { x: 145 / 246, y: 218 / 246 },
+        ],
+        durationMs: 820,
+      });
+    if (level === 2)
+      actions.push({
+        type: "set_expression",
+        targetId: "graph-frame",
+        text: "(x, y)",
+        durationMs: 900,
+      });
+  }
   actions.push({ type: "pause_for_student" });
   const plan = {
     version: 1 as const,

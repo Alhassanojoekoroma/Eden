@@ -3,6 +3,7 @@ import { database } from "../src/server/db";
 import { library } from "../src/server/library";
 import { mockLibrary } from "../src/server/mock-content";
 config({ path: [".env.local", ".env"], quiet: true });
+await import("../scripts/" + "check-local-db.mjs");
 const db = database();
 const tracks = [
   ["NPSE", "National Primary School Examination"],
