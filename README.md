@@ -50,6 +50,8 @@ The browser suite starts the production build on port 3215. It runs the Google p
 
 ## Content, access and deployment
 
+Reviewers can open the [protected staging lesson](https://eden-learning-preview-alhassanojoekoromas-projects.vercel.app/sample) with their Vercel team account. The [local sample lesson](http://localhost:3000/sample) works immediately with this checkout’s development configuration. The sample is unsaved. An EDEN account is required for saved progress.
+
 - The executable schema is `prisma/schema.prisma`. The original proposal lives in `schemas/`. The public version includes the widget and diagram. The rubric, misconception diagnosis and explanations stay on the server until the learning mode permits disclosure.
 - Each account query checks the verified session. Each attempt records its immutable version, input, revision and event key. Database row locking keeps replay and concurrent submissions from granting duplicate completion credit. PostgreSQL access is restricted to the server. Application ownership checks implement learner isolation.
 - The initial preview catalogue is available to developers and reviewers. An authorised operator records a real educator's review with `npm run content:review -- --version VERSION_ID --reviewer REVIEWER --decision publish --note REVIEW_RECORD`. Use `withdraw` to retire a version. Review the content, rights, curriculum fit and accessible alternative before publishing. The seed never creates a review.

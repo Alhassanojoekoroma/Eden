@@ -11,6 +11,10 @@ Development and reviewer staging need separate Neon branches, session signing se
 5. Deploy the Node application to a protected reviewer preview. Only reviewer environments explicitly set EDEN_PREVIEW_CONTENT=true. Disable the flag for live learners. Check the public landing, sign-in errors, Google-hosted consent and callback, sign-out, ownership, and save/resume at phone width before inviting learners.
 6. Use a consenting pilot identity for a real Google round trip. Document the account creation, successful callback, new-device resume, sign-out and session expiration without recording tokens or email addresses. An isolated OIDC fixture verifies the application integration separately.
 
+## Reviewer Google callback
+
+The reviewer alias belongs to the Vercel project `eden-learning-preview`. For a staging Google web client, set `AUTH_URL` to `https://eden-learning-preview-alhassanojoekoromas-projects.vercel.app` and register `https://eden-learning-preview-alhassanojoekoromas-projects.vercel.app/api/auth/callback/google` in Google Cloud. Open the same alias for the authenticated walkthrough. Set the matching `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` in Vercel Preview environment variables and redeploy staging. The local Google web client uses `http://localhost:3000/api/auth/callback/google`.
+
 ## If a check fails
 
 - **Sign-in**. Check the registered origin, exact Google callback URI, client ID and environment-specific secret. If consent was denied the learner can retry. A duplicate email from a different identity is denied automatic linking.
@@ -21,6 +25,8 @@ Development and reviewer staging need separate Neon branches, session signing se
 - **Privacy and support**. The inviting pilot organiser is the point of contact for corrections, access, export and deletion. Verify the account holder before fulfilling a request. Deleting the verified user cascades to sessions, attempts and mastery. A learner can withdraw consent in preferences, which removes the profile and invalidates sessions. Agree guardian rules, contact details, retention periods and incident ownership before the first real student.
 
 ## Evidence and operating costs
+
+The current EDEN Neon development root has a six-hour history window. For a recovery rehearsal, take a snapshot of that root and restore it into a new, disposable branch with finalization disabled. Check the completed migration records, lesson versions and aggregate account count on the disposable branch before retiring it. Neon requires the project root branch for manual snapshots. The Phase 1 rehearsal recovered two completed migrations and all four preview versions. Renaming a branch, switching application traffic and restoring over an active environment were outside this drill.
 
 Run `npm run ops:status` against the intended branch to see version counts, starts and completions in the last 24 hours, total tutor turns and today's model request count. This operator command only returns aggregates.
 

@@ -20,5 +20,8 @@ The original prototype exercises are developer-preview content until a named rev
 - [x] BECE angle lesson, graphical 40° hint, 50° retry and saved completion.
 - [x] Responsive and reduced-motion checks, optional voice controls, interrupted connections and fresh-session resume.
 - [x] Original NPSE fractions and English exercises plus a separate WASSCE agreement exercise.
+- [x] Recover both migrations and four lesson versions from a Neon snapshot on an isolated branch.
+- [x] Deploy the release to protected staging and run the complete 40° to 50° interaction over HTTPS.
+- [x] Verify onboarding, two submitted answers, a hint, completion, sign-out and fresh-session progress against the staging database with temporary reviewer identities.
 - [ ] Live Google web client and Google-hosted consent walkthrough.
 - [ ] Independent human content review, pilot enrolment policy and a physical low-cost Android/TalkBack walkthrough.
