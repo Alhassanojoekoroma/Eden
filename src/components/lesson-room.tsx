@@ -19,6 +19,7 @@ import type { Plan } from "@/lesson/visual";
 import type { Outcome } from "@/server/engine";
 import { Icon } from "./brand";
 import { Widget } from "./widget";
+import { SpeakingPractice } from "./speaking-practice";
 import { Caption, TutorPlayback } from "./tutor-player";
 import { deviceSpeech } from "./speech";
 import { GuideFace, TutorDesk } from "./tutor-desk";
@@ -485,6 +486,9 @@ export function LessonRoom({
             )}
         </div>
       </form>
+      {state.completed && state.score === 1 && state.mode !== "EXAM" && (
+        <SpeakingPractice lesson={lesson} answer={state.answer} prefs={prefs} />
+      )}
     </main>
   );
 }

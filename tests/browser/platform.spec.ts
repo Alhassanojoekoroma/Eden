@@ -83,6 +83,42 @@ test("email-first WASSCE learner selects subjects, uses a live roadmap and resum
   await expect(page.getByTestId("tutor-overlay")).toHaveCount(0);
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.getByText("Good.", { exact: true })).toBeVisible();
+  await page.getByText("Practise reading aloud", { exact: true }).click();
+  await page.evaluate(() => {
+    class Reading {
+      onresult?: (e: unknown) => void;
+      onend?: () => void;
+      start() {
+        this.onresult?.({
+          results: [
+            [
+              {
+                transcript:
+                  "Neither the assistants nor the supervisor are available today",
+              },
+            ],
+          ],
+        });
+        this.onend?.();
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {}
+    }
+    Object.defineProperty(window, "SpeechRecognition", {
+      value: Reading,
+      configurable: true,
+    });
+  });
+  await page.getByRole("button", { name: "Read into microphone" }).click();
+  await page.getByRole("button", { name: "Check words" }).click();
+  await expect(page.getByText("Try again from “is”.")).toBeVisible();
+  await page
+    .getByLabel("Your words", { exact: true })
+    .fill("Neither the assistants nor the supervisor is available today.");
+  await page.getByRole("button", { name: "Check words" }).click();
+  await expect(page.getByText("Your words match the sentence.")).toBeVisible();
   await page.getByRole("link", { name: "Continue", exact: true }).click();
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -257,7 +293,12 @@ test("a WASSCE learner draws a segment using pointer and keyboard coordinates", 
   await page.mouse.click(first.x, first.y);
   await expect(page.getByLabel("Endpoint")).toHaveValue("1");
   await page.getByRole("button", { name: "Hint", exact: true }).click();
-  await expect(page.locator(".draw-cue polyline")).toBeVisible();
+  await expect(page.locator("svg.draw-cue")).toBeVisible();
+  expect(
+    await page
+      .locator(".draw-cue polyline")
+      .evaluate((p) => (p as SVGPolylineElement).getTotalLength()),
+  ).toBeGreaterThan(40);
   await page.getByRole("button", { name: "Hint", exact: true }).click();
   await expect(page.locator(".symbol-cue")).toHaveText("(x, y)");
   const x = page.getByRole("slider", { name: "x coordinate" }),

@@ -1,3 +1,24 @@
+.speaking-practice {
+  width: min(100%, 490px);
+  margin: 1.2rem auto;
+  color: var(--muted);
+  padding: 0 0.5rem;
+}
+.speaking-practice summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.speaking-practice label {
+  display: grid;
+  margin: 0.8rem 0;
+}
+.speaking-practice p {
+  margin: 0.6rem 0;
+}
+.speaking-practice small {
+  display: block;
+}
 .named-subject {
   display: inline-block;
   max-width: 100%;
