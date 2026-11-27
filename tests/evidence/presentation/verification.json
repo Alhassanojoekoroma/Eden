@@ -1,0 +1,213 @@
+{
+  "date": "2026-11-26",
+  "environment": "Local production build, Chrome on Windows, isolated PostgreSQL",
+  "tests": {
+    "unitPassed": 25,
+    "databasePassed": 9,
+    "browserPassed": 36,
+    "fullBrowserSuiteDuration": "3.9m",
+    "lint": "pass",
+    "typecheck": "pass",
+    "productionBuild": "pass"
+  },
+  "feedback": {
+    "measurement": "Check click through feedback DOM update and two animation frames",
+    "viewportsPx": [
+      1100,
+      320
+    ],
+    "samplesPerViewport": 10,
+    "localP95TargetMs": 200,
+    "before": {
+      "samplesMs": [
+        79.4,
+        38.9,
+        35,
+        64.3,
+        62.8,
+        58,
+        64.9,
+        62.2,
+        79.7,
+        64.1,
+        45.4,
+        42.2,
+        38.1,
+        64.3,
+        46.1,
+        63.3,
+        67.2,
+        43.3,
+        42.4,
+        38.6
+      ],
+      "medianMs": 60.1,
+      "p95Ms": 79.4,
+      "additionalThreeSecondSaveDelayMs": 3053.2
+    },
+    "after": {
+      "samplesMs": [
+        42.1,
+        21.8,
+        26.7,
+        21.4,
+        19.4,
+        22.7,
+        21.1,
+        19.4,
+        20,
+        24.5,
+        8.7,
+        16.2,
+        25.8,
+        36.4,
+        43.3,
+        26.1,
+        10.1,
+        26.2,
+        26.9,
+        18.4
+      ],
+      "medianMs": 22.25,
+      "p95Ms": 42.1,
+      "additionalThreeSecondSaveDelayMs": 14.8
+    }
+  },
+  "content": {
+    "dryRunMatchesLocalDatabase": true,
+    "privateUnpublishedSourceRecords": 68,
+    "countsBySubject": {
+      "BECE / english": {
+        "short": 1,
+        "lessons": 4,
+        "supplied": 6,
+        "authored": 12,
+        "mock": 2,
+        "mixed": 1,
+        "approved": 0
+      },
+      "BECE / mathematics": {
+        "short": 2,
+        "lessons": 8,
+        "supplied": 21,
+        "authored": 28,
+        "mock": 4,
+        "mixed": 2,
+        "approved": 0
+      },
+      "BECE / science": {
+        "short": 1,
+        "lessons": 4,
+        "supplied": 6,
+        "authored": 12,
+        "mock": 2,
+        "mixed": 1,
+        "approved": 0
+      },
+      "NPSE / english": {
+        "short": 2,
+        "lessons": 6,
+        "supplied": 18,
+        "authored": 10,
+        "mock": 3,
+        "mixed": 1,
+        "approved": 0
+      },
+      "NPSE / general paper": {
+        "short": 0,
+        "lessons": 8,
+        "supplied": 20,
+        "authored": 21,
+        "mock": 1,
+        "mixed": 1,
+        "approved": 0
+      },
+      "NPSE / mathematics": {
+        "short": 1,
+        "lessons": 12,
+        "supplied": 56,
+        "authored": 28,
+        "mock": 2,
+        "mixed": 2,
+        "approved": 0
+      },
+      "NPSE / quantitative reasoning": {
+        "short": 0,
+        "lessons": 5,
+        "supplied": 5,
+        "authored": 16,
+        "mock": 1,
+        "mixed": 1,
+        "approved": 0
+      },
+      "NPSE / science": {
+        "short": 2,
+        "lessons": 0,
+        "supplied": 0,
+        "authored": 0,
+        "mock": 1,
+        "mixed": 0,
+        "approved": 0
+      },
+      "NPSE / verbal reasoning": {
+        "short": 0,
+        "lessons": 5,
+        "supplied": 5,
+        "authored": 15,
+        "mock": 0,
+        "mixed": 1,
+        "approved": 0
+      },
+      "WASSCE / chemistry": {
+        "short": 0,
+        "lessons": 5,
+        "supplied": 10,
+        "authored": 11,
+        "mock": 1,
+        "mixed": 1,
+        "approved": 0
+      },
+      "WASSCE / english": {
+        "short": 3,
+        "lessons": 4,
+        "supplied": 6,
+        "authored": 13,
+        "mock": 3,
+        "mixed": 1,
+        "approved": 0
+      },
+      "WASSCE / mathematics": {
+        "short": 1,
+        "lessons": 8,
+        "supplied": 21,
+        "authored": 26,
+        "mock": 2,
+        "mixed": 2,
+        "approved": 0
+      },
+      "WASSCE / science": {
+        "short": 1,
+        "lessons": 2,
+        "supplied": 0,
+        "authored": 8,
+        "mock": 2,
+        "mixed": 1,
+        "approved": 0
+      }
+    }
+  },
+  "presentationRehearsal": {
+    "origin": "http://localhost:3001",
+    "realSignup": true,
+    "track": "NPSE",
+    "lesson": "Place value to millions",
+    "afterReload": {
+      "score": 1,
+      "submissions": 9,
+      "hintCount": 1,
+      "completions": 1,
+      "independentWins": 0
+    },
+    "pageErrors": []
+  }
+}

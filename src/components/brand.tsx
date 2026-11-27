@@ -1,37 +1,16 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export function Mark() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 44 44"
-      width="36"
-      height="36"
-      fill="none"
-    >
-      <rect x="1" y="1" width="42" height="42" rx="12" fill="#5b3fd6" />
-      <path
-        d="M10 12c5 .3 9 2.2 12 5.3 3-3.1 7-5 12-5.3v16c-5 .4-9 2.4-12 5.3-3-2.9-7-4.9-12-5.3z"
-        fill="white"
-      />
-      <path
-        d="M22 17.3v16M13.4 17.4c2.3.6 4 1.4 5.4 2.5m-5.4 2.6c2.3.6 4 1.4 5.4 2.5m6.4-5.1c1.4-1.1 3.1-1.9 5.4-2.5"
-        stroke="#5b3fd6"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <Image src="/brand/eden-symbol.svg" alt="" width={38} height={38} unoptimized/>;
 }
-export function Brand() {
-  return (
-    <Link className="brand" href="/" aria-label="EDEN home">
-      <Mark />
-      <span>EDEN</span>
-    </Link>
-  );
+export function Brand({label="EDEN home"}:{label?:string}) {
+  return <Link className="brand" href="/" aria-label={label}>
+    <Image src="/brand/eden-primary.svg" width={117} height={36} alt="EDEN" unoptimized/>
+  </Link>;
 }
 export type IconName =
+  | "eye" | "eye-off" | "mic" | "send"
   | "close"
   | "sound"
   | "mute"
@@ -45,6 +24,10 @@ export type IconName =
   | "exit"
   | "chevron";
 const paths: Record<IconName, React.ReactNode> = {
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></>,
+  "eye-off": <><path d="M3 3l18 18M10 5.3A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 3.8M6.5 6.5A20 20 0 0 0 2 12s3.5 7 10 7c1.9 0 3.6-.6 5.2-1.5"/></>,
+  mic: <><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8"/></>,
+  send: <path d="m3 10 18-7-6 18-3-8-9-3Zm9 3 9-10"/>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   sound: (
     <>

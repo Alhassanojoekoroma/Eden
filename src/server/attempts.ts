@@ -12,7 +12,7 @@ import { requireConsent, visibleVersions } from "./catalogue";
 import { AppError, missing } from "./errors";
 import { rubricSchema } from "./content";
 import { independentWin, transition, type Outcome } from "./engine";
-import { choosePlan, structuredProvider } from "./tutor";
+import { authoredPlan } from "@/lesson/authored-plan";
 
 function snapshot(row: Attempt): Snapshot {
   const {
@@ -41,31 +41,61 @@ function snapshot(row: Attempt): Snapshot {
 async function owned(tx: Prisma.TransactionClient, userId: string, id: string) {
   const attempt = await tx.attempt.findFirst({
     where: { id, userId, lessonVersion: visibleVersions() },
-    include: { lessonVersion: { include: { question: true, lesson: true } } },
+    include: {
+      lessonVersion: {
+        include: {
+          question: true,
+          lesson: {
+            include: {
+              topic: {
+                select: { subjectCode: true, trackCode: true, title: true },
+              },
+            },
+          },
+        },
+      },
+      events: {
+        orderBy: { revision: "desc" },
+        take: 1,
+        select: { result: true },
+      },
+    },
   });
   if (!attempt) missing();
   return attempt;
 }
-export async function readAttempt(userId: string, id: string) {
+function currentState(row: Awaited<ReturnType<typeof owned>>) {
+  const latest = row.events[0]?.result as unknown as Outcome | undefined;
+  // Step position belongs to the same immutable, versioned event as the saved answer.
+  return { ...latest?.state, ...snapshot(row) };
+}
+export async function readAttempt(
+  userId: string,
+  id: string,
+  forLessonRoom = false,
+) {
   await requireConsent(userId);
   const row = await owned(database(), userId, id);
-  const state = snapshot(row);
+  const state = currentState(row);
   const lesson = lessonSchema.parse(row.lessonVersion.definition);
-  const last = await database().attemptEvent.findFirst({
-    where: { attemptId: id, attempt: { userId } },
-    orderBy: { revision: "desc" },
-  });
-  const result = last?.result as unknown as Outcome | undefined;
+  const marking = rubricSchema.parse(row.lessonVersion.question.rubric);
+  const step = marking.course?.steps[state.stepIndex ?? 0];
+  const result = row.events[0]?.result as unknown as Outcome | undefined;
   return {
     state,
     lesson,
     versionId: row.lessonVersionId,
+    approved: row.lessonVersion.status === "APPROVED",
+    topicId: row.lessonVersion.lesson.topicId,
+    topic: row.lessonVersion.lesson.topic,
+    title: row.lessonVersion.title,
+    formative: forLessonRoom && state.mode !== "EXAM" ? marking : undefined,
     feedback: result?.feedback,
     plan: result?.plan,
     source: result?.source,
     explanation:
-      state.completed || state.worked
-        ? rubricSchema.parse(row.lessonVersion.question.rubric).explanation
+      state.completed || state.worked || state.stepPassed
+        ? (step?.rubric ?? marking).explanation
         : undefined,
   };
 }
@@ -126,12 +156,59 @@ export async function startAttempt(
           ...visibleVersions(),
           lesson: { topic: { trackCode: profile.trackCode } },
         },
+        include: { lesson: true },
       });
       if (!version) missing();
+      if (mode === "EXAM" && /^(course|mix)-/.test(version.lessonId))
+        throw new AppError(
+          "MOCK_REQUIRED",
+          422,
+          "Open a timed mock for a multi-question exam.",
+        );
       if (requested) return snapshot(requested);
       const active = await tx.attempt.findFirst({
         where: { userId, lessonVersionId: versionId, mode, completedAt: null },
       });
+      if (!active && version.lessonId.startsWith("course-")) {
+        const completed = {
+          userId,
+          mode: "LEARN" as const,
+          completedAt: { not: null },
+        };
+        const own = await tx.attempt.findFirst({
+          where: {
+            ...completed,
+            lessonVersion: { lessonId: version.lessonId },
+          },
+          select: { id: true },
+        });
+        if (!own) {
+          const required = await tx.lesson.findFirst({
+            where: {
+              topicId: version.lesson.topicId,
+              id: { startsWith: "course-" },
+              OR: [
+                { position: { lt: version.lesson.position } },
+                {
+                  position: version.lesson.position,
+                  id: { lt: version.lessonId },
+                },
+              ],
+              versions: {
+                some: visibleVersions(),
+                none: { attempts: { some: completed } },
+              },
+            },
+            select: { id: true },
+          });
+          if (required)
+            throw new AppError(
+              "LESSON_LOCKED",
+              403,
+              "Complete the preceding lesson in this topic first.",
+            );
+        }
+      }
       if (!(await budget(tx, "start/" + userId, 40, 3600000)))
         throw new AppError(
           "RATE_LIMIT",
@@ -199,17 +276,22 @@ export async function applyEvent(
           429,
           "Please wait a moment and try again.",
         );
-      const lesson = lessonSchema.parse(row.lessonVersion.definition);
-      const rubric = rubricSchema.parse(row.lessonVersion.question.rubric);
+      const canonical = rubricSchema.parse(row.lessonVersion.question.rubric);
+      const previous = currentState(row);
+      const step = canonical.course?.steps[previous.stepIndex ?? 0];
+      const lesson =
+        step?.lesson ?? lessonSchema.parse(row.lessonVersion.definition);
+      const rubric = step?.rubric ?? canonical;
       const { outcome, offerHint } = transition(
-        snapshot(row),
+        previous,
         lesson,
-        rubric,
+        canonical,
         event.action,
       );
       const state = outcome.state;
       if (offerHint) {
         const cloud =
+          event.action.kind === "ask" &&
           process.env.EDEN_TUTOR_PROVIDER === "structured" &&
           row.lessonVersion.status === "APPROVED" &&
           (await budget(tx, "model/" + userId, 8, 86400000)) &&
@@ -240,20 +322,25 @@ export async function applyEvent(
               event.action,
               captions,
               cloud ? modelReply : undefined,
+              {
+                subject: row.lessonVersion.lesson.topic.subjectCode,
+                track: row.lessonVersion.lesson.topic.trackCode,
+                objective: canonical.course?.objective ?? lesson.title,
+                checks: state.submissions - (state.priorSubmissions ?? 0),
+                hintsUsed: state.stepHints ?? state.hintCount,
+              },
             ),
           );
-        } else
-          Object.assign(
-            outcome,
-            await choosePlan(
-              lesson,
-              rubric,
-              state.hintCount,
-              state.revision,
-              state.mode,
-              cloud ? structuredProvider : undefined,
-            ),
+        } else {
+          outcome.plan = authoredPlan(
+            lesson,
+            rubric,
+            state.stepHints ?? state.hintCount,
+            state.revision,
+            event.action.kind === "check" ? event.action.value : undefined,
           );
+          outcome.source = "static";
+        }
         await tx.tutorSession.upsert({
           where: { attemptId: id },
           create: { attemptId: id, turns: 1, lastSource: outcome.source! },
@@ -291,7 +378,7 @@ export async function applyEvent(
           revision: state.revision,
           kind: event.action.kind,
           targetId: offerHint
-            ? rubric.hints[state.hintCount - 1].target
+            ? rubric.hints[(state.stepHints ?? state.hintCount) - 1].target
             : "answer-input",
           request: savedRequest,
           result: outcome as unknown as Prisma.InputJsonValue,

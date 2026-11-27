@@ -7,6 +7,10 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#5b3fd6",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+    icons: [
+      {src:"/icon.svg",sizes:"any",type:"image/svg+xml"},
+      ...[192,512].map(n=>({src:"/brand/icon-"+n+".png",sizes:n+"x"+n,type:"image/png"})),
+      {src:"/brand/maskable-512.png",sizes:"512x512",type:"image/png",purpose:"maskable"},
+    ],
   };
 }

@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Catalogue } from "@/lesson/contracts";
-import { send } from "./api";
+import { RequestError, send } from "./api";
+import { SubjectChoices } from "./subject-choices";
 import { Icon } from "./brand";
+import { onboardingDestination, withDestination } from "@/navigation";
 type Saved = {
   trackCode: string;
   subjectCode: string;
@@ -16,37 +18,63 @@ type Saved = {
 export function Preferences({
   catalogue,
   saved,
+  next,
+  initialSearch,
 }: {
   catalogue: Catalogue;
   saved?: Saved;
+  next: string;
+  initialSearch: string;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(1),
-    [track, setTrack] = useState(saved?.trackCode || "");
-  const [main, setMain] = useState(saved?.subjectCode || ""),
-    [chosen, setChosen] = useState<string[]>(
-      saved?.subjects
-        .filter((s) => s.trackCode === saved.trackCode)
-        .map((s) => s.subjectCode) || [],
-    );
+  const [search, setSearch] = useState(initialSearch);
+  const params = new URLSearchParams(search);
+  useEffect(() => {
+    const restore = () => setSearch(window.location.search.slice(1));
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  const track = params.get("track") ?? saved?.trackCode;
   const [name, setName] = useState(saved?.displayName || ""),
     [consent, setConsent] = useState(Boolean(saved)),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [expired, setExpired] = useState(false),
     [confirm, setConfirm] = useState(false);
   const selection = catalogue.find((t) => t.code === track),
     topics = selection?.topics || [];
   const subjects = [
     ...new Map(topics.map((t) => [t.subjectCode, t.subject])).entries(),
   ];
+  const step = params.get("step") === "subjects" && topics.length ? 2 : 1;
+  const prior =
+    saved?.subjects
+      .filter((s) => s.trackCode === track)
+      .map((s) => s.subjectCode) ?? [];
+  const explicit = params.has("subject") || params.has("also");
+  const codes = explicit
+    ? [params.get("subject"), ...(params.get("also")?.split(",") ?? [])]
+    : [saved && saved.trackCode === track ? saved.subjectCode : undefined, ...prior];
+  const chosen = [...new Set(codes.filter((code): code is string => !!code && subjects.some(([id]) => id === code)))];
+  const main = chosen[0];
+  function select(
+    changes: Record<string, string | null>,
+    historyMode: "push" | "replace" = "replace",
+  ) {
+    const query = new URLSearchParams(search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) query.delete(key);
+      else query.set(key, value);
+    }
+    const url = onboardingDestination(query);
+    // These are steps of the same form. Commit the URL before showing the
+    // updated controls so a quick edit, reload or Back uses the same draft.
+    if (historyMode === "push") window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+    setSearch(url.split("?")[1] ?? "");
+  }
   function chooseTrack(code: string) {
-    setTrack(code);
-    const prior =
-      saved?.subjects
-        .filter((s) => s.trackCode === code)
-        .map((s) => s.subjectCode) || [];
-    setChosen(prior);
-    setMain(prior[0] || "");
+    if (code !== track) select({ track: code, subject: null, also: null });
   }
   async function save() {
     if (!main || !consent || busy) return;
@@ -68,10 +96,11 @@ export function Preferences({
         },
         "PUT",
       );
-      router.replace("/home");
+      router.replace(next);
       router.refresh();
     } catch (e) {
       setError((e as Error).message);
+      setExpired(e instanceof RequestError && e.code === "UNAUTHENTICATED");
       setBusy(false);
     }
   }
@@ -123,7 +152,7 @@ export function Preferences({
           <button
             className="button"
             disabled={!topics.length}
-            onClick={() => setStep(2)}
+            onClick={() => select({ step: "subjects" }, "push")}
           >
             Continue
           </button>
@@ -136,47 +165,8 @@ export function Preferences({
             void save();
           }}
         >
-          <label>
-            Subject
-            <select
-              value={main}
-              onChange={(e) => {
-                setMain(e.target.value);
-                setChosen(chosen.filter((c) => c !== main));
-              }}
-              required
-            >
-              <option value="">Choose your first subject</option>
-              {subjects.map(([code, title]) => (
-                <option key={code} value={code}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </label>
-          {main && subjects.length > 1 && (
-            <fieldset className="subject-checks">
-              <legend>Also study</legend>
-              {subjects
-                .filter(([c]) => c !== main)
-                .map(([c, title]) => (
-                  <label className="checkline" key={c}>
-                    <input
-                      type="checkbox"
-                      checked={chosen.includes(c)}
-                      onChange={(e) =>
-                        setChosen(
-                          e.target.checked
-                            ? [...chosen, c]
-                            : chosen.filter((v) => v !== c),
-                        )
-                      }
-                    />
-                    {title}
-                  </label>
-                ))}
-            </fieldset>
-          )}
+          <SubjectChoices subjects={subjects} chosen={chosen}
+            onChange={codes => select({subject: codes[0] ?? null, also: codes.slice(1).join(",")})} />
           <details>
             <summary>Display name (optional)</summary>
             <label className="alias-label">
@@ -197,7 +187,13 @@ export function Preferences({
             />
             <span>I agree to save my practice answers and progress.</span>
           </label>
-          <Link href="/privacy" target="_blank" className="subtle-link">
+          <Link
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Privacy and terms (opens in a new tab)"
+            className="subtle-link"
+          >
             Privacy &amp; terms
           </Link>
           <div className="actions">
@@ -207,7 +203,7 @@ export function Preferences({
             <button
               type="button"
               className="text-button"
-              onClick={() => setStep(1)}
+              onClick={() => select({ step: null })}
             >
               Back
             </button>
@@ -237,7 +233,18 @@ export function Preferences({
           )}
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          {expired && (
+            <Link
+              href={withDestination("/signin", onboardingDestination(params))}
+            >
+              Sign in again
+            </Link>
+          )}
+        </p>
+      )}
     </main>
   );
 }

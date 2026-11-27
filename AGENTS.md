@@ -19,3 +19,13 @@ Treat `README.md` and `docs/02_MVP_SCOPE_AND_ROADMAP.md` as authoritative. Befor
 **First acceptance test:** Student Google sign-in → BECE Mathematics → angle problem → incorrect 40° → verified 360° hint with pointer/visual arc and optional voice → pause → retry 50° → progress in their account. No AI API required for first demo. Another user cannot fetch their attempt. See `docs/14_TEST_AND_ACCEPTANCE.md`.
 
 **Codex launch:** follow `CODEX_START_HERE.md`; it is the current orchestration instruction, not generated application code.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

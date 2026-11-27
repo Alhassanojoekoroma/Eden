@@ -1,3 +1,10 @@
+# 27 November presentation release
+
+1. P0 · Fix contextual lesson closure, completion, saved position and progression on the browser and server. Repair multi-subject enrollment, account recovery and password fields.
+2. P1 · Add curriculum-based science manipulatives, question narration, microphone turn-taking, authored intervention and preference-aware rewards.
+3. P2 · Integrate the EDEN identity, public interactive previews, catalog, accessibility and responsive layouts.
+4. P3 · Verify the production bundle with isolated PostgreSQL and browser checks, review the diff and confirm the intended GitHub destination.
+
 # Phase 1 implementation checklist
 
 | Milestone | Deliverable | Acceptance check | Dependency |

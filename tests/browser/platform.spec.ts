@@ -20,7 +20,8 @@ async function signup(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: "Get started" }).click();
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password", { exact: false }).fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/onboarding/);
   return { email, password };
@@ -34,8 +35,7 @@ async function enroll(
   await page.getByRole("button", { name: new RegExp("^" + track) }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page
-    .getByRole("combobox", { name: "Subject", exact: true })
-    .selectOption(subject);
+    .getByRole("checkbox", { name:new RegExp("^"+subject+"$","i") }).check();
   if (also)
     await page.getByRole("checkbox", { name: also, exact: true }).check();
   await page.getByRole("checkbox", { name: /I agree/ }).check();
@@ -54,7 +54,7 @@ test("email-first WASSCE learner selects subjects, uses a live roadmap and resum
   await page.screenshot({ path: shots + "/student-home.png" });
   await page.locator(".subject-tile").filter({ hasText: "English" }).click();
   await expect(page.locator(".path-node.current")).toHaveCount(1);
-  await expect(page.locator(".path-node.upcoming")).toHaveCount(2);
+  await expect(page.locator(".path-node.upcoming")).toHaveCount(6);
   await expect(
     page.getByRole("button", { name: "Start", exact: true }),
   ).toBeVisible();
@@ -82,7 +82,7 @@ test("email-first WASSCE learner selects subjects, uses a live roadmap and resum
   await page.getByRole("button", { name: "is", exact: true }).click();
   await expect(page.getByTestId("tutor-overlay")).toHaveCount(0);
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByText("Good.", { exact: true })).toBeVisible();
+  await expect(page.locator(".lesson-feedback .good")).toBeVisible();
   await page.getByText("Practise reading aloud", { exact: true }).click();
   await page.evaluate(() => {
     class Reading {
@@ -216,6 +216,8 @@ test("a science learner can use editable speech input, interrupt the guide and c
   await expect(page.getByTestId("tutor-pointer")).toBeVisible();
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/subjects\/science\?after=/);
+  await page.getByRole("link", {name:"‹ Subjects"}).click();
   await page.locator(".subject-tile").filter({ hasText: "English" }).click();
   await page
     .locator(".path-node")
@@ -227,7 +229,7 @@ test("a science learner can use editable speech input, interrupt the guide and c
     await page.keyboard.press("Enter");
   }
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByText("Good.", { exact: true })).toBeVisible();
+  await expect(page.locator(".lesson-feedback .good")).toBeVisible();
 });
 test("a local timed mock autosaves, resumes, reviews by section and returns a private graded result", async ({
   page,
@@ -310,7 +312,7 @@ test("a WASSCE learner draws a segment using pointer and keyboard coordinates", 
   await expect(graph.locator("line")).toHaveCount(1);
   await page.screenshot({ path: shots + "/graph-exercise.png" });
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByText("Good.", { exact: true })).toBeVisible();
+  await expect(page.locator(".lesson-feedback .good")).toBeVisible();
 });
 test("email-only server supports signup, email verification, reset, revocation and sign-in with the new password", async ({
   browser,
@@ -349,9 +351,10 @@ test("email-only server supports signup, email verification, reset, revocation a
     await expect(recovery.getByRole("status")).toContainText("reset link");
     await link("reset");
     const replacement = randomUUID() + randomUUID();
-    await recovery.getByLabel(/New password/).fill(replacement);
+    await recovery.getByLabel("New password",{exact:true}).fill(replacement);
+    await recovery.getByLabel("Confirm password",{exact:true}).fill(replacement);
     await recovery.getByRole("button", { name: "Save password" }).click();
-    await expect(recovery.getByRole("status")).toContainText(
+    await expect(recovery.locator(".notice")).toContainText(
       "Password updated",
     );
     await page.goto("/home");

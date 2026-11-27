@@ -1,8 +1,10 @@
 const tau = Math.PI / 180;
 export function radial(degrees: number, radius: number) {
+  const radians = degrees * tau;
+  // Subpixel rounding keeps SVG attributes identical in Node and the browser.
   return {
-    x: 160 + radius * Math.cos(degrees * tau),
-    y: 143 + radius * Math.sin(degrees * tau),
+    x: Number((160 + radius * Math.cos(radians)).toFixed(3)),
+    y: Number((143 + radius * Math.sin(radians)).toFixed(3)),
   };
 }
 const colors = ["#d5e1f4", "#d6e9e2", "#f4e2c5", "#ebdbe7", "#e2daf9"];

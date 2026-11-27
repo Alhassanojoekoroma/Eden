@@ -10,6 +10,7 @@ export async function send<T>(
   path: string,
   payload: unknown,
   method = "POST",
+  signal?: AbortSignal,
 ): Promise<T> {
   let response: Response;
   const interrupted = () =>
@@ -20,6 +21,9 @@ export async function send<T>(
   if (!navigator.onLine) throw interrupted();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener("abort", cancel, { once: true });
   let data;
   try {
     response = await fetch(path, {
@@ -35,6 +39,7 @@ export async function send<T>(
     throw interrupted();
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancel);
   }
   if (!response.ok || data === null)
     throw new RequestError(

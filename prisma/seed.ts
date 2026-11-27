@@ -1,6 +1,8 @@
 import { config } from "dotenv";
 import { database } from "../src/server/db";
 import { library } from "../src/server/library";
+import { bank, courses } from "../src/server/study-library";
+import { revisionMock } from "../src/server/revision-mock";
 import { mockLibrary } from "../src/server/mock-content";
 config({ path: [".env.local", ".env"], quiet: true });
 await import("../scripts/" + "check-local-db.mjs");
@@ -11,8 +13,12 @@ const tracks = [
   ["WASSCE", "West African Senior School Certificate Examination"],
 ];
 const rows = [
-  ...library.map((f) => ({ ...f, purpose: "LEARNING" })),
+  ...[...library, ...courses, ...bank].map((f) => ({
+    ...f,
+    purpose: "LEARNING",
+  })),
   ...mockLibrary,
+  ...revisionMock,
 ].map((f) => ({
   ...f,
   subjectCode: f.subject.toLowerCase(),
@@ -53,18 +59,6 @@ try {
         })),
         skipDuplicates: true,
       });
-      for (const position of new Set(rows.map((f) => f.position)))
-        await tx.lesson.updateMany({
-          where: {
-            id: {
-              in: rows
-                .filter((f) => f.position === position)
-                .map((f) => f.lesson.id),
-            },
-            position: { not: position },
-          },
-          data: { position },
-        });
       await tx.question.createMany({
         data: rows.map((f) => ({ id: f.lesson.id })),
         skipDuplicates: true,
@@ -100,8 +94,12 @@ try {
     "Verified original catalogue seed:",
     new Set(library.map((r) => r.lesson.id)).size,
     "learning exercises and",
-    mockLibrary.length,
-    "mock questions.",
+    mockLibrary.length + revisionMock.length,
+    "mock questions,",
+    courses.length,
+    "study sequences and",
+    bank.length,
+    "distinct bank items.",
   );
 } finally {
   await db.$disconnect();

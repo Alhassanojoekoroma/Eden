@@ -1,5 +1,9 @@
 # EDEN Phase 1 implementation status
 
+The [26 November dissertation report](docs/eden-presentation-status.md) records the current local build, curriculum totals, latency measurements and rehearsal routes.
+
+The [25 November local navigation report](docs/EDEN_EXECUTION_CHECKLIST.md#local-navigation-repair) records the current sample, onboarding and sign-in checks. The milestones below document the original 21 November build.
+
 ## Workspace audit · 21 November 2026
 
 | Classification | Finding |

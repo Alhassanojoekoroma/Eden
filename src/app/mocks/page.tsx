@@ -11,10 +11,11 @@ import {
 } from "@/server/mocks";
 import { database } from "@/server/db";
 export default async function Mocks() {
-  const { id, profile } = await pageUser();
+  const { id, profile } = await pageUser("/mocks");
   const track = profile!.trackCode;
-  const [items, open] = await Promise.all([
+  const [items, revision, open] = await Promise.all([
     availableMock(track),
+    availableMock(track, "revision"),
     database().mockExam.findFirst({
       where: {
         userId: id,
@@ -32,7 +33,7 @@ export default async function Mocks() {
       <h1>Timed mocks</h1>
       <section className="next-study">
         <div>
-          <p className="eyebrow">Original EDEN preview</p>
+          <p className="eyebrow">EDEN original practice assessment</p>
           <h2>Mixed-subject mock</h2>
           <p>
             {items.length} questions · {mockMinutes} minutes
@@ -50,6 +51,17 @@ export default async function Mocks() {
         </div>
         <SubjectArt subject="english" size={82} />
       </section>
+      {(!draft || draft.submittedAt) && revision.length > 0 && (
+        <section className="next-study">
+          <div>
+            <h2>Revision mock</h2>
+            <p>
+              {revision.length} questions · {mockMinutes} minutes
+            </p>
+            <MockLaunch form="revision" />
+          </div>
+        </section>
+      )}
       <p>Your answers save as you work. Explanations open after submission.</p>
       <Link className="subtle-link" href="/results">
         View past results

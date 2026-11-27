@@ -1,4 +1,9 @@
 import { createHmac, randomBytes } from "node:crypto";
+import {
+  passwordMin,
+  passwordMax,
+  passwordStrength,
+} from "@/lesson/password-policy";
 import { z } from "zod";
 import { database } from "./db";
 import { budget } from "./attempts";
@@ -7,6 +12,7 @@ import { digest, matchesPassword, passwordHash } from "./passwords";
 import {
   deliverLink,
   eligibleReviewer,
+  invitedReviewer,
   localMail,
   localReview,
   mailReady,
@@ -16,7 +22,19 @@ import {
 import type { Prisma } from "@/generated/prisma/client";
 
 export const emailInput = z.email().max(254).trim().toLowerCase();
-export const newPassword = z.string().min(12).max(128);
+export const newPassword = z.string().min(passwordMin).max(passwordMax);
+async function newHash(password: string) {
+  if (
+    !newPassword.safeParse(password).success ||
+    (await passwordStrength(password)) < 1
+  )
+    throw new AppError(
+      "WEAK_PASSWORD",
+      422,
+      "Use 12–128 characters and a less predictable password. Try several unrelated words.",
+    );
+  return passwordHash(password);
+}
 export const accessInput = z.discriminatedUnion("operation", [
   z.strictObject({
     operation: z.literal("register"),
@@ -92,16 +110,17 @@ export async function register(email: string, password: string) {
       "Email registration is awaiting configuration.",
     );
   if (
-    !localReview() ||
-    !eligibleReviewer(email) ||
+    (localReview() ? !eligibleReviewer(email) : !invitedReviewer(email)) ||
     (localMail() && !syntheticEmail(email))
   )
     throw new AppError(
       "LOCAL_ADDRESS",
       422,
-      "Use a practice address ending in @eden.test.",
+      localReview()
+        ? "Use a practice address ending in @eden.test."
+        : "Registration is available to invited reviewers.",
     );
-  const hash = await passwordHash(password);
+  const hash = await newHash(password);
   const token = await database().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${email},12))::text`;
     if (
@@ -202,7 +221,7 @@ export async function consumeLink(
     throw invalid();
   const hash =
     purpose === "reset"
-      ? await passwordHash(newPassword.parse(password))
+      ? await newHash(newPassword.parse(password))
       : undefined;
   return store.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id=${entry.userId} FOR UPDATE`;
@@ -223,4 +242,45 @@ export async function consumeLink(
     });
     return generic;
   });
+}
+
+export async function changePassword(
+  userId: string,
+  current: string,
+  password: string,
+) {
+  await limit("change", userId, 5);
+  const db = database();
+  const existing = await db.passwordCredential.findUnique({
+    where: { userId },
+  });
+  if (!existing || !(await matchesPassword(current, existing.hash)))
+    throw new AppError(
+      "PASSWORD_MISMATCH",
+      422,
+      "Your current password does not match.",
+    );
+  if (current === password)
+    throw new AppError(
+      "PASSWORD_UNCHANGED",
+      422,
+      "Choose a different new password.",
+    );
+  const hash = await newHash(password);
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id=${userId} FOR UPDATE`;
+    const changed = await tx.passwordCredential.updateMany({
+      where: { userId, hash: existing.hash },
+      data: { hash },
+    });
+    if (!changed.count)
+      throw new AppError(
+        "CREDENTIAL_CHANGED",
+        409,
+        "Your password has changed. Sign in again.",
+      );
+    await tx.accessToken.deleteMany({ where: { userId, purpose: "reset" } });
+    await tx.session.deleteMany({ where: { userId } });
+  });
+  return { changed: true };
 }

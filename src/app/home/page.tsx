@@ -5,6 +5,7 @@ import { database } from "@/server/db";
 import { visibleVersions } from "@/server/catalogue";
 import { StudentShell } from "@/components/student-shell";
 import { SubjectArt } from "@/components/study-art";
+import { subjectPath, xpPerLesson } from "@/navigation";
 import { Launch } from "@/components/launch";
 export default async function Home() {
   const { id } = await pageUser();
@@ -19,7 +20,7 @@ export default async function Home() {
         },
       },
     };
-  const [active, finished, total] = await Promise.all([
+  const [active, finished, total, streak] = await Promise.all([
     database().attempt.findFirst({
       where: {
         userId: id,
@@ -28,14 +29,17 @@ export default async function Home() {
         lessonVersion: eligible,
       },
       orderBy: { updatedAt: "desc" },
-      include: { lessonVersion: true },
+      select: { id: true, lessonVersion: { select: { title: true } } },
     }),
     database().attempt.findMany({
       where: {
         userId: id,
         completedAt: { not: null },
         mode: "LEARN",
-        lessonVersion: eligible,
+        lessonVersion: {
+          ...visibleVersions(),
+          lesson: { topic: { trackCode: track.code } },
+        },
       },
       select: { lessonVersion: { select: { lessonId: true } } },
       distinct: ["lessonVersionId"],
@@ -44,6 +48,15 @@ export default async function Home() {
       where: { userId: id, topic: { trackCode: track.code } },
       _sum: { completions: true, independentWins: true },
     }),
+    database().$queryRaw<{ days: number }[]>`
+      WITH days AS (
+        SELECT DISTINCT a."completedAt"::date AS day
+        FROM "Attempt" a JOIN "LessonVersion" v ON v.id=a."lessonVersionId"
+        JOIN "Lesson" l ON l.id=v."lessonId" JOIN "Topic" t ON t.id=l."topicId"
+        WHERE a."userId"=${id} AND a."completedAt" IS NOT NULL AND a.mode='LEARN' AND t."trackCode"=${track.code}
+      ), runs AS (SELECT day, day + (row_number() OVER (ORDER BY day DESC))::int AS run FROM days)
+      SELECT count(*)::int AS days FROM runs GROUP BY run
+      HAVING max(day) >= (now() AT TIME ZONE 'UTC')::date - 1 ORDER BY max(day) DESC LIMIT 1`,
   ]);
   const ordered = [
     profile.subjectCode,
@@ -52,6 +65,14 @@ export default async function Home() {
       .map((s) => s.code),
   ];
   const done = new Set(finished.map((f) => f.lessonVersion.lessonId));
+  const completedBySubject = new Map<string, number>();
+  for (const topic of track.topics) {
+    const completed = topic.lessons.filter((l) => done.has(l.lessonId)).length;
+    completedBySubject.set(
+      topic.subjectCode,
+      (completedBySubject.get(topic.subjectCode) ?? 0) + completed,
+    );
+  }
   const all = ordered.flatMap((code) =>
     track.topics
       .filter((t) => t.subjectCode === code)
@@ -93,20 +114,26 @@ export default async function Home() {
       </section>
       <div className="section-line">
         <h2>My subjects</h2>
-        <Link href="/subjects">Browse all</Link>
+        <Link href="/subjects/manage">Manage subjects</Link>
       </div>
       <div className="subject-grid">
         {selected.map((s) => (
           <Link
             key={s.code}
             className="subject-tile"
-            href={"/subjects/" + s.code}
+            href={subjectPath(s.code)}
           >
             <SubjectArt subject={s.code} />
             <strong>{s.name}</strong>
             <small>
               {s.count} {s.count === 1 ? "lesson" : "lessons"}
             </small>
+            <progress
+              aria-label={s.name + " progress"}
+              max={s.count + s.activities || 1}
+              value={completedBySubject.get(s.code) ?? 0}
+            />
+            <small>{completedBySubject.get(s.code) ?? 0} completed</small>
           </Link>
         ))}
       </div>
@@ -115,9 +142,16 @@ export default async function Home() {
         <Link href="/results">View results</Link>
       </div>
       <p>
-        {total._sum.completions || 0} completed ·{" "}
+        {done.size * xpPerLesson} XP · {total._sum.completions || 0} completed ·{" "}
         {total._sum.independentWins || 0} correct on the first try without hints
       </p>
+      <p>
+        {streak[0]?.days ?? 0}-day study streak
+        {done.size > 0 ? " · First lesson completed" : ""}
+      </p>
+      <Link className="subtle-link" href="/practice?status=review">
+        Revisit practice mistakes
+      </Link>
     </StudentShell>
   );
 }

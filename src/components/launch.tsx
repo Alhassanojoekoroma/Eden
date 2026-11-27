@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Mode, Snapshot } from "@/lesson/contracts";
+import { exercisePath } from "@/navigation";
 import { send } from "./api";
 
 export function Launch({
@@ -31,7 +32,7 @@ export function Launch({
         mode,
         key: key.current,
       });
-      router.push("/lesson/" + result.id);
+      router.push(exercisePath(result.id));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

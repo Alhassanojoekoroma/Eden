@@ -4,7 +4,7 @@ import { subjectsFor } from "@/server/roadmap";
 import { SubjectArt } from "@/components/study-art";
 import { StudentShell } from "@/components/student-shell";
 export default async function Subjects() {
-  const { id } = await pageUser();
+  const { id } = await pageUser("/subjects");
   const { subjects, track } = await subjectsFor(id);
   return (
     <StudentShell active="/subjects">
@@ -15,19 +15,20 @@ export default async function Subjects() {
           <Link
             key={s.code}
             className="subject-tile"
-            href={"/subjects/" + s.code}
+            href={"/subjects/" + s.code.replaceAll(" ","-")}
           >
             <SubjectArt subject={s.code} />
             <strong>{s.name}</strong>
             <small>
               {s.count} {s.count === 1 ? "lesson" : "lessons"}
+              {s.activities ? " · "+s.activities+" short activities" : ""}
               {s.selected ? " · Selected" : ""}
             </small>
           </Link>
         ))}
       </div>
-      <Link className="subtle-link" href="/onboarding">
-        Change track or subjects
+      <Link className="subtle-link" href="/subjects/manage">
+        Manage subjects
       </Link>
     </StudentShell>
   );

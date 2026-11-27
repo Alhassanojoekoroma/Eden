@@ -2,14 +2,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { clearStudyAccess } from "./study-cache";
+import { NewPasswordFields, PasswordField } from "./password-fields";
 import { send } from "./api";
+import { withDestination } from "@/navigation";
 type Screen = "signin" | "signup" | "forgot" | "reset" | "verify" | "resend";
 export function AccessForm({
   screen,
   local,
+  next,
 }: {
   screen: Screen;
   local: boolean;
+  next: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false),
@@ -23,6 +28,9 @@ export function AccessForm({
     const data = new FormData(e.currentTarget);
     const email = String(data.get("email") || "").trim(),
       password = String(data.get("password") || "");
+    if ((screen === "signup" || screen === "reset") && password !== data.get("confirmation")) {
+      setError("Enter the same password in both fields."); return;
+    }
     const token =
       new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
     setBusy(true);
@@ -44,7 +52,8 @@ export function AccessForm({
         ...(!wantsEmail ? { token } : {}),
       });
       if (screen === "signin") {
-        router.replace("/home");
+        clearStudyAccess();
+        router.replace(next);
         router.refresh();
         return;
       }
@@ -56,7 +65,12 @@ export function AccessForm({
               email,
               password,
             });
-            router.replace("/onboarding");
+            clearStudyAccess();
+            router.replace(
+              next.startsWith("/onboarding")
+                ? next
+                : withDestination("/onboarding", next),
+            );
             router.refresh();
             return;
           } catch {
@@ -99,22 +113,9 @@ export function AccessForm({
           />
         </label>
       )}
-      {wantsPassword && (
-        <label>
-          {screen === "reset" ? "New password" : "Password"}
-          <input
-            type="password"
-            name="password"
-            minLength={screen === "signin" ? 1 : 12}
-            maxLength={128}
-            autoComplete={
-              screen === "signin" ? "current-password" : "new-password"
-            }
-            required
-          />
-          {screen !== "signin" && <small>Use at least 12 characters.</small>}
-        </label>
-      )}
+      {wantsPassword && (screen === "signin"
+        ? <PasswordField label="Password" name="password"/>
+        : <NewPasswordFields label={screen === "reset" ? "New password" : "Password"}/>)}
       {local && screen === "signup" && (
         <small>
           Local practice uses an invented address ending in @eden.test.
@@ -137,7 +138,7 @@ export function AccessForm({
       )}
       {notice && (
         <p role="status" className="notice">
-          {notice} <Link href="/signin">Sign in</Link>
+          {notice} <Link href={withDestination("/signin", next)}>Sign in</Link>
         </p>
       )}
       <button className="button" disabled={busy}>

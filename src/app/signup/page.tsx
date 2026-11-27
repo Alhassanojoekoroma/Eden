@@ -3,7 +3,8 @@ export const dynamic = "force-dynamic";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  return <AccessPage screen="signup" error={(await searchParams).error} />;
+  const { error, next } = await searchParams;
+  return <AccessPage screen="signup" error={error} destination={next} />;
 }

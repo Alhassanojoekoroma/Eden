@@ -22,8 +22,7 @@ export const POST = endpoint(async (req) => {
       return consumeLink(input.token, "reset", input.password);
     case "login": {
       const { token, expires } = await login(input.email, input.password);
-      const secure =
-        new URL(process.env.AUTH_URL || req.url).protocol === "https:";
+      const secure = req.headers.get("origin")!.startsWith("https://");
       (await cookies()).set(
         (secure ? "__Secure-" : "") + "authjs.session-token",
         token,

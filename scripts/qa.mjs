@@ -27,6 +27,15 @@ if (check === "email-server") {
   env.AUTH_GOOGLE_SECRET = "";
 }
 const commands = {
+  // EDEN opened on a different port while Auth.js still points to the first.
+  "alternate-server": [
+    "node_modules/next/dist/bin/next",
+    "start",
+    "-H",
+    "127.0.0.1",
+    "-p",
+    "3217",
+  ],
   "email-server": [
     "node_modules/next/dist/bin/next",
     "start",

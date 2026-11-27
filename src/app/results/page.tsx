@@ -5,7 +5,7 @@ import { progressFor } from "@/server/catalogue";
 import { pageUser } from "@/server/session";
 import { readMock, visibleMockItems } from "@/server/mocks";
 export default async function Results() {
-  const { id } = await pageUser();
+  const { id } = await pageUser("/results");
   const expired = await database().mockExam.findMany({
     where: {
       userId: id,

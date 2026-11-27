@@ -26,7 +26,14 @@ export function visibleVersions(
       }
     : { ...published, purpose };
 }
-export async function catalogue(): Promise<Catalogue> {
+export const roadmapLessons: Prisma.LessonWhereInput = {
+  NOT: [
+    { id: { startsWith: "eden-original-" } },
+    { id: { startsWith: "eden-study-" } },
+    { id: { startsWith: "mix-" } },
+  ],
+};
+export const catalogue = cache(async function catalogue(): Promise<Catalogue> {
   const tracks = await database().examTrack.findMany({
     include: {
       subjects: {
@@ -36,6 +43,7 @@ export async function catalogue(): Promise<Catalogue> {
             orderBy: { title: "asc" },
             include: {
               lessons: {
+                where: roadmapLessons,
                 orderBy: [{ position: "asc" }, { id: "asc" }],
                 include: {
                   versions: {
@@ -87,7 +95,7 @@ export async function catalogue(): Promise<Catalogue> {
             a.title.localeCompare(b.title),
         ),
     }));
-}
+});
 export const profileFor = cache((userId: string) =>
   database().learnerProfile.findUnique({
     where: { userId },
@@ -135,9 +143,12 @@ export async function saveProfile(userId: string, input: ProfileInput) {
       create: { userId, ...data },
       update: data,
     });
-    await tx.learnerSubject.deleteMany({ where: { userId, trackCode } });
+    await tx.learnerSubject.deleteMany({
+      where: { userId, trackCode, subjectCode: { notIn: codes } },
+    });
     await tx.learnerSubject.createMany({
       data: codes.map((subjectCode) => ({ userId, trackCode, subjectCode })),
+      skipDuplicates: true,
     });
     if (input.displayName !== undefined)
       await tx.user.update({

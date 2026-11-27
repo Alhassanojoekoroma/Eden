@@ -12,7 +12,7 @@
     "node": "^22.12.0 || ^24.0.0"
   },
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1",
+    "dev": "node scripts/local-development.mjs start",
     "build": "prisma generate && next build",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
@@ -24,6 +24,7 @@
     "db:local": "tsx scripts/local-db.ts",
     "local:setup": "node scripts/local-development.mjs setup",
     "local:dev": "node scripts/local-development.mjs start",
+    "local:present": "node scripts/local-development.mjs present",
     "local:account": "node scripts/local-development.mjs fixture",
     "local:mail": "node scripts/local-development.mjs mail",
     "test": "tsx --test tests/unit/*.test.ts",
@@ -32,22 +33,24 @@
     "test:setup": "node scripts/qa.mjs migrate && node scripts/qa.mjs seed",
     "account:fixture": "tsx scripts/local-account.ts",
     "mail:open": "tsx scripts/local-mail.ts",
+    "content:presentation": "tsx scripts/presentation-content.ts",
     "content:review": "tsx scripts/review-content.ts",
     "ops:status": "tsx scripts/pilot-status.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "2.11.3",
-    "@prisma/adapter-pg": "7.10.1",
-    "@prisma/client": "7.10.1",
     "@fontsource-variable/dm-sans": "5.2.8",
     "@fontsource/instrument-serif": "5.2.8",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "dotenv": "18.0.10",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "zxcvbn": "4.4.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
@@ -56,6 +59,7 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/zxcvbn": "4.4.5",
     "embedded-postgres": "18.7.0-beta.19",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",

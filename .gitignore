@@ -8,4 +8,6 @@ src/generated/
 test-results/
 playwright-report/
 .local/
+docs/eden-handoff/EDEN_NPSE_SOURCE_REVIEW.json
+docs/eden-handoff/EDEN_CODEX_IMPLEMENTATION.md
 .vercel/

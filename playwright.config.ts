@@ -22,6 +22,12 @@ export default defineConfig({
   },
   webServer: [
     {
+      command: "node scripts/qa.mjs alternate-server",
+      url: "http://127.0.0.1:3217",
+      reuseExistingServer: false,
+      timeout: 90000,
+    },
+    {
       command: "node scripts/qa.mjs server",
       url: "http://127.0.0.1:3215",
       reuseExistingServer: false,

@@ -9,6 +9,8 @@ import { transition } from "./engine";
 import { authoredPlan } from "./tutor";
 import { AppError, missing } from "./errors";
 
+export const sampleCookie = "eden-angle-preview";
+
 export function sampleEnabled() {
   return (
     process.env.EDEN_PREVIEW_CONTENT === "true" &&
@@ -26,18 +28,9 @@ function ticket(state: Snapshot, expires: number) {
   );
   return payload + "." + signature(payload);
 }
-export function openSample() {
-  if (!sampleEnabled()) missing();
-  const state = emptyState(crypto.randomUUID(), "LEARN");
-  return {
-    state,
-    token: ticket(state, Date.now() + 3600000),
-    lesson: angles.lesson,
-  };
-}
-export function sampleEvent(token: string, event: StudentEvent) {
-  if (!sampleEnabled()) missing();
-  const [payload, sig] = token.split(".");
+function readTicket(token: string) {
+  const [payload, sig, extra] = token.split(".");
+  if (!payload || !sig || extra !== undefined || token.length > 1200) missing();
   const expected = Buffer.from(signature(payload)),
     supplied = Buffer.from(sig || "");
   if (
@@ -54,6 +47,28 @@ export function sampleEvent(token: string, event: StudentEvent) {
       409,
       "Reload to start a fresh sample.",
     );
+  return { state, expires };
+}
+export function openSample(token?: string) {
+  if (!sampleEnabled()) missing();
+  if (token) {
+    try {
+      const { state } = readTicket(token);
+      return { state, token, lesson: angles.lesson };
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+    }
+  }
+  const state = emptyState(crypto.randomUUID(), "LEARN");
+  return {
+    state,
+    token: ticket(state, Date.now() + 3600000),
+    lesson: angles.lesson,
+  };
+}
+export function sampleEvent(token: string, event: StudentEvent) {
+  if (!sampleEnabled()) missing();
+  const { state, expires } = readTicket(token);
   if (state.revision !== event.expectedRevision)
     throw new AppError(
       "STALE_LESSON_REVISION",
@@ -81,5 +96,5 @@ export function sampleEvent(token: string, event: StudentEvent) {
     );
     outcome.source = "static";
   }
-  return { ...outcome, token: ticket(outcome.state, expires) };
+  return { ...outcome, token: ticket(outcome.state, expires), expires };
 }

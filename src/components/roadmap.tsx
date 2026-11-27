@@ -9,26 +9,50 @@ export function Roadmap({
   track,
   subject,
   nodes,
+  requested,
+  after,
 }: {
   track: string;
   subject: { name: string; code: string };
   nodes: RoadNode[];
+  requested?: string;
+  after?: string;
 }) {
+  const finished = nodes.find((n) => n.id === after);
+  const nextInTopic =
+    finished &&
+    nodes.find(
+      (n) =>
+        n.topicId === finished.topicId &&
+        n.id !== after &&
+        !n.locked &&
+        n.state !== "completed",
+    );
   const first =
+    nodes.find(
+      (n) => n.id === requested || n.id.replace(/-v\d+$/, "") === requested,
+    ) ||
+    nextInTopic ||
+    (after &&
+      nodes.find(
+        (n) => n.id !== after && !n.locked && n.state !== "completed",
+      )) ||
     nodes.find((n) => n.activeId) ||
     nodes.find((n) => n.state === "current") ||
     nodes[0];
-  const [selected, select] = useState(first?.id);
+  const lessonCount = nodes.filter((n) => n.id.startsWith("course-")).length;
+  const [picked, select] = useState<string>();
+  const selected = picked ?? first?.id;
   const active = nodes.find((n) => n.id === selected);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => {
     const i = nodes.findIndex((n) => n.id === first?.id);
-    if (i > 1)
+    if (i > 1 || (i >= 0 && (requested || after)))
       refs.current[i]?.scrollIntoView({
         block: "nearest",
         behavior: "instant",
       });
-  }, [nodes, first?.id]);
+  }, [nodes, first?.id, requested, after]);
   return (
     <>
       <Link href="/subjects" className="back-link">
@@ -40,7 +64,8 @@ export function Roadmap({
           <p className="eyebrow">{track}</p>
           <h1>{subject.name}</h1>
           <p>
-            {nodes.length} {nodes.length === 1 ? "lesson" : "lessons"} ·{" "}
+            {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"} ·{" "}
+            {nodes.length - lessonCount} short activities ·{" "}
             {nodes.filter((n) => n.state === "completed").length} completed
           </p>
           <progress
@@ -85,15 +110,23 @@ export function Roadmap({
                         ? "In progress"
                         : n.state === "current"
                           ? "Current step"
-                          : "Upcoming · available"}
+                          : n.locked
+                            ? "Locked"
+                            : "Upcoming · available"}
                   </small>
                   <strong>{n.title}</strong>
+                  {n.module && <small>{n.module}</small>}
                 </span>
               </button>
               {active?.id === n.id && (
                 <div className="node-preview">
                   <p>{n.prompt}</p>
-                  {n.activeId ? (
+                  {n.locked ? (
+                    <small>
+                      Finish the preceding lesson in this topic, or return to
+                      this exam track in preferences.
+                    </small>
+                  ) : n.activeId ? (
                     <Link className="button" href={"/lesson/" + n.activeId}>
                       Continue
                     </Link>

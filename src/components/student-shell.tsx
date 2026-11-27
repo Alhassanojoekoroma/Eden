@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { Brand } from "./brand";
-export function StudentShell({
+import { sessionId } from "@/server/session";
+import { SyncStatus } from "./sync-status";
+export async function StudentShell({
   children,
   active,
+  refreshOnSave = false,
 }: {
   children: React.ReactNode;
   active?: string;
+  refreshOnSave?: boolean;
 }) {
+  const owner = await sessionId();
   const links = [
     ["/home", "Home"],
     ["/subjects", "Subjects"],
@@ -39,6 +44,7 @@ export function StudentShell({
         </details>
       </header>
       <main id="main" className="student-main">
+        {owner && <SyncStatus owner={owner} refreshOnSave={refreshOnSave} />}
         {children}
       </main>
     </div>

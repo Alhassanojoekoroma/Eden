@@ -36,6 +36,13 @@ type Context = {
   visibleAnswer: string;
   mode: string;
   priorCaptions: string[];
+  study?: {
+    subject: string;
+    track: string;
+    objective: string;
+    checks: number;
+    hintsUsed: number;
+  };
   hints: string[];
   scene: { id: string; label: string }[];
 };
@@ -124,6 +131,7 @@ export async function tutorReply(
   question: Question,
   previous: string[],
   provider?: ReplyProvider,
+  study?: Context["study"],
 ) {
   if (state.mode === "EXAM")
     throw new AppError(
@@ -160,6 +168,7 @@ export async function tutorReply(
           lesson: lesson.title,
           task: lesson.prompt,
           visibleAnswer: state.answer,
+          study,
           mode: state.mode,
           priorCaptions: previous.slice(0, 2),
           hints: rubric.hints.map((h) => h.caption),

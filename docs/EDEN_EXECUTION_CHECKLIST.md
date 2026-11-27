@@ -1,5 +1,7 @@
 # EDEN Phase 1 local execution checklist
 
+The [25 November navigation repair](#local-navigation-repair) includes the owner-address walkthrough and the latest test results.
+
 Updated 21 November 2026. The owner’s correction applies to the existing EDEN checkout on `main`. The intake checkpoint was `bea1fc7`. The application and assessment checkpoint is `31e2f68`. The graphical guidance, review safeguards and compact mobile navigation checkpoint is `47d2a68`. Optional English reading practice and shared dictation are in `dea338b`. Use the [local run instructions](../README.md) and [environment variable template](../.env.example).
 
 | Milestone | Already working at intake | Missing at intake and implementation targets | Current status / external blocker |
@@ -39,3 +41,40 @@ The original intake models covered User, Account, Session, VerificationToken, Le
 The sample, authored tutor, original exercises and timed mocks are available locally. An approved version and private provider configuration are required for live adaptive tutoring or server-generated audio. Verification with an actual Google account, external mailbox, model provider and physical handset remains outstanding. School, parent and teacher systems, offline packs and institutional integrations remain Phase 2.
 
 No new hosting or deployment performed.
+
+## Local navigation repair
+
+The 22 November browser run failed 9 of 25 cases. Its traces showed a subject selection removing the current onboarding step from the URL. On 25 November, Chrome verified the repair at the owner’s `http://localhost:3000` address. An earlier trace from `70beb2a` also captured a callback switching localhost ports. The owner’s original destination URL is unknown. [Original Chrome trace](../tests/evidence/navigation/before.json) · [Owner-address walkthrough](../tests/evidence/navigation/localhost.json)
+
+| Control | Before repair | Verified destination or result |
+| --- | --- | --- |
+| Try a sample lesson, then Check | The landing link opened `/sample`. On the `localhost` alias, grading could return HTTP 403. | Guests open `/sample` at desktop and mobile viewport sizes. Checking 40° and then 50° returns HTTP 200. Refresh restores the last checked answer. |
+| Continue after a correct sample | `/sample` → `/`, where the learner had to start again. | `/sample` → `/sample/complete`. Back shows the completed exercise. Restart explicitly opens a fresh `/sample`. |
+| Onboarding Continue and Save and continue | Refresh returned to exam selection. During the unfinished repair, choosing Mathematics could overwrite `step=subjects` before the URL updated. Saving defaulted to `/home`. | Continue opens `/onboarding?track=BECE&step=subjects`. Refresh and browser Back/Forward retain the track and subject. Saving opens the requested `/sample/complete` or `/subjects/mathematics`, or `/home` for an ordinary first visit. |
+| Sign in again from an expired lesson | `/lesson/<id>` → `/signin` → `/home`, losing the attempt and unsent entry. | `/signin?next=%2Flesson%2F<id>` returns to the same private `/lesson/<id>` with the unsent answer. Reauthenticating during onboarding restores the subject selections and requests consent again. |
+| Continue with Google on a different port | Starting at `http://127.0.0.1:3217/signin` used a callback on port 3215. Cancellation ended at `http://localhost:3215/signin?error=OAuthCallbackError`. | The email form stays at the opened address. A direct mismatched Auth.js request returns HTTP 303 to `/signin?error=OriginMismatch` on that same address. With a matching configuration, the signed provider fixture returned the learner to the requested subject. |
+
+The landing page’s **Continue learning** opens `/home` for an enrolled learner and `/onboarding` for a new learner. The Mathematics roadmap opens the existing `/lesson/<id>`. The tutor opens and closes inside that lesson. **Continue** after a saved account lesson opens `/home` with the updated completion count. The route inventory contains no standalone diagnostic or tutor-introduction screen.
+
+### Implementation and evidence
+
+- Auth.js used its configured base address while handling a request from a different address. EDEN now compares the incoming host, scheme and port before OAuth and uses relative in-app recovery redirects. Protected pages carry a validated learner destination through sign-in and onboarding. [Auth.js handler](../src/app/api/auth/%5B...nextauth%5D/route.ts#L6) · [Origin checks](../src/server/origin.ts#L22) · [Allowed destinations](../src/navigation.ts#L34) · [Page guards](../src/server/session.ts#L19)
+- The guest exercise used its exit link for completion and discarded its graded state on reload. A signed, one-hour sample cookie restores the server-graded state. The result page offers saved practice after sign-in. [Sample state](../src/server/sample.ts#L52) · [Continue destinations](../src/components/lesson-room.tsx#L505) · [Result page](../src/app/sample/complete/page.tsx#L14)
+- The onboarding form now writes its step and selected subjects together. A later edit, Back, refresh or sign-in recovery reads the same draft. Consent and the optional display name stay out of the URL. [Form state](../src/components/preferences.tsx#L60) · [Expired-session link](../src/components/preferences.tsx#L283)
+- A sample refresh exposed a difference in the last decimal places of the server and browser SVG paths. Rounding the displayed coordinates to three decimal places gives both renders the same paths. The browser regression reproduced the difference against the earlier build. [Angle coordinates](../src/components/geometry.tsx#L2) · [Browser comparison](../tests/browser/navigation.spec.ts#L126)
+
+At the owner’s address, a 320px guest received the full-turn hint for 40°, refreshed, and finished with 50°. At 1100px a synthetic learner registered by email, chose BECE Mathematics, resumed the lesson from the roadmap and opened the tutor. PostgreSQL recorded score 1 on that learner’s completed attempt in `eden_dev`. All 15 checks stayed on the same origin. Chrome recorded zero console or page errors. [Recorded destinations, responses and score](../tests/evidence/navigation/localhost.json) · [Guest sample at 320px](../tests/evidence/navigation/guest-angle-320.png) · [Guest completion](../tests/evidence/navigation/guest-complete-desktop.png) · [Onboarding at 390px](../tests/evidence/navigation/onboarding-390.png) · [Saved lesson at 320px](../tests/evidence/navigation/saved-lesson-320.png)
+
+### Final local checks
+
+| Command run in the app directory | Result on 25 November |
+| --- | --- |
+| `npm run lint`, `npm run typecheck`, `npm run db:validate`, `npm run build` | All four passed, including compilation of the guest result page and protected learner routes. |
+| `npm run test:setup` | The isolated `eden_test` database had all five migrations. The repeatable seed verified 14 learning exercises and 12 mock questions. |
+| `npm test` | 21 unit tests passed. |
+| `npm run test:db` | 8 PostgreSQL integration tests passed. |
+| `npm.cmd run test:e2e -- '--reporter=list,json'` | 25 browser tests passed, with zero failures, skips or flaky results. Nine navigation cases recorded their HTTP responses. [Per-test results and navigation responses](../tests/evidence/navigation/browser-results.json) |
+
+To rerun the navigation cases alone after building, run `node scripts/qa.mjs browser tests/browser/navigation.spec.ts` with the local database running.
+
+To open the same local environment, run `npm run db:local` in the inner app directory and keep it running. Run `npm run local:dev` in a second terminal. The guest exercise opens at [localhost:3000/sample](http://localhost:3000/sample). Email signup uses a synthetic address ending in `@eden.test`. Google consent with a real account still requires the EDEN Google client.

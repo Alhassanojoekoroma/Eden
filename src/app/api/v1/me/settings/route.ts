@@ -8,6 +8,8 @@ const settings = z.strictObject({
   voiceSpeed: z.number().min(0.7).max(1.4),
   voiceName: z.string().max(120),
   reducedMotion: z.boolean(),
+  celebrationSound: z.boolean().optional(),
+  hapticsEnabled: z.boolean().optional(),
 });
 export const PUT = endpoint(async (req) => {
   const userId = await requireUser();

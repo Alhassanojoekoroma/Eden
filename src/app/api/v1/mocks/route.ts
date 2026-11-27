@@ -5,6 +5,12 @@ import { startMock } from "@/server/mocks";
 
 export const POST = endpoint(async (req) => {
   const user = await requireUser();
-  const { key } = await body(req, z.strictObject({ key: z.uuid() }));
-  return startMock(user, key);
+  const { key, form } = await body(
+    req,
+    z.strictObject({
+      key: z.uuid(),
+      form: z.enum(["core", "revision"]).optional(),
+    }),
+  );
+  return startMock(user, key, form);
 });

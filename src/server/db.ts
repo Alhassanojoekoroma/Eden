@@ -13,7 +13,8 @@ export function database() {
     adapter: new PrismaPg({
       connectionString: url.href,
       max: 4,
-      connectionTimeoutMillis: 15000,
+      connectionTimeoutMillis: url.hostname === "127.0.0.1" ? 3000 : 8000,
+      statement_timeout: 12000,
     }),
     transactionOptions: { maxWait: 15000, timeout: 18000 },
   }));

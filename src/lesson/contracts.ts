@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { wellFormed } from "./answers";
 
 export const capability = z.enum([
   "point_to",
@@ -21,6 +22,9 @@ const common = {
   version: z.int().positive(),
   title: z.string(),
   prompt: z.string(),
+  difficulty: z.enum(["foundation", "application", "challenge"]).optional(),
+  module: z.string().optional(),
+  passage: z.string().max(1800).optional(),
   sceneObjects: z.array(sceneObject).min(1).max(20),
 };
 const angle = z.strictObject({
@@ -41,21 +45,24 @@ const cloze = z.strictObject({
   after: z.string(),
   options: z.array(z.string().min(1)).min(2).max(6),
 });
-const choices = z.array(z.string().min(1).max(50)).min(2).max(8);
+const choices = z.array(z.string().min(1).max(120)).min(2).max(8);
 const choice = z.strictObject({
   ...common,
   widgetType: z.literal("choice"),
   options: choices,
+  chain: z.tuple([z.string(), z.string(), z.string()]).optional(),
+  optionIds: z.array(z.string().min(1).max(12)).optional(),
 });
 const sequence = z.strictObject({
   ...common,
   widgetType: z.literal("sequence"),
   tokens: choices,
+  cycle: z.boolean().optional(),
 });
 const labels = z.strictObject({
   ...common,
   widgetType: z.literal("diagram_label"),
-  diagram: z.enum(["plant", "water", "circuit"]),
+  diagram: z.enum(["plant", "water", "circuit", "cell"]),
   focus: z.int().min(0).max(2),
   options: choices,
 });
@@ -70,7 +77,38 @@ const graph = z.strictObject({
   widgetType: z.literal("graph"),
   maximum: z.int().min(3).max(10),
   points: z.int().min(1).max(2),
+  quadratic: z.tuple([z.int(), z.int(), z.int()]).optional(),
 });
+const entry = z.strictObject({
+  ...common,
+  widgetType: z.literal("entry"),
+  rule: z.enum([
+    "number",
+    "lowest_fraction",
+    "roots",
+    "pair",
+    "coefficients",
+    "punctuation",
+  ]),
+  label: z.string().min(1),
+  unit: z.string().optional(),
+});
+const abacus = z.strictObject({
+  ...common,
+  widgetType: z.literal("abacus"),
+  start: z.string().regex(/^\d{7}$/),
+  focus: z.int().min(0).max(6),
+});
+const balance = z.strictObject({
+  ...common,
+  widgetType: z.literal("balance"),
+  coefficient: z.int().min(2).max(12),
+  offset: z.int().min(1).max(30),
+  right: z.int().min(1).max(150),
+});
+const thermometer = z.strictObject({ ...common, widgetType:z.literal("thermometer"), start:z.int().min(0).max(50) });
+const circuitLab = z.strictObject({ ...common, widgetType:z.literal("circuit_lab"), volts:z.int().min(1).max(12) });
+const atomBalance = z.strictObject({ ...common, widgetType:z.literal("atom_balance"), reaction:z.enum(["water","magnesia","rust"]) });
 export const lessonSchema = z
   .discriminatedUnion("widgetType", [
     angle,
@@ -81,6 +119,10 @@ export const lessonSchema = z
     labels,
     matching,
     graph,
+    entry,
+    abacus,
+    balance,
+    thermometer, circuitLab, atomBalance,
   ])
   .superRefine((value, ctx) => {
     const ids = new Set(value.sceneObjects.map((item) => item.id));
@@ -92,6 +134,16 @@ export const lessonSchema = z
       ctx.addIssue({
         code: "custom",
         message: "The named subject must be present before the word gap.",
+      });
+    if (
+      value.widgetType === "choice" &&
+      value.optionIds &&
+      (value.optionIds.length !== value.options.length ||
+        new Set(value.optionIds).size !== value.optionIds.length)
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Every choice needs one unique stable ID.",
       });
     const required =
       value.widgetType === "angle_sum"
@@ -145,6 +197,8 @@ export const editSchema = z.discriminatedUnion("kind", [
     kind: z.literal("check"),
     value: z.string().min(1).max(80),
   }),
+  z.strictObject({ kind: z.literal("advance") }),
+  z.strictObject({ kind: z.literal("restart") }),
   z.strictObject({ kind: z.literal("hint") }),
   z.strictObject({ kind: z.literal("worked") }),
   z.strictObject({
@@ -172,7 +226,7 @@ export const profileSchema = z.strictObject({
   topicId: z.string().max(100),
   experience: z.enum(["STARTING", "REVISING"]),
   consent: z.literal(true),
-  subjectCodes: z.array(z.string().min(1).max(40)).min(1).max(12).optional(),
+  subjectCodes: z.array(z.string().min(1).max(40)).min(1).optional(),
   displayName: z.string().trim().max(40).optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
@@ -198,6 +252,10 @@ export type Snapshot = {
   mode: Mode;
   revision: number;
   answer: string;
+  stepIndex?: number;
+  stepPassed?: boolean;
+  priorSubmissions?: number;
+  stepHints?: number;
   submissions: number;
   hintCount: number;
   worked: boolean;
@@ -218,6 +276,18 @@ export const emptyState = (id: string, mode: Mode): Snapshot => ({
 
 export function validInput(lesson: Lesson, input: string, draft = false) {
   if (draft && input === "") return true;
+  if (lesson.widgetType === "entry")
+    return draft ? input.length <= 80 : wellFormed(lesson.rule, input);
+  if (lesson.widgetType === "thermometer") return /^(?:0|[1-9]\d?)$/.test(input) && Number(input) <= 50;
+  if (lesson.widgetType === "circuit_lab") return /^[01],(?:2|4|8)$/.test(input);
+  if (lesson.widgetType === "atom_balance") return /^[1-6],[1-6],[1-6]$/.test(input);
+  if (lesson.widgetType === "abacus") return /^\d{7}$/.test(input);
+  if (lesson.widgetType === "balance")
+    return draft
+      ? ["subtract", "subtract,divide"].includes(input)
+      : input === "subtract,divide";
+  if (lesson.widgetType === "choice" && lesson.optionIds)
+    return lesson.optionIds.includes(input);
   if (
     ["cloze", "choice", "diagram_label"].includes(lesson.widgetType) &&
     "options" in lesson

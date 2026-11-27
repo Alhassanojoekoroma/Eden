@@ -37,3 +37,16 @@ Every revised decision must include date, owner, alternatives, migration impact 
 | ADR-020 · Three examination tracks | English, Mathematics and Science each have a persisted subject path. A versioned scene registry supports shared widgets across subjects. EDEN originals await educator review. |
 | ADR-021 · Tutor and assessment boundaries | Text and editable voice questions use validated scene actions. Reviewed material may use the configured chat provider. A separate mock item pool, server deadline and transactionally graded results enforce exam integrity. |
 | ADR-022 · Local owner review | Migrations target tagged Neon development or dedicated loopback databases. The supplied environment template holds names only. The handoff includes physical-device and human approval gates. |
+
+## 25 November 2026 · Local navigation · Codex
+
+| Decision | Rationale, migration impact and evidence |
+| --- | --- |
+| ADR-023 · Resume practice on the current EDEN origin | The previous default return to `/home` lost the interrupted lesson, and a configured OAuth callback could switch localhost ports. EDEN now carries an allowed learner route through sign-in and offers email access when Google is configured for a different address. The guest sample reuses its signed ticket in a one-hour cookie. Account practice uses the existing session and attempt tables. [Browser traces and database verification](../docs/EDEN_EXECUTION_CHECKLIST.md#local-navigation-repair) |
+
+## 26 November 2026 · Dissertation presentation
+
+| Decision | Rationale and evidence |
+| --- | --- |
+| ADR-024 · Immediate formative marking | Practice and learning use the same deterministic marking rules as the authenticated server. A learner-scoped device queue carries revision-checked events to the existing atomic attempt transaction. Timed mocks retain their separate, server-marked questions. |
+| ADR-025 · Versioned multi-step lessons | Original questions and lesson sequences reuse the existing versioned definitions, rubrics and attempt events. The launchers select isolated local Postgres. Candidate past-paper records stay in ignored staging. [Counts and verification](../docs/eden-presentation-status.md) |

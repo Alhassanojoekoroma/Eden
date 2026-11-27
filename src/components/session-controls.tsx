@@ -1,11 +1,23 @@
 import { signIn, signOut } from "@/auth";
+import { ClearStudyButton } from "./clear-study-button";
 import { GoogleMark } from "./brand";
-export function GoogleButton() {
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { learningDestination, withDestination } from "@/navigation";
+import { matchesAuthOrigin, requestOrigin } from "@/server/origin";
+
+export function GoogleButton({ next }: { next: string }) {
   return (
     <form
       action={async () => {
         "use server";
-        await signIn("google", { redirectTo: "/home" });
+        if (!matchesAuthOrigin(requestOrigin(await headers())))
+          redirect(
+            withDestination("/signin", next) +
+              (next === "/home" ? "?" : "&") +
+              "error=OriginMismatch",
+          );
+        await signIn("google", { redirectTo: learningDestination(next) });
       }}
     >
       <button className="button google">
@@ -22,10 +34,11 @@ export function SignOut() {
     <form
       action={async () => {
         "use server";
-        await signOut({ redirectTo: "/" });
+        await signOut({ redirect: false, redirectTo: "/" });
+        redirect("/");
       }}
     >
-      <button className="text-button">Sign out</button>
+      <ClearStudyButton />
     </form>
   );
 }

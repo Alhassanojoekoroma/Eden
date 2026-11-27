@@ -1,0 +1,257 @@
+{
+  "startedAt": "2026-11-25T23:35:44.581Z",
+  "durationSeconds": 164,
+  "browser": "Google Chrome 158.0.8127.37",
+  "database": "loopback eden_test",
+  "passed": 25,
+  "failed": 0,
+  "skipped": 0,
+  "flaky": 0,
+  "checks": [
+    {
+      "file": "learner.spec.ts",
+      "line": 77,
+      "test": "new Google OIDC identity, onboarding, graphical retry and progress on a fresh session",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 168,
+      "test": "Google consent returns to the requested subject through first-time onboarding",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 189,
+      "test": "sign-in cancellation, invalid callback state, unverified email and unsafe linking",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 217,
+      "test": "consent, exam isolation, replay, revoked sessions and strict request bodies",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 270,
+      "test": "fractions and English run through the learner catalogue and save separate progress",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 313,
+      "test": "slow script delivery enables input only when the first answer can be recorded",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 339,
+      "test": "minimal lesson layout at phone, tablet, desktop and enlarged text",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 368,
+      "test": "touch interaction, optional speech and a learner interrupt on an emulated Android phone",
+      "result": "passed"
+    },
+    {
+      "file": "learner.spec.ts",
+      "line": 424,
+      "test": "unsaved sample, reduced motion, interrupted delivery and accessible captions",
+      "result": "passed"
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 297,
+      "test": "expired lesson sign-in restores the same private attempt and its unsent answer",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3215/signup 200",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "PUT http://127.0.0.1:3215/api/v1/me/profile 200",
+        "POST http://127.0.0.1:3215/api/v1/attempts 200",
+        "POST http://127.0.0.1:3215/api/v1/attempts/cmwwrjyl800126855f8huoqm3/events 401",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "GET http://127.0.0.1:3215/signin 200",
+        "GET http://127.0.0.1:3215/home 200",
+        "GET http://127.0.0.1:3215/signin 200",
+        "GET http://127.0.0.1:3215/home 200",
+        "GET http://127.0.0.1:3215/signin 200",
+        "GET http://127.0.0.1:3215/home 200",
+        "GET http://127.0.0.1:3215/lesson/unavailable-attempt 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 345,
+      "test": "expired onboarding resumes the selected subjects before returning to the requested roadmap",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3215/signup 200",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "PUT http://127.0.0.1:3215/api/v1/me/profile 401",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "PUT http://127.0.0.1:3215/api/v1/me/profile 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 111,
+      "test": "1100px on http://127.0.0.1:3215 / guest opens the actual sample, refreshes, finishes, goes back and restarts",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3215/sample/complete 200",
+        "GET http://127.0.0.1:3215/sample 200",
+        "GET http://127.0.0.1:3215/ 200",
+        "POST http://127.0.0.1:3215/api/v1/sample 200",
+        "GET http://127.0.0.1:3215/sample 200",
+        "POST http://127.0.0.1:3215/api/v1/sample 200",
+        "GET http://127.0.0.1:3215/sample/complete 200",
+        "POST http://127.0.0.1:3215/sample/complete 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 176,
+      "test": "1100px on http://127.0.0.1:3215 / signed-in continuation returns through onboarding, home, roadmap, tutor and the saved lesson",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3215/ 200",
+        "POST http://127.0.0.1:3215/api/v1/sample 200",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "GET http://127.0.0.1:3215/onboarding 200",
+        "PUT http://127.0.0.1:3215/api/v1/me/profile 200",
+        "POST http://127.0.0.1:3215/api/v1/attempts 200",
+        "POST http://127.0.0.1:3215/api/v1/attempts/cmwwrj79n000s6855n8hh96u5/events 200",
+        "GET http://127.0.0.1:3215/lesson/cmwwrj79n000s6855n8hh96u5 200",
+        "POST http://127.0.0.1:3215/api/v1/attempts/cmwwrj79n000s6855n8hh96u5/events 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 111,
+      "test": "320px on http://localhost:3215 / guest opens the actual sample, refreshes, finishes, goes back and restarts",
+      "result": "passed",
+      "responses": [
+        "GET http://localhost:3215/sample/complete 200",
+        "GET http://localhost:3215/sample 200",
+        "GET http://localhost:3215/ 200",
+        "POST http://localhost:3215/api/v1/sample 200",
+        "GET http://localhost:3215/sample 200",
+        "POST http://localhost:3215/api/v1/sample 200",
+        "GET http://localhost:3215/sample/complete 200",
+        "POST http://localhost:3215/sample/complete 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 176,
+      "test": "320px on http://localhost:3215 / signed-in continuation returns through onboarding, home, roadmap, tutor and the saved lesson",
+      "result": "passed",
+      "responses": [
+        "GET http://localhost:3215/ 200",
+        "POST http://localhost:3215/api/v1/sample 200",
+        "POST http://localhost:3215/api/v1/access 200",
+        "POST http://localhost:3215/api/v1/access 200",
+        "GET http://localhost:3215/onboarding 200",
+        "PUT http://localhost:3215/api/v1/me/profile 200",
+        "POST http://localhost:3215/api/v1/attempts 200",
+        "POST http://localhost:3215/api/v1/attempts/cmwwrjhdi000x68554wxny9yb/events 200",
+        "GET http://localhost:3215/lesson/cmwwrjhdi000x68554wxny9yb 200",
+        "POST http://localhost:3215/api/v1/attempts/cmwwrjhdi000x68554wxny9yb/events 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 111,
+      "test": "390px on http://127.0.0.1:3217 / guest opens the actual sample, refreshes, finishes, goes back and restarts",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3217/sample/complete 200",
+        "GET http://127.0.0.1:3217/sample 200",
+        "GET http://127.0.0.1:3217/ 200",
+        "POST http://127.0.0.1:3217/api/v1/sample 200",
+        "GET http://127.0.0.1:3217/sample 200",
+        "POST http://127.0.0.1:3217/api/v1/sample 200",
+        "GET http://127.0.0.1:3217/sample/complete 200",
+        "POST http://127.0.0.1:3217/sample/complete 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 176,
+      "test": "390px on http://127.0.0.1:3217 / signed-in continuation returns through onboarding, home, roadmap, tutor and the saved lesson",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3217/ 200",
+        "POST http://127.0.0.1:3217/api/v1/sample 200",
+        "POST http://127.0.0.1:3217/api/v1/access 200",
+        "POST http://127.0.0.1:3217/api/v1/access 200",
+        "GET http://127.0.0.1:3217/onboarding 200",
+        "PUT http://127.0.0.1:3217/api/v1/me/profile 200",
+        "POST http://127.0.0.1:3217/api/v1/attempts 200",
+        "POST http://127.0.0.1:3217/api/v1/attempts/cmwwrjrd60002x855406wxl75/events 200",
+        "GET http://127.0.0.1:3217/lesson/cmwwrjrd60002x855406wxl75 200",
+        "POST http://127.0.0.1:3217/api/v1/attempts/cmwwrjrd60002x855406wxl75/events 200"
+      ]
+    },
+    {
+      "file": "navigation.spec.ts",
+      "line": 380,
+      "test": "stale Auth.js port / Google callback mismatch recovers inside EDEN and the email form remains available",
+      "result": "passed",
+      "responses": [
+        "GET http://127.0.0.1:3217/signin 200",
+        "GET http://127.0.0.1:3217/api/auth/signin 303",
+        "GET http://127.0.0.1:3217/signin 200"
+      ]
+    },
+    {
+      "file": "platform.spec.ts",
+      "line": 47,
+      "test": "email-first WASSCE learner selects subjects, uses a live roadmap and resumes a stored result",
+      "result": "passed"
+    },
+    {
+      "file": "platform.spec.ts",
+      "line": 149,
+      "test": "a science learner can use editable speech input, interrupt the guide and complete another subject",
+      "result": "passed"
+    },
+    {
+      "file": "platform.spec.ts",
+      "line": 232,
+      "test": "a local timed mock autosaves, resumes, reviews by section and returns a private graded result",
+      "result": "passed"
+    },
+    {
+      "file": "platform.spec.ts",
+      "line": 279,
+      "test": "a WASSCE learner draws a segment using pointer and keyboard coordinates",
+      "result": "passed"
+    },
+    {
+      "file": "platform.spec.ts",
+      "line": 315,
+      "test": "email-only server supports signup, email verification, reset, revocation and sign-in with the new password",
+      "result": "passed"
+    },
+    {
+      "file": "platform.spec.ts",
+      "line": 370,
+      "test": "landing, account and path fit five viewports, keyboard, reduced motion and enlarged type",
+      "result": "passed"
+    },
+    {
+      "file": "session.spec.ts",
+      "line": 9,
+      "test": "expired database sessions cannot open account records or the learner home",
+      "result": "passed"
+    }
+  ]
+}

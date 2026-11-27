@@ -1,0 +1,494 @@
+import { test as base, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { randomUUID } from "node:crypto";
+import { database } from "../../src/server/db";
+import { courses } from "../../src/server/study-library";
+import type { Lesson } from "../../src/lesson/contracts";
+const db = database();
+const target = new URL(process.env.DATABASE_URL!);
+if (target.hostname !== "127.0.0.1" || target.pathname !== "/eden_test")
+  throw Error("Isolated EDEN QA required.");
+const test = base.extend<{ learner: { email: string; password: string } }>({
+  learner: async ({ context, baseURL }, runWithLearner) => {
+    const email = randomUUID() + "@eden.test",
+      password = randomUUID() + randomUUID();
+    try {
+      for (const operation of ["register", "login"])
+        expect(
+          (
+            await context.request.post("/api/v1/access", {
+              headers: { Origin: baseURL! },
+              data: { operation, email, password },
+            })
+          ).ok(),
+        ).toBe(true);
+      await runWithLearner({ email, password });
+    } finally {
+      await db.user.deleteMany({ where: { email } });
+    }
+  },
+});
+test.afterAll(() => db.$disconnect());
+
+async function allSubjects(page: Page, track: string) {
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: new RegExp("^" + track) }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const list = page.getByRole("group", { name: "Subjects", exact: true });
+  const count = await list.getByRole("checkbox").count();
+  expect(count).toBeGreaterThan(2);
+  await list.getByRole("button", { name: "Select all", exact: true }).click();
+  await expect(list.getByRole("status")).toHaveText(count + " selected");
+  await page.reload();
+  await expect(list.locator("input:checked")).toHaveCount(count);
+  await list.getByRole("button", { name: "Deselect all" }).click();
+  await expect(
+    page.getByRole("button", { name: "Save and continue" }),
+  ).toBeDisabled();
+  await list.getByRole("button", { name: "Select all", exact: true }).click();
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.locator(".subject-tile")).toHaveCount(count);
+  return count;
+}
+async function arrange(page: Page, l: Lesson, key: string) {
+  if (l.widgetType === "thermometer") {
+    const slider = page.getByRole("slider", {
+      name: "Temperature in degrees Celsius",
+    });
+    await slider.focus();
+    await slider.press("Home");
+    for (let i = 0; i < Number(key); i++) await slider.press("ArrowRight");
+    await expect(
+      page.getByRole("img", {
+        name: new RegExp("Thermometer at " + key + " degrees"),
+      }),
+    ).toBeVisible();
+  } else if (l.widgetType === "circuit_lab") {
+    if (
+      key.startsWith("1") &&
+      (await page.getByRole("button", { name: "Close switch" }).count())
+    )
+      await page.getByRole("button", { name: "Close switch" }).click();
+    await page
+      .getByLabel("Resistance", { exact: true })
+      .selectOption(key.split(",")[1]);
+    await expect(page.locator(".lab-canvas output")).toContainText(
+      String(l.volts / Number(key.split(",")[1])) + " A",
+    );
+  } else if (l.widgetType === "atom_balance") {
+    const selects = page.getByRole("combobox");
+    for (const [i, n] of key.split(",").entries())
+      await selects.nth(i).selectOption(n);
+    for (const row of await page.locator(".lab-canvas tbody tr").all())
+      expect(await row.locator("td").allTextContents()).toEqual([
+        await row.locator("td").first().innerText(),
+        await row.locator("td").first().innerText(),
+      ]);
+  }
+}
+for (const [track, code] of [
+  ["NPSE", "npse-thermometer"],
+  ["BECE", "bece-circuit-bench"],
+  ["WASSCE", "wassce-atom-ledger"],
+]) {
+  test(
+    track +
+      " keeps every subject, resumes the same science step and awards one completion",
+    async ({ page, context, browser, baseURL, learner }) => {
+      test.setTimeout(120000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const n = await allSubjects(page, track);
+      const c = courses.find((c) => c.lesson.id === "course-" + code)!,
+        steps = c.rubric.course!.steps;
+      const road = "/subjects/" + c.subject.toLowerCase().replaceAll(" ", "-");
+      await page.goto(road + "?lesson=" + c.lesson.id);
+      if (track === "BECE") {
+        const blocked = await context.request.post("/api/v1/attempts", {
+          headers: { Origin: baseURL! },
+          data: {
+            lessonVersionId: "course-bece-circuit-current-v1",
+            mode: "LEARN",
+            key: randomUUID(),
+          },
+        });
+        expect(blocked.status()).toBe(403);
+        expect((await blocked.json()).code).toBe("LESSON_LOCKED");
+      }
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+      await expect(
+        page.getByRole("heading", {
+          name: steps[0].lesson.prompt,
+          exact: true,
+        }),
+      ).toBeVisible();
+      const attempt = new URL(page.url()).pathname;
+      await arrange(page, steps[0].lesson, steps[0].rubric.expected[0]);
+      await page.getByRole("button", { name: "Check", exact: true }).click();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: steps[1].lesson.prompt }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Exit lesson" }).click();
+      await expect(page).toHaveURL(baseURL + attempt + "/overview");
+      await expect(page.getByText("1 of 3 exercises complete")).toBeVisible();
+      await page.getByRole("link", { name: "Resume exercise" }).click();
+      await expect(page).toHaveURL(baseURL + attempt);
+      await page.reload();
+      await expect(
+        page.getByRole("heading", { name: steps[1].lesson.prompt }),
+      ).toBeVisible();
+      await page.goto("/account");
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page).toHaveURL(baseURL + "/");
+      const fresh = await browser.newContext({
+        baseURL,
+        viewport: { width: 390, height: 780 },
+      });
+      try {
+        const returning = await fresh.newPage();
+        await returning.goto("/signin");
+        await returning
+          .getByLabel("Email", { exact: true })
+          .fill(learner.email);
+        await returning
+          .getByLabel("Password", { exact: true })
+          .fill(learner.password);
+        await returning
+          .getByRole("button", { name: "Sign in", exact: true })
+          .click();
+        await expect(returning.locator(".subject-tile")).toHaveCount(n);
+        await returning.getByRole("link", { name: "Resume lesson" }).click();
+        await expect(returning).toHaveURL(baseURL + attempt);
+        for (let i = 1; i < steps.length; i++) {
+          await expect(
+            returning.getByRole("heading", { name: steps[i].lesson.prompt }),
+          ).toBeVisible();
+          await arrange(
+            returning,
+            steps[i].lesson,
+            steps[i].rubric.expected[0],
+          );
+          if (track === "BECE" && i === steps.length - 1) {
+            await returning.route("**/api/v1/attempts/*/events", async route => {
+              if (route.request().postDataJSON()?.action?.kind === "check")
+                await new Promise(resolve => setTimeout(resolve, 2400));
+              await route.continue();
+            });
+          }
+          await returning
+            .getByRole("button", { name: "Check", exact: true })
+            .click();
+          if (i + 1 < steps.length)
+            await returning
+              .getByRole("button", { name: "Continue", exact: true })
+              .click();
+        }
+        await expect(
+          returning.getByRole("heading", { name: "Lesson complete" }),
+        ).toBeVisible();
+        await returning
+          .getByRole("link", { name: "Continue", exact: true })
+          .click();
+        await expect.poll(() => new URL(returning.url()).pathname).toBe(road);
+        if (track === "BECE")
+          await expect(
+            returning.locator(".path-node[aria-pressed=true]"),
+          ).toContainText("Set a target current");
+        await returning.goto("/subjects/manage");
+        await returning
+          .getByRole("checkbox", { name: c.subject, exact: true })
+          .uncheck();
+        await returning.getByRole("button", { name: "Save subjects" }).click();
+        await expect(returning.locator(".subject-tile")).toHaveCount(n - 1);
+        await returning.getByRole("link", { name: "Manage subjects" }).click();
+        await returning
+          .getByRole("checkbox", { name: c.subject, exact: true })
+          .check();
+        await returning.getByRole("button", { name: "Save subjects" }).click();
+        await expect(
+          returning.locator(".subject-tile").filter({ hasText: c.subject }),
+        ).toContainText("1 completed");
+        await expect(returning.getByText(/10 XP · 1 completed/)).toBeVisible();
+        await expect(returning.getByText(/1-day study streak/)).toBeVisible();
+        expect(errors).toEqual([]);
+      } finally {
+        await fresh.close();
+      }
+    },
+  );
+}
+test("new passwords give local strength and confirmation feedback, change revokes sessions", async ({
+  page,
+  context,
+  baseURL,
+  learner,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/onboarding");
+  await allSubjects(page, "BECE");
+  await page.goto("/account");
+  await page.getByText("Change password", { exact: true }).click();
+  const old = page.getByLabel("Current password", { exact: true }),
+    next = page.getByLabel("New password", { exact: true }),
+    confirm = page.getByLabel("Confirm password", { exact: true });
+  await old.fill(learner.password);
+  await next.fill("Password123!");
+  await expect(page.getByText("Weak password", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Show new password", exact: true })
+    .click();
+  await expect(next).toHaveAttribute("type", "text");
+  await expect(next).toHaveValue("Password123!");
+  await page
+    .getByRole("button", { name: "Hide new password", exact: true })
+    .click();
+  const denied = await context.request.put("/api/v1/me/password", {
+    headers: { Origin: baseURL! },
+    data: { current: learner.password, password: "Password123!" },
+  });
+  expect(denied.status()).toBe(422);
+  expect((await denied.json()).code).toBe("WEAK_PASSWORD");
+  const replacement = randomUUID() + randomUUID();
+  await next.fill(replacement);
+  await confirm.fill("something else");
+  await expect(page.getByText("Passwords do not match yet.")).toBeVisible();
+  await confirm.fill(replacement);
+  await expect(
+    page.getByText("Strong password", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page).toHaveURL(/\/signin/);
+  await page.getByLabel("Email", { exact: true }).fill(learner.email);
+  await page.getByLabel("Password", { exact: true }).fill(replacement);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(baseURL + "/account");
+});
+test("public experiments, FAQ, exam links, artwork and responsive layout", async ({
+  page,
+  context,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400)
+      errors.push(r.status() + " " + new URL(r.url()).pathname);
+  });
+  await page.goto("/");
+  const bench = page.getByRole("region", { name: "Experiment bench" });
+  await bench.getByRole("button", { name: "Close switch" }).click();
+  await expect(bench.locator(".lab-canvas output")).toHaveText("Current: 4 A");
+  await bench.getByRole("button", { name: "Check answer" }).click();
+  await expect(bench.getByText("Excellent work!")).toBeVisible();
+  await bench.getByRole("button", { name: "Chemistry" }).click();
+  await bench
+    .getByLabel("Coefficient of H₂", { exact: true })
+    .selectOption("2");
+  await bench
+    .getByLabel("Coefficient of H₂O", { exact: true })
+    .selectOption("2");
+  await bench.getByRole("button", { name: "Check answer" }).click();
+  await expect(bench.getByText("Excellent work!")).toBeVisible();
+  await page
+    .getByText("Are these official past papers?", { exact: true })
+    .click();
+  await expect(
+    page.getByText(/EDEN currently offers original examination-style/),
+  ).toBeVisible();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  const report = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(report.violations.map((v) => v.id)).toEqual([]);
+  const manifest = await (
+    await context.request.get("/manifest.webmanifest")
+  ).json();
+  for (const icon of manifest.icons)
+    expect((await context.request.get(icon.src)).ok()).toBe(true);
+  for (const target of await page
+    .locator('a[href^="#"]')
+    .evaluateAll((a) =>
+      a.map((el) => el.getAttribute("href")!).filter((h) => h.length > 1),
+    ))
+    await expect(page.locator(target)).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+type VoiceProbe = {
+  lines: string[];
+  pauses: number;
+  starts: number;
+  aborts: number;
+  pulses: number;
+  finish: () => void;
+  emit: (text: string) => void;
+};
+declare global {
+  interface Window {
+    edenVoice: VoiceProbe;
+  }
+}
+
+test("question playback, automatic visual hints, hands-free follow-ups and one celebration", async ({
+  page,
+  context,
+  baseURL,
+  learner,
+}) => {
+  await allSubjects(page, "BECE");
+  expect(learner.email).toBeTruthy();
+  const saved = await context.request.put("/api/v1/me/settings", {
+    headers: { Origin: baseURL! },
+    data: {
+      audioEnabled: true,
+      voiceName: "",
+      voiceSpeed: 1,
+      reducedMotion: false,
+      hapticsEnabled: true,
+      celebrationSound: false,
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  await page.addInitScript(() => {
+    let line: SpeechSynthesisUtterance | undefined;
+    const mic: { current?: Recognition } = {};
+    class Recognition {
+      onresult?: (event: unknown) => void;
+      onend?: () => void;
+      start() {
+        mic.current = this;
+        window.edenVoice.starts++;
+      }
+      abort() {
+        if (mic.current === this) mic.current = undefined;
+        window.edenVoice.aborts++;
+      }
+      stop() {
+        this.onend?.();
+        this.abort();
+      }
+    }
+    window.edenVoice = {
+      lines: [],
+      pauses: 0,
+      starts: 0,
+      aborts: 0,
+      pulses: 0,
+      finish: () => {
+        const current = line;
+        line = undefined;
+        current?.onend?.(new Event("end") as SpeechSynthesisEvent);
+      },
+      emit: (text) => {
+        const active = mic.current;
+        if (!active) throw Error("Recognition is idle");
+        active.onresult?.({ results: [[{ transcript: text }]] });
+        active.onend?.();
+        mic.current = undefined;
+      },
+    };
+    const synth = Object.assign(new EventTarget(), {
+      getVoices: () => [],
+      resume: () => {},
+      pause: () => {
+        window.edenVoice.pauses++;
+      },
+      cancel: () => {
+        line = undefined;
+      },
+      speak: (utterance: SpeechSynthesisUtterance) => {
+        line = utterance;
+        window.edenVoice.lines.push(utterance.text);
+      },
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: synth,
+    });
+    Object.defineProperty(window, "SpeechRecognition", {
+      configurable: true,
+      value: Recognition,
+    });
+    Object.defineProperty(navigator, "vibrate", {
+      configurable: true,
+      value: () => {
+        window.edenVoice.pulses++;
+        return true;
+      },
+    });
+  });
+  await page.goto("/subjects/mathematics?lesson=lesson-bece-angles-001");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Pause question" }).click();
+  await page.getByRole("button", { name: "Resume question" }).click();
+  await page.getByRole("button", { name: "Stop reading" }).click();
+  await page.getByRole("button", { name: "Question guide" }).click();
+  expect(
+    await page.evaluate(
+      () =>
+        window.edenVoice.lines.filter((l) => l.includes("sectors around"))
+          .length,
+    ),
+  ).toBe(1);
+  await page.getByRole("button", { name: "Replay question" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.edenVoice.lines.filter((l) => l.includes("sectors around"))
+            .length,
+      ),
+    )
+    .toBe(2);
+  const answer = page.getByRole("textbox", { name: "Missing angle" });
+  await answer.fill("40");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByTestId("tutor-pointer")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => window.edenVoice.lines))
+    .toContain("These angles make a full turn.");
+  await page.getByRole("button", { name: "Ask EDEN tutor" }).click();
+  await page.getByRole("checkbox", { name: "Hands-free conversation" }).check();
+  expect(await page.evaluate(() => window.edenVoice.starts)).toBe(0);
+  await page.getByRole("button", { name: "Use microphone" }).click();
+  for (const [index, phrase] of [
+    "Explain the angle",
+    "Can you give another clue?",
+  ].entries()) {
+    await expect
+      .poll(() => page.evaluate(() => window.edenVoice.starts))
+      .toBe(index + 1);
+    const reply = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/events") &&
+        r.request().postDataJSON()?.action?.kind === "ask",
+    );
+    await page.evaluate((text) => window.edenVoice.emit(text), phrase);
+    expect((await reply).ok()).toBe(true);
+    await page.getByRole("button", { name: "Stop speaking" }).click();
+  }
+  await expect.poll(() => page.evaluate(() => window.edenVoice.starts)).toBe(3);
+  await page.getByRole("button", { name: "End voice session" }).click();
+  await page.getByRole("button", { name: "Close tutor" }).click();
+  await answer.fill("50");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Lesson complete" }),
+  ).toBeVisible();
+  await expect(page.locator(".spark-burst")).toHaveCount(1);
+  expect(await page.evaluate(() => window.edenVoice.pulses)).toBe(1);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Lesson complete" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.edenVoice.pulses)).toBe(0);
+  await expect(page.locator(".spark-burst")).toHaveCount(0);
+});

@@ -2,6 +2,10 @@
 
 EDEN is a local examination-preparation application for Sierra Leone. A reviewer can create a practice identity, choose NPSE, BECE or WASSCE, study English, Mathematics or Science, ask for help, sit a timed mock and return to saved work. The catalogue contains original EDEN preview exercises. Curriculum mapping, past-paper rights and enrolment of real children require human review.
 
+## Dissertation presentation
+
+Use the inner project directory. `npm run build` prepares the production bundle and `npm run local:present` opens the presentation server on port 3001 with the local PostgreSQL database. The server starts the loopback database if needed, applies pending migrations and inserts missing versioned content. The production bundle supports offline reload of the active objective lesson. The development server remains available on port 3000. [Presentation report and rehearsal routes](docs/eden-presentation-status.md)
+
 ## Open this checkout
 
 Use Node 24 LTS. Open a terminal in the inner directory containing `package.json`. This checkout already has a private EDEN development configuration. Start the server and open [EDEN on localhost](http://localhost:3000).
@@ -39,7 +43,7 @@ npm run db:generate
 npm run db:validate
 npm run db:migrate
 npm run db:seed
-npm run dev
+npx next dev --hostname 127.0.0.1 --port 3000
 ```
 
 ### Accounts and providers
@@ -59,7 +63,7 @@ Keep all real credentials in the private environment file. The checked-in exampl
 
 | Destination | Routes |
 | --- | --- |
-| Public access | `/`, `/signup`, `/signin`, `/verify`, `/resend`, `/forgot`, `/reset`, `/privacy` and the optional unsaved `/sample` |
+| Public access | `/`, `/signup`, `/signin`, `/verify`, `/resend`, `/forgot`, `/reset`, `/privacy`, the guest angle exercise at `/sample` and its result at `/sample/complete` |
 | Learning | `/onboarding` → `/home` → `/subjects` → `/subjects/english`, `/subjects/mathematics` or `/subjects/science` → `/lesson/[attemptId]` |
 | Preparation | `/practice`, `/mocks`, `/mocks/[examId]`, `/results` |
 | Preferences | `/account` for voice and sign-out, and `/onboarding` for track, subject choices and consent withdrawal |
@@ -84,7 +88,7 @@ npm run test:db
 npm run test:e2e
 ```
 
-Playwright uses installed Chrome on Windows, or Chromium installed with `npx playwright install chromium`. Its two loopback servers exercise email-only access and an isolated signed OIDC fixture. See the [execution checklist and verification evidence](docs/EDEN_EXECUTION_CHECKLIST.md) and [rendered screenshots](tests/evidence).
+Playwright uses installed Chrome on Windows, or Chromium installed with `npx playwright install chromium`. Three loopback servers exercise email-only access, the signed Google OIDC fixture, and an app opened on a different port from its configured callback. See the [local navigation checks](docs/EDEN_EXECUTION_CHECKLIST.md#local-navigation-repair) and [rendered screenshots](tests/evidence).
 
 ## Authoring and human review
 

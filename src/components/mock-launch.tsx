@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { send } from "./api";
-export function MockLaunch() {
+export function MockLaunch({ form = "core" }: { form?: "core" | "revision" }) {
   const router = useRouter(),
     key = useRef("");
   const [busy, setBusy] = useState(false),
@@ -15,6 +15,7 @@ export function MockLaunch() {
     try {
       const exam = await send<{ id: string }>("/api/v1/mocks", {
         key: key.current,
+        form,
       });
       router.push("/mocks/" + exam.id);
     } catch (e) {
@@ -25,7 +26,11 @@ export function MockLaunch() {
   return (
     <div>
       <button type="button" className="button" onClick={start} disabled={busy}>
-        {busy ? "Opening…" : "Start mock"}
+        {busy
+          ? "Opening…"
+          : form === "revision"
+            ? "Start revision mock"
+            : "Start mock"}
       </button>
       {error && <p role="alert">{error}</p>}
     </div>

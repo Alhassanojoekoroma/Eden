@@ -30,6 +30,7 @@ async function oauth(
   page: Page,
   who: ReturnType<typeof identity>,
   option?: "deny" | "unverified" | "bad-state",
+  start = "/signin",
 ) {
   await page.route("https://accounts.google.com/**", async (route) => {
     const entry = new URL(route.request().url());
@@ -57,16 +58,16 @@ async function oauth(
       );
     await route.fulfill({ status: 302, headers: { location: callback.href } });
   });
-  await page.goto("/signin");
+  await page.goto(start);
   await page.getByRole("button", { name: "Continue with Google" }).click();
 }
 async function enroll(page: Page, track = "BECE", subject = "mathematics") {
   await expect(page).toHaveURL(/onboarding/);
   await page.getByRole("button", { name: new RegExp("^" + track) }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page
-    .getByRole("combobox", { name: "Subject", exact: true })
-    .selectOption(subject);
+  const deselect = page.getByRole("button", { name: "Deselect all", exact: true });
+  if (await deselect.isEnabled()) await deselect.click();
+  await page.getByRole("checkbox", { name: new RegExp("^" + subject + "$", "i") }).check();
   await page.getByRole("checkbox", { name: /I agree/ }).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(
@@ -112,12 +113,18 @@ test("new Google OIDC identity, onboarding, graphical retry and progress on a fr
   await answer.fill("50");
   await expect(page.getByTestId("tutor-overlay")).toHaveCount(0);
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByText("Good.", { exact: true })).toBeVisible();
+  await expect(page.locator(".lesson-feedback .good")).toBeVisible();
   await page.screenshot({ path: shots + "/angle-correct-mobile.png" });
+  await expect(page.getByText(/360° − 310° = 50°/)).toBeVisible();
+  await page.getByRole("button", { name: "Hide explanation" }).click();
+  await expect(page.getByText(/360° − 310° = 50°/)).toBeHidden();
   await page.getByRole("button", { name: "Why?" }).click();
   await expect(page.getByText(/360° − 310° = 50°/)).toBeVisible();
   await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/subjects\/mathematics\?after=/);
   await page.reload();
+  await expect(page.locator(".path-node.completed")).toHaveCount(1);
+  await page.goto("/home");
   await expect(page.getByText(/1 completed · 0 correct/)).toBeVisible();
   const row = await db.attempt.findUniqueOrThrow({
     where: { id: attemptId },
@@ -164,6 +171,26 @@ test("new Google OIDC identity, onboarding, graphical retry and progress on a fr
   ).toBe(1);
   await fresh.close();
 });
+test("Google consent returns to the requested subject through first-time onboarding", async ({
+  page,
+}) => {
+  const path = "/subjects/mathematics";
+  await oauth(page, identity(), undefined, path);
+  await expect(page).toHaveURL(
+    origin + "/onboarding?next=" + encodeURIComponent(path),
+  );
+  await page.getByRole("button", { name: /^BECE/ }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page
+    .getByRole("checkbox", { name: "Mathematics", exact: true }).check();
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page).toHaveURL(origin + path);
+  await expect(
+    page.getByRole("heading", { name: "Mathematics" }),
+  ).toBeVisible();
+});
+
 test("sign-in cancellation, invalid callback state, unverified email and unsafe linking", async ({
   browser,
 }) => {
@@ -182,7 +209,12 @@ test("sign-in cancellation, invalid callback state, unverified email and unsafe 
       option === "existing" ? existing : identity(),
       option === "existing" ? undefined : option,
     );
-    await expect(page).toHaveURL(/signin\?error=/);
+    await expect(page).toHaveURL(
+      (url) =>
+        url.origin === origin &&
+        url.pathname === "/signin" &&
+        url.searchParams.has("error"),
+    );
     expect((await ctx.request.get("/api/v1/me/profile")).status()).toBe(401);
     await ctx.close();
   }
@@ -257,6 +289,7 @@ test("fractions and English run through the learner catalogue and save separate 
     ["NPSE", "go", "goes"],
     ["WASSCE", "are", "is"],
   ]) {
+    await page.getByRole("link", { name: "Home", exact:true }).click();
     await page.getByRole("link", { name: "Change track" }).click();
     await enroll(page, track, "english");
     await page
@@ -269,11 +302,12 @@ test("fractions and English run through the learner catalogue and save separate 
     await page.getByRole("button", { name: "Check", exact: true }).click();
     await page.getByRole("link", { name: "Continue", exact: true }).click();
   }
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Saved progress" }),
   ).toBeVisible();
   await expect(
-    page.getByText("1 completed · 0 correct on the first try without hints"),
+    page.getByText("10 XP · 1 completed · 0 correct on the first try without hints"),
   ).toHaveCount(1);
   const progress = await (await page.request.get("/api/v1/me/progress")).json();
   expect(
@@ -352,6 +386,8 @@ test("touch interaction, optional speech and a learner interrupt on an emulated 
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
       value: {
+        resume: () => {},
+        pause: () => {},
         speak: (line: SpeechSynthesisUtterance) => log.push(line.text),
         cancel: () => log.push("stopped"),
       },

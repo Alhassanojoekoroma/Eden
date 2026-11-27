@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import type { Lesson } from "@/lesson/contracts";
+import { StageIcon } from "./study-widgets";
 type Place = (zone: string, token: string) => void;
 type Base = {
   lesson: Lesson;
@@ -185,7 +186,9 @@ export function WordSequence({ lesson, value, onChange, disabled }: Base) {
               </Drop>
             ))
           ) : (
-            <span>Place words here</span>
+            <span>
+              {lesson.cycle ? "Place stages in order" : "Place words here"}
+            </span>
           )}
         </Drop>
       </div>
@@ -199,7 +202,14 @@ export function WordSequence({ lesson, value, onChange, disabled }: Base) {
             place={place}
             choose={() => place("end", String(i))}
           >
-            {word}
+            {lesson.cycle ? (
+              <span data-scene={word === "egg" ? "cycle-stage" : undefined}>
+                <StageIcon stage={word} />
+                {word}
+              </span>
+            ) : (
+              word
+            )}
           </Token>
         ))}
       </div>
@@ -210,10 +220,11 @@ export function ScienceDiagram({
   diagram,
   focus,
 }: {
-  diagram: "plant" | "water" | "circuit";
+  diagram: "plant" | "water" | "circuit" | "cell";
   focus: number;
 }) {
   const marks = {
+    cell: [[84,94],[195,71],[146,110]],
     plant: [
       [119, 143],
       [124, 90],
@@ -236,6 +247,7 @@ export function ScienceDiagram({
       role="img"
       aria-label={
         {
+          cell: ["A dotted oval encloses a round purple structure with a smaller dot inside.", "A dotted oval encloses a green oval with stacked inner lines.", "A dotted oval encloses the large central fluid-filled compartment."][focus],
           plant:
             "A plant with leaves and stem above the soil, branching structures below.",
           water:
@@ -253,7 +265,14 @@ export function ScienceDiagram({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {diagram === "plant" ? (
+        {diagram === "cell" ? <>
+          <rect x="31" y="27" width="218" height="142" rx="32" fill="#cbe1c4"/>
+          <rect x="38" y="34" width="204" height="128" rx="27" fill="#ecf2db" strokeWidth="1.5"/>
+          <path d="M115 63Q141 46 174 69Q198 92 183 123Q168 151 125 137Q99 124 109 95Z" fill="#c5ddeb"/>
+          <circle cx="83" cy="94" r="16" fill="#b7a8d2"/><circle cx="86" cy="92" r="4" fill="#72668c"/>
+          <g fill="#8ebb86"><ellipse cx="196" cy="70" rx="16" ry="8"/><ellipse cx="77" cy="54" rx="13" ry="6"/></g>
+          <path d="M186 68h18m-17 5h14M69 54h15" strokeWidth="1.5"/>
+        </> : diagram === "plant" ? (
           <>
             <path fill="#eddecd" d="M12 120q35-7 72 0t83 0 96 0v56H12Z" />
             <path
@@ -309,9 +328,9 @@ export function Selection({ lesson, value, onChange, disabled }: Base) {
   if (lesson.widgetType !== "diagram_label" && lesson.widgetType !== "choice")
     return null;
   const label = lesson.widgetType === "diagram_label";
+  const ids = !label && lesson.optionIds ? lesson.optionIds : lesson.options;
   const place: Place = (zone, token) => {
-    if (!disabled && zone === "label" && lesson.options.includes(token))
-      onChange(token);
+    if (!disabled && zone === "label" && ids.includes(token)) onChange(token);
   };
   return (
     <>
@@ -319,6 +338,20 @@ export function Selection({ lesson, value, onChange, disabled }: Base) {
         className={"canvas choice-canvas " + (label ? "diagram-canvas" : "")}
         data-scene={label ? undefined : "focus-region"}
       >
+        {!label && lesson.chain && (
+          <div
+            className="food-chain"
+            aria-label={"Energy flows from " + lesson.chain.join(" to ")}
+          >
+            <span>{lesson.chain[0]}</span>
+            <span data-scene="energy-arrow" aria-hidden="true">
+              →
+            </span>
+            <span>{lesson.chain[1]}</span>
+            <span aria-hidden="true">→</span>
+            <span>{lesson.chain[2]}</span>
+          </div>
+        )}
         {label && (
           <ScienceDiagram diagram={lesson.diagram} focus={lesson.focus} />
         )}
@@ -328,18 +361,19 @@ export function Selection({ lesson, value, onChange, disabled }: Base) {
           scene="answer-input"
           className="label-slot"
         >
-          {value || (label ? "Place a label" : "Choose an answer")}
+          {lesson.options[ids.indexOf(value)] ||
+            (label ? "Place a label" : "Choose an answer")}
         </Drop>
       </div>
       <div className="word-choices">
-        {lesson.options.map((w) => (
+        {lesson.options.map((w, i) => (
           <Token
-            token={w}
-            key={w}
+            token={ids[i]}
+            key={ids[i]}
             disabled={disabled}
-            selected={value === w}
+            selected={value === ids[i]}
             place={place}
-            choose={() => place("label", w)}
+            choose={() => place("label", ids[i])}
           >
             {w}
           </Token>
@@ -386,8 +420,9 @@ export function Graph({ lesson, value, onChange, disabled }: Base) {
   const n = lesson.maximum,
     points = value ? value.split("|").map((p) => p.split(",").map(Number)) : [];
   const current = points[slot] || [0, 0];
+  const minY = lesson.quadratic ? -1 : 0;
   const px = (x: number) => 28 + (x * 190) / n,
-    py = (y: number) => 218 - (y * 190) / n;
+    py = (y: number) => 218 - ((y - minY) * 190) / (n - minY);
   function mark(x: number, y: number, advance = false) {
     if (disabled) return;
     const next = [...points];
@@ -423,7 +458,13 @@ export function Graph({ lesson, value, onChange, disabled }: Base) {
               Math.max(0, Math.min(n, Math.round(v)));
             mark(
               clamp(((local.x - 28) * n) / 190),
-              clamp(((218 - local.y) * n) / 190),
+              Math.max(
+                minY,
+                Math.min(
+                  n,
+                  Math.round(((218 - local.y) * (n - minY)) / 190 + minY),
+                ),
+              ),
               true,
             );
           }}
@@ -445,7 +486,37 @@ export function Graph({ lesson, value, onChange, disabled }: Base) {
             stroke="#484050"
             strokeWidth="2"
           />
-          {points.length === 2 && (
+          {lesson.quadratic && (
+            <>
+              <defs>
+                <clipPath id="quadratic-window">
+                  <rect x="28" y="28" width="190" height="190" />
+                </clipPath>
+              </defs>
+              <path d={`M28 ${py(0)}h190`} stroke="#484050" strokeWidth="2" />
+              <polyline
+                clipPath="url(#quadratic-window)"
+                fill="none"
+                stroke="#5b3fd6"
+                strokeWidth="2.5"
+                points={Array.from({ length: 121 }, (_, i) => {
+                  const x = (i * n) / 120,
+                    [a, b, c] = lesson.quadratic!;
+                  return px(x) + "," + py(a * x * x + b * x + c);
+                }).join(" ")}
+              />
+              <text x="225" y={py(0)}>
+                x
+              </text>
+              <text x="21" y="19">
+                y
+              </text>
+              <text x="8" y="218">
+                −1
+              </text>
+            </>
+          )}
+          {points.length === 2 && !lesson.quadratic && (
             <line
               x1={px(points[0][0])}
               y1={py(points[0][1])}
@@ -481,7 +552,7 @@ export function Graph({ lesson, value, onChange, disabled }: Base) {
             <input
               type="range"
               aria-label={axis + " coordinate"}
-              min={0}
+              min={i === 1 ? minY : 0}
               max={n}
               value={current[i]}
               disabled={disabled}

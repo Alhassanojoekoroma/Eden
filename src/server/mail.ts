@@ -7,23 +7,27 @@ import {
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { AppError } from "./errors";
+import { authOrigin, loopback } from "./origin";
 
 export type MailPurpose = "verify" | "reset";
 export const syntheticEmail = (value: string) =>
   /@(eden\.test|[a-z0-9.-]+\.invalid|example\.(org|net|com))$/i.test(value);
-export function eligibleReviewer(email: string) {
+export function invitedReviewer(email: string) {
   const allowed = (process.env.EDEN_REVIEWER_EMAILS || "")
     .split(",")
     .map((address) => address.trim().toLowerCase())
     .filter(Boolean);
-  return syntheticEmail(email) || allowed.includes(email.trim().toLowerCase());
+  return allowed.includes(email.trim().toLowerCase());
+}
+export function eligibleReviewer(email: string) {
+  return syntheticEmail(email) || invitedReviewer(email);
 }
 export function localReview() {
-  const origin = new URL(process.env.AUTH_URL || "https://invalid.example");
+  const origin = authOrigin();
   return (
     process.env.EDEN_LOCAL_REVIEW === "true" &&
     !process.env.VERCEL &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)
+    Boolean(origin && loopback(origin))
   );
 }
 export function localMail() {
@@ -34,9 +38,7 @@ export function mailReady() {
     localMail() ||
     (process.env.EDEN_MAIL_MODE === "resend" &&
       Boolean(
-        process.env.MAIL_API_KEY &&
-          process.env.MAIL_FROM &&
-          process.env.AUTH_URL,
+        process.env.MAIL_API_KEY && process.env.MAIL_FROM && authOrigin(),
       ))
   );
 }
@@ -55,7 +57,13 @@ export async function deliverLink(
   purpose: MailPurpose,
   raw: string,
 ) {
-  const origin = new URL(process.env.AUTH_URL!).origin;
+  const origin = authOrigin();
+  if (!origin)
+    throw new AppError(
+      "MAIL_UNAVAILABLE",
+      503,
+      "Email delivery is unavailable.",
+    );
   const link =
     origin + (purpose === "reset" ? "/reset" : "/verify") + "#token=" + raw;
   if (localMail() && syntheticEmail(email)) {

@@ -6,6 +6,8 @@ export type VoicePrefs = {
   voiceSpeed: number;
   voiceName: string;
   reducedMotion: boolean;
+  celebrationSound?: boolean;
+  hapticsEnabled?: boolean;
 };
 export function Settings({ initial }: { initial: VoicePrefs }) {
   const [value, set] = useState(initial),
@@ -44,7 +46,7 @@ export function Settings({ initial }: { initial: VoicePrefs }) {
           checked={value.audioEnabled}
           onChange={(e) => set({ ...value, audioEnabled: e.target.checked })}
         />
-        Speak tutor hints
+        Read questions and tutor guidance aloud
       </label>
       <label>
         Speech speed
@@ -83,6 +85,24 @@ export function Settings({ initial }: { initial: VoicePrefs }) {
           onChange={(e) => set({ ...value, reducedMotion: e.target.checked })}
         />
         Reduce lesson movement
+      </label>
+      <label className="checkline">
+        <input
+          type="checkbox"
+          checked={!!value.celebrationSound}
+          onChange={(e) =>
+            set({ ...value, celebrationSound: e.target.checked })
+          }
+        />
+        Play a sound for correct answers
+      </label>
+      <label className="checkline">
+        <input
+          type="checkbox"
+          checked={!!value.hapticsEnabled}
+          onChange={(e) => set({ ...value, hapticsEnabled: e.target.checked })}
+        />
+        Vibrate for correct answers on supported devices
       </label>
       <button className="button">Save settings</button>
       {notice && <p role="status">{notice}</p>}

@@ -1,0 +1,213 @@
+{
+  "verifiedOn": "2026-11-25",
+  "origin": "http://localhost:3000",
+  "database": "loopback eden_dev",
+  "records": [
+    {
+      "session": "guest",
+      "width": 320,
+      "start": null,
+      "control": "Open owner's /home link",
+      "expected": "http://localhost:3000/signin",
+      "actual": "http://localhost:3000/signin",
+      "heading": "Welcome back.",
+      "network": [
+        "GET http://localhost:3000/home 200",
+        "GET http://localhost:3000/icon.svg 200",
+        "GET http://localhost:3000/__nextjs_font/geist-latin.woff2 200",
+        "GET http://localhost:3000/signin 200"
+      ],
+      "consoleErrors": [],
+      "requested": "http://localhost:3000/home"
+    },
+    {
+      "session": "guest",
+      "width": 320,
+      "start": "http://localhost:3000/",
+      "control": "Try a sample lesson",
+      "expected": "http://localhost:3000/sample",
+      "actual": "http://localhost:3000/sample",
+      "heading": "Find the missing angle.",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "guest",
+      "width": 320,
+      "start": "http://localhost:3000/sample",
+      "control": "Check 40°",
+      "expected": "http://localhost:3000/sample",
+      "actual": "http://localhost:3000/sample",
+      "heading": "Find the missing angle.",
+      "network": [
+        "POST http://localhost:3000/api/v1/sample 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "guest",
+      "width": 320,
+      "start": "http://localhost:3000/sample",
+      "control": "Refresh the sample",
+      "expected": "http://localhost:3000/sample",
+      "actual": "http://localhost:3000/sample",
+      "heading": "Find the missing angle.",
+      "network": [
+        "GET http://localhost:3000/sample 200",
+        "GET http://localhost:3000/__nextjs_font/geist-latin.woff2 200",
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "guest",
+      "width": 320,
+      "start": "http://localhost:3000/sample",
+      "control": "Check",
+      "expected": "http://localhost:3000/sample",
+      "actual": "http://localhost:3000/sample",
+      "heading": "Find the missing angle.",
+      "network": [
+        "POST http://localhost:3000/api/v1/sample 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "guest",
+      "width": 320,
+      "start": "http://localhost:3000/sample",
+      "control": "Continue",
+      "expected": "http://localhost:3000/sample/complete",
+      "actual": "http://localhost:3000/sample/complete",
+      "heading": "Sample complete.",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "guest registering by email",
+      "width": 1100,
+      "start": "http://localhost:3000/signup",
+      "control": "Create account",
+      "expected": "http://localhost:3000/onboarding",
+      "actual": "http://localhost:3000/onboarding",
+      "heading": "Which exam are you preparing for?",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200",
+        "POST http://localhost:3000/api/v1/access 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in, new profile",
+      "width": 1100,
+      "start": "http://localhost:3000/",
+      "control": "Continue learning",
+      "expected": "http://localhost:3000/onboarding",
+      "actual": "http://localhost:3000/onboarding",
+      "heading": "Which exam are you preparing for?",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in",
+      "width": 1100,
+      "start": "http://localhost:3000/onboarding?track=BECE",
+      "control": "Onboarding Continue",
+      "expected": "http://localhost:3000/onboarding?track=BECE&step=subjects",
+      "actual": "http://localhost:3000/onboarding?track=BECE&step=subjects",
+      "heading": "Choose your subjects.",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in",
+      "width": 1100,
+      "start": "http://localhost:3000/onboarding?track=BECE&step=subjects&subject=mathematics&also=",
+      "control": "Save and continue",
+      "expected": "http://localhost:3000/home",
+      "actual": "http://localhost:3000/home",
+      "heading": "My learning",
+      "network": [
+        "PUT http://localhost:3000/api/v1/me/profile 200",
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in, enrolled",
+      "width": 1100,
+      "start": "http://localhost:3000/",
+      "control": "Continue learning",
+      "expected": "http://localhost:3000/home",
+      "actual": "http://localhost:3000/home",
+      "heading": "My learning",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in, saved attempt",
+      "width": 1100,
+      "start": "http://localhost:3000/subjects/mathematics",
+      "control": "Roadmap Continue",
+      "expected": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "actual": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "heading": "Find the missing angle.",
+      "network": [
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in",
+      "width": 1100,
+      "start": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "control": "Ask EDEN tutor",
+      "expected": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "actual": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "heading": "Find the missing angle.",
+      "network": [],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in",
+      "width": 1100,
+      "start": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "control": "Close tutor",
+      "expected": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "actual": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "heading": "Find the missing angle.",
+      "network": [],
+      "consoleErrors": []
+    },
+    {
+      "session": "signed in, completed attempt",
+      "width": 1100,
+      "start": "http://localhost:3000/lesson/cmwwrdnh40006l855x4tz7hcu",
+      "control": "Lesson Continue",
+      "expected": "http://localhost:3000/home",
+      "actual": "http://localhost:3000/home",
+      "heading": "My learning",
+      "network": [
+        "POST http://localhost:3000/api/v1/attempts/cmwwrdnh40006l855x4tz7hcu/events 200",
+        "GET http://localhost:3000/icon.svg 200"
+      ],
+      "consoleErrors": []
+    }
+  ],
+  "storedScore": {
+    "score": 1,
+    "completed": true
+  },
+  "external": [],
+  "errors": []
+}

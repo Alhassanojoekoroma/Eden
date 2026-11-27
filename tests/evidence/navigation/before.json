@@ -1,0 +1,469 @@
+{
+  "baseline": "70beb2a",
+  "browser": "Chrome via Playwright",
+  "database": "loopback eden_test",
+  "steps": [
+    {
+      "width": 1100,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/",
+      "control": "Try a sample lesson",
+      "actual": "http://127.0.0.1:3215/sample",
+      "expected": "http://127.0.0.1:3215/sample",
+      "observed": "Find the missing angle.",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/sample",
+      "control": "Check",
+      "actual": "http://127.0.0.1:3215/sample",
+      "expected": "http://127.0.0.1:3215/sample",
+      "observed": "Good.",
+      "relevantResponses": [
+        "POST http://127.0.0.1:3215/api/v1/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/sample",
+      "control": "Continue",
+      "actual": "http://127.0.0.1:3215/",
+      "expected": "EDEN sample completion",
+      "observed": "Exam preparation\nfor Sierra Leone.",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/ 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/sample",
+      "control": "Refresh edited sample",
+      "actual": "http://127.0.0.1:3215/sample",
+      "expected": "Same preview and answer 40",
+      "observed": "Answer after refresh: \"\"",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed in, no profile",
+      "start": "http://127.0.0.1:3215/onboarding",
+      "control": "Continue",
+      "actual": "http://127.0.0.1:3215/onboarding",
+      "expected": "/onboarding subject step",
+      "observed": "Choose your subjects.",
+      "relevantResponses": [],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed in, no profile",
+      "start": "http://127.0.0.1:3215/onboarding",
+      "control": "Refresh before onboarding save",
+      "actual": "http://127.0.0.1:3215/onboarding",
+      "expected": "/onboarding subject step with BECE/Mathematics retained",
+      "observed": "Which exam are you preparing for?",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/onboarding 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/onboarding",
+      "control": "Save and continue",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "/home",
+      "observed": "My learning",
+      "relevantResponses": [
+        "PUT http://127.0.0.1:3215/api/v1/me/profile 200",
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "expired",
+      "start": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8",
+      "control": "Check with expired session",
+      "actual": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8",
+      "expected": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8 or in-app reauthentication",
+      "observed": "Sign in to continue. Sign in again",
+      "relevantResponses": [
+        "POST http://127.0.0.1:3215/api/v1/attempts/cmwqvvr6m000awc55gmoc2zl8/events 401"
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ]
+    },
+    {
+      "width": 1100,
+      "session": "expired to signed in",
+      "start": "http://127.0.0.1:3215/signin",
+      "control": "Sign in after expiry",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8",
+      "observed": "My learning",
+      "relevantResponses": [
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/",
+      "control": "Continue learning",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "/home with the saved lesson",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/subjects/mathematics",
+      "control": "Continue (roadmap)",
+      "actual": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8",
+      "expected": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/lesson/cmwqvvr6m000awc55gmoc2zl8",
+      "control": "Continue (completed account lesson)",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "/home",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "guest",
+      "start": "http://localhost:3215/",
+      "control": "Try a sample lesson (alternate hostname)",
+      "actual": "http://localhost:3215/sample",
+      "expected": "http://localhost:3215/sample",
+      "relevantResponses": [
+        "GET http://localhost:3215/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "guest",
+      "start": "http://localhost:3215/sample",
+      "control": "Check (alternate hostname)",
+      "actual": "http://localhost:3215/sample",
+      "expected": "http://localhost:3215/sample with successful grading",
+      "observed": "Reload the page and try again. Retry",
+      "relevantResponses": [
+        "POST http://localhost:3215/api/v1/sample 403"
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ]
+    },
+    {
+      "width": 1100,
+      "session": "guest, alternate hostname",
+      "start": "http://localhost:3215/signin",
+      "control": "Continue with Google (cancel at fixture)",
+      "actual": "http://localhost:3215/signin",
+      "expected": "http://localhost:3215/signin on cancellation; only explicit Google consent is external",
+      "observed": "Welcome back.",
+      "relevantResponses": [
+        "POST http://localhost:3215/signin 200",
+        "GET https://accounts.google.com/o/oauth2/v2/auth 302",
+        "GET http://127.0.0.1:3215/api/auth/callback/google 302",
+        "GET http://localhost:3215/signin 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/",
+      "control": "Try a sample lesson",
+      "actual": "http://127.0.0.1:3215/sample",
+      "expected": "http://127.0.0.1:3215/sample",
+      "observed": "Find the missing angle.",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/sample",
+      "control": "Check",
+      "actual": "http://127.0.0.1:3215/sample",
+      "expected": "http://127.0.0.1:3215/sample",
+      "observed": "Good.",
+      "relevantResponses": [
+        "POST http://127.0.0.1:3215/api/v1/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/sample",
+      "control": "Continue",
+      "actual": "http://127.0.0.1:3215/",
+      "expected": "EDEN sample completion",
+      "observed": "Exam preparation\nfor Sierra Leone.",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/ 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "guest",
+      "start": "http://127.0.0.1:3215/sample",
+      "control": "Refresh edited sample",
+      "actual": "http://127.0.0.1:3215/sample",
+      "expected": "Same preview and answer 40",
+      "observed": "Answer after refresh: \"\"",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed in, no profile",
+      "start": "http://127.0.0.1:3215/onboarding",
+      "control": "Continue",
+      "actual": "http://127.0.0.1:3215/onboarding",
+      "expected": "/onboarding subject step",
+      "observed": "Choose your subjects.",
+      "relevantResponses": [],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed in, no profile",
+      "start": "http://127.0.0.1:3215/onboarding",
+      "control": "Refresh before onboarding save",
+      "actual": "http://127.0.0.1:3215/onboarding",
+      "expected": "/onboarding subject step with BECE/Mathematics retained",
+      "observed": "Which exam are you preparing for?",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/onboarding 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/onboarding",
+      "control": "Save and continue",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "/home",
+      "observed": "My learning",
+      "relevantResponses": [
+        "PUT http://127.0.0.1:3215/api/v1/me/profile 200",
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "expired",
+      "start": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n",
+      "control": "Check with expired session",
+      "actual": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n",
+      "expected": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n or in-app reauthentication",
+      "observed": "Sign in to continue. Sign in again",
+      "relevantResponses": [
+        "POST http://127.0.0.1:3215/api/v1/attempts/cmwqvvzkf000ewc55dz3myt4n/events 401"
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ]
+    },
+    {
+      "width": 320,
+      "session": "expired to signed in",
+      "start": "http://127.0.0.1:3215/signin",
+      "control": "Sign in after expiry",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n",
+      "observed": "My learning",
+      "relevantResponses": [
+        "POST http://127.0.0.1:3215/api/v1/access 200",
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/",
+      "control": "Continue learning",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "/home with the saved lesson",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/subjects/mathematics",
+      "control": "Continue (roadmap)",
+      "actual": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n",
+      "expected": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed in",
+      "start": "http://127.0.0.1:3215/lesson/cmwqvvzkf000ewc55dz3myt4n",
+      "control": "Continue (completed account lesson)",
+      "actual": "http://127.0.0.1:3215/home",
+      "expected": "/home",
+      "relevantResponses": [
+        "GET http://127.0.0.1:3215/home 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "guest",
+      "start": "http://localhost:3215/",
+      "control": "Try a sample lesson (alternate hostname)",
+      "actual": "http://localhost:3215/sample",
+      "expected": "http://localhost:3215/sample",
+      "relevantResponses": [
+        "GET http://localhost:3215/sample 200"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "guest",
+      "start": "http://localhost:3215/sample",
+      "control": "Check (alternate hostname)",
+      "actual": "http://localhost:3215/sample",
+      "expected": "http://localhost:3215/sample with successful grading",
+      "observed": "Reload the page and try again. Retry",
+      "relevantResponses": [
+        "POST http://localhost:3215/api/v1/sample 403"
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ]
+    },
+    {
+      "width": 320,
+      "session": "guest, alternate hostname",
+      "start": "http://localhost:3215/signin",
+      "control": "Continue with Google (cancel at fixture)",
+      "actual": "http://localhost:3215/signin",
+      "expected": "http://localhost:3215/signin on cancellation; only explicit Google consent is external",
+      "observed": "Welcome back.",
+      "relevantResponses": [
+        "POST http://localhost:3215/signin 200",
+        "GET https://accounts.google.com/o/oauth2/v2/auth 302",
+        "GET http://127.0.0.1:3215/api/auth/callback/google 302",
+        "GET http://localhost:3215/signin 200"
+      ],
+      "console": []
+    }
+  ],
+  "providerChecks": [
+    {
+      "width": 1100,
+      "session": "signed out",
+      "start": "http://127.0.0.1:3215/signin",
+      "control": "Continue with Google, then cancel at the local OIDC fixture",
+      "registeredCallback": "http://127.0.0.1:3215/api/auth/callback/google",
+      "actual": "http://localhost:3215/signin?error=OAuthCallbackError",
+      "expected": "http://127.0.0.1:3215/signin",
+      "network": [
+        "POST http://127.0.0.1:3215/signin 200 https://accounts.google.com/o/oauth2/v2/auth",
+        "GET https://accounts.google.com/o/oauth2/v2/auth 302 http://127.0.0.1:3215/api/auth/callback/google",
+        "GET http://127.0.0.1:3215/api/auth/callback/google 302 http://localhost:3215/signin",
+        "GET http://127.0.0.1:3215/api/auth/signin 302 http://127.0.0.1:3215/signin"
+      ],
+      "console": []
+    },
+    {
+      "width": 1100,
+      "session": "signed out",
+      "start": "http://127.0.0.1:3217/signin",
+      "control": "Continue with Google, then cancel at the local OIDC fixture",
+      "registeredCallback": "http://127.0.0.1:3215/api/auth/callback/google",
+      "actual": "http://localhost:3215/signin?error=OAuthCallbackError",
+      "expected": "http://127.0.0.1:3217/signin",
+      "network": [
+        "POST http://127.0.0.1:3217/signin 200 https://accounts.google.com/o/oauth2/v2/auth",
+        "GET https://accounts.google.com/o/oauth2/v2/auth 302 http://127.0.0.1:3215/api/auth/callback/google",
+        "GET http://127.0.0.1:3215/api/auth/callback/google 302 http://localhost:3215/signin",
+        "GET http://127.0.0.1:3217/api/auth/signin 302 http://127.0.0.1:3217/signin"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed out",
+      "start": "http://127.0.0.1:3215/signin",
+      "control": "Continue with Google, then cancel at the local OIDC fixture",
+      "registeredCallback": "http://127.0.0.1:3215/api/auth/callback/google",
+      "actual": "http://localhost:3215/signin?error=OAuthCallbackError",
+      "expected": "http://127.0.0.1:3215/signin",
+      "network": [
+        "POST http://127.0.0.1:3215/signin 200 https://accounts.google.com/o/oauth2/v2/auth",
+        "GET https://accounts.google.com/o/oauth2/v2/auth 302 http://127.0.0.1:3215/api/auth/callback/google",
+        "GET http://127.0.0.1:3215/api/auth/callback/google 302 http://localhost:3215/signin",
+        "GET http://127.0.0.1:3215/api/auth/signin 302 http://127.0.0.1:3215/signin"
+      ],
+      "console": []
+    },
+    {
+      "width": 320,
+      "session": "signed out",
+      "start": "http://127.0.0.1:3217/signin",
+      "control": "Continue with Google, then cancel at the local OIDC fixture",
+      "registeredCallback": "http://127.0.0.1:3215/api/auth/callback/google",
+      "actual": "http://localhost:3215/signin?error=OAuthCallbackError",
+      "expected": "http://127.0.0.1:3217/signin",
+      "network": [
+        "POST http://127.0.0.1:3217/signin 200 https://accounts.google.com/o/oauth2/v2/auth",
+        "GET https://accounts.google.com/o/oauth2/v2/auth 302 http://127.0.0.1:3215/api/auth/callback/google",
+        "GET http://127.0.0.1:3215/api/auth/callback/google 302 http://localhost:3215/signin",
+        "GET http://127.0.0.1:3217/api/auth/signin 302 http://127.0.0.1:3217/signin"
+      ],
+      "console": []
+    }
+  ]
+}

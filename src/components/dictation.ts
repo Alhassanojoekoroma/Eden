@@ -28,6 +28,7 @@ function recognition() {
 export function useDictation(
   onText: (value: string) => void,
   notice: (message: string) => void,
+  onFailure?: () => void,
 ) {
   const [listening, setListening] = useState(false),
     mic = useRef<Recognition | null>(null);
@@ -54,13 +55,11 @@ export function useDictation(
     },
     [],
   );
-  function toggle() {
-    if (listening) {
-      mic.current?.stop();
-      return;
-    }
+  function start() {
+    if (mic.current) return;
     const Rec = recognition();
     if (!Rec) {
+      onFailure?.();
       notice(
         "Voice input is unavailable in this browser. You can type instead.",
       );
@@ -82,9 +81,13 @@ export function useDictation(
           .trim()
           .slice(0, 240),
       );
-    r.onend = () => setListening(false);
-    r.onerror = (e) => {
+    r.onend = () => {
+      if (mic.current === r) mic.current = null;
       setListening(false);
+    };
+    r.onerror = (e) => {
+      cancel();
+      onFailure?.();
       notice(
         e.error === "not-allowed"
           ? "Microphone permission was declined. You can type instead."
@@ -96,9 +99,14 @@ export function useDictation(
       notice("");
       r.start();
     } catch {
-      setListening(false);
+      cancel();
+      onFailure?.();
       notice("The microphone could not start. You can type instead.");
     }
   }
-  return { listening, toggle, cancel };
+  function toggle() {
+    if (mic.current) mic.current.stop();
+    else start();
+  }
+  return { listening, toggle, cancel, start };
 }

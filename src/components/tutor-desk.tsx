@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { Icon } from "./brand";
 import { useDictation } from "./dictation";
 export function GuideFace({ size = 32 }: { size?: number }) {
   return (
@@ -38,6 +39,9 @@ export function TutorDesk({
   onReplay,
   hasReplay,
   model,
+  speaking,
+  guiding,
+  enableVoice,
 }: {
   busy: boolean;
   onAsk: (t: string, via: "text" | "voice") => Promise<void>;
@@ -46,6 +50,9 @@ export function TutorDesk({
   onReplay: () => void;
   hasReplay: boolean;
   model: boolean;
+  speaking: boolean;
+  guiding: boolean;
+  enableVoice: () => void;
 }) {
   const [text, setText] = useState(""),
     [via, setVia] = useState<"text" | "voice">("text"),
@@ -54,30 +61,100 @@ export function TutorDesk({
   useEffect(() => {
     entry.current?.focus();
   }, []);
-  const { listening, toggle, cancel } = useDictation((phrase) => {
-    setText(phrase);
-    setVia("voice");
-    msg("Edit your words, then send.");
-  }, msg);
-  function listen() {
-    onStop();
-    toggle();
-  }
-  async function ask() {
-    const q = text.trim();
-    if (!q || busy) return;
+  const [handsFree, setHandsFree] = useState(false);
+  const [session, setSession] = useState(false);
+  const [sending, setSending] = useState(false);
+  const active = useRef(false),
+    inFlight = useRef(false);
+  const [spoken, setSpoken] = useState<{ phrase: string }>();
+  const { listening, toggle, cancel, start } = useDictation(
+    (phrase) => {
+      if (active.current) setSpoken({ phrase });
+      else {
+        setText(phrase);
+        setVia("voice");
+        msg("Edit your words, then send.");
+      }
+    },
+    msg,
+    () => {
+      active.current = false;
+      setSession(false);
+    },
+  );
+  function endSession() {
+    active.current = false;
+    setSession(false);
     cancel();
-    if (/^(stop|pause)[.!?]?$/i.test(q)) {
-      onStop();
-      msg("Tutor paused.");
-    } else if (/^(repeat|replay|again)[.!?]?$/i.test(q) && hasReplay) {
-      onReplay();
-      onClose();
-    } else {
-      await onAsk(q, via);
-      onClose();
+  }
+  async function submit(
+    phrase: string,
+    source: "text" | "voice",
+    keepOpen: boolean,
+  ) {
+    const q = phrase.trim();
+    if (!q || busy || inFlight.current) return;
+    inFlight.current = true;
+    setSending(true);
+    cancel();
+    onStop();
+    try {
+      if (/^(stop|pause)[.!?]?$/i.test(q)) {
+        endSession();
+        msg("Tutor paused.");
+      } else if (/^(repeat|replay|again)[.!?]?$/i.test(q) && hasReplay) {
+        onReplay();
+      } else {
+        await onAsk(q, source);
+      }
+      setText("");
+      if (!keepOpen) onClose();
+    } finally {
+      inFlight.current = false;
+      setSending(false);
     }
-    setText("");
+  }
+  const sendSpoken = useEffectEvent((phrase: string) => {
+    if (active.current) void submit(phrase, "voice", true);
+  });
+  useEffect(() => {
+    if (spoken) sendSpoken(spoken.phrase);
+  }, [spoken]);
+  const resumeMic = useEffectEvent(() => {
+    if (active.current && !inFlight.current && !document.hidden) start();
+  });
+  const stopOnHide = useEffectEvent(() => {
+    if (document.hidden) {
+      endSession();
+      onStop();
+    }
+  });
+  useEffect(() => {
+    document.addEventListener("visibilitychange", stopOnHide);
+    return () => {
+      active.current = false;
+      document.removeEventListener("visibilitychange", stopOnHide);
+    };
+  }, []);
+  useEffect(() => {
+    if (!session || busy || sending || guiding || listening) return;
+    const timer = setTimeout(() => resumeMic(), 450);
+    return () => clearTimeout(timer);
+  }, [session, busy, sending, guiding, listening]);
+  function listen() {
+    if (session) {
+      endSession();
+      return;
+    }
+    onStop();
+    if (!handsFree) {
+      toggle();
+      return;
+    }
+    enableVoice();
+    active.current = true;
+    setSession(true);
+    start();
   }
   return (
     <aside className="desk" aria-label="Tutor questions">
@@ -100,46 +177,90 @@ export function TutorDesk({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void ask();
+          void submit(text, via, session);
         }}
       >
         <label htmlFor="tutor-question">Your question</label>
-        <input
-          id="tutor-question"
-          className="tutor-input"
-          ref={entry}
-          maxLength={240}
-          value={text}
-          placeholder="Show me the first step"
-          onChange={(e) => {
-            setText(e.target.value);
-            if (!text.trim()) setVia("text");
-          }}
-        />
-        <div className="desk-tools">
+        <div className="tutor-composer">
+          <input
+            id="tutor-question"
+            className="tutor-input"
+            ref={entry}
+            maxLength={240}
+            value={text}
+            placeholder="Ask about this exercise"
+            onChange={(e) => {
+              if (session || listening) endSession();
+              setVia("text");
+              setText(e.target.value);
+            }}
+          />
           <button
             type="button"
-            className="text-button"
+            className="icon-button"
             onClick={listen}
-            aria-pressed={listening}
+            aria-pressed={listening || session}
+            aria-label={
+              session
+                ? "End voice session"
+                : listening
+                  ? "Stop listening"
+                  : "Use microphone"
+            }
           >
-            {listening ? "Stop listening" : "Use microphone"}
+            <Icon name="mic" size={18} />
           </button>
           <button
-            className="outline-button"
-            disabled={busy || !text.trim() || listening}
+            className="icon-button send-tutor"
+            aria-label="Send"
+            disabled={busy || sending || !text.trim()}
           >
-            Send
+            <Icon name="send" size={18} />
           </button>
         </div>
+        <label className="checkline">
+          <input
+            type="checkbox"
+            checked={handsFree}
+            onChange={(e) => {
+              endSession();
+              setHandsFree(e.target.checked);
+            }}
+          />
+          Hands-free conversation
+        </label>
       </form>
+      <p role="status" className="mic-state">
+        {busy || sending
+          ? "Preparing a reply…"
+          : speaking
+            ? "Speaking"
+            : listening
+              ? "Listening…"
+              : session
+                ? "Voice session active"
+                : "Microphone off"}
+      </p>
+      {speaking && (
+        <button type="button" className="text-button" onClick={onStop}>
+          Stop speaking
+        </button>
+      )}
       <small>
-        The browser’s speech service may process audio online. EDEN keeps no
-        recording.
+        {handsFree
+          ? "Start the microphone to send each spoken question automatically. "
+          : ""}
+        Your browser may process speech online. EDEN keeps no recording.
       </small>
       {notice && <p role="status">{notice}</p>}
       {hasReplay && (
-        <button className="text-button" onClick={onReplay}>
+        <button
+          className="text-button"
+          onClick={() => {
+            onReplay();
+            if (!session) onClose();
+          }}
+        >
           Replay guidance
         </button>
       )}

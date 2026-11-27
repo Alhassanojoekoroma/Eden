@@ -1,5 +1,6 @@
 import { ZodError, type ZodType } from "zod";
 import { AppError } from "./errors";
+import { sameAppRequest } from "./origin";
 
 export function endpoint(action: (req: Request) => Promise<unknown>) {
   return async (req: Request) => {
@@ -10,9 +11,7 @@ export function endpoint(action: (req: Request) => Promise<unknown>) {
     };
     try {
       if (!["GET", "HEAD"].includes(req.method)) {
-        const origin = req.headers.get("origin");
-        const expected = new URL(process.env.AUTH_URL || req.url).origin;
-        if (origin !== expected)
+        if (!sameAppRequest(req))
           throw new AppError(
             "INVALID_ORIGIN",
             403,

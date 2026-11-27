@@ -8,6 +8,8 @@ import {
   Matching,
   Graph,
 } from "./manipulatives";
+import { Thermometer, CircuitLab, AtomBalance } from "./science-labs";
+import { Abacus, AnswerEntry, EquationBalance } from "./study-widgets";
 type Props = {
   lesson: Lesson;
   value: string;
@@ -129,6 +131,12 @@ const widgets: Record<Lesson["widgetType"], React.ComponentType<Props>> = {
   diagram_label: Selection,
   match: Matching,
   graph: Graph,
+  abacus: Abacus,
+  entry: AnswerEntry,
+  balance: EquationBalance,
+  thermometer: Thermometer,
+  circuit_lab: CircuitLab,
+  atom_balance: AtomBalance,
 };
 export function Widget(props: Props) {
   const Renderer = widgets[props.lesson.widgetType];

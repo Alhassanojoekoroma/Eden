@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import pg from "pg";
 import { parse } from "dotenv";
 
 const action = process.argv[2] || "start";
-if (!["setup", "start", "fixture", "mail"].includes(action))
-  throw Error("Use setup, start, fixture or mail.");
+if (!["setup", "start", "present", "fixture", "mail"].includes(action))
+  throw Error("Use setup, start, present, fixture or mail.");
+mkdirSync(".local", { recursive: true });
 const path = ".local/development.env";
 let local;
 try {
@@ -47,6 +48,7 @@ if (
 const env = {
   ...process.env,
   ...local,
+  AUTH_URL: action === "present" ? "http://localhost:3001" : local.AUTH_URL,
   AUTH_GOOGLE_ID: "",
   AUTH_GOOGLE_SECRET: "",
   EDEN_TUTOR_PROVIDER: "static",
@@ -69,7 +71,9 @@ function run(args) {
     );
   });
 }
-if (action === "setup") {
+if (["setup", "start", "present"].includes(action)) {
+  const { ensureLocalDatabase } = await import("./ensure-local-db.mjs");
+  await ensureLocalDatabase();
   const qa = new URL(parse(readFileSync(".local/test.env")).DATABASE_URL);
   if (
     qa.hostname !== "127.0.0.1" ||
@@ -79,7 +83,10 @@ if (action === "setup") {
   )
     throw Error("Start npm run db:local first.");
   qa.pathname = "/postgres";
-  const admin = new pg.Client({ connectionString: qa.href });
+  const admin = new pg.Client({
+    connectionString: qa.href,
+    connectionTimeoutMillis: 3000,
+  });
   await admin.connect();
   try {
     const role = await admin.query(
@@ -102,16 +109,17 @@ if (action === "setup") {
   }
   await run(["node_modules/prisma/build/index.js", "migrate", "deploy"]);
   await run(["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"]);
-} else if (action === "start")
+}
+if (action === "start" || action === "present")
   await run([
     "node_modules/next/dist/bin/next",
-    "dev",
+    action === "present" ? "start" : "dev",
     "--hostname",
     "127.0.0.1",
     "--port",
-    "3000",
+    action === "present" ? "3001" : "3000",
   ]);
-else
+else if (action === "fixture" || action === "mail")
   await run([
     "node_modules/tsx/dist/cli.mjs",
     action === "fixture" ? "scripts/local-account.ts" : "scripts/local-mail.ts",

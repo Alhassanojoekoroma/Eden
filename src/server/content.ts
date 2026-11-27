@@ -5,17 +5,31 @@ import {
   type Lesson,
   type Capability,
 } from "@/lesson/contracts";
-import original from "../../examples/angles_around_point.lesson.json";
+import original from "../../examples/angles_around_point.lesson.json" with { type: "json" };
 
 const hint = z.strictObject({
   caption: z.string().min(1).max(180),
   target: z.string(),
 });
-export const rubricSchema = z.strictObject({
+export const stepRubricSchema = z.strictObject({
   expected: z.array(z.string()).min(1),
   misconception: z.string(),
   hints: z.array(hint).length(3),
   explanation: z.string(),
+});
+export const rubricSchema = stepRubricSchema.extend({
+  course: z
+    .strictObject({
+      objective: z.string().min(5),
+      recap: z.string().min(5),
+      steps: z
+        .array(
+          z.strictObject({ lesson: lessonSchema, rubric: stepRubricSchema }),
+        )
+        .min(3)
+        .max(12),
+    })
+    .optional(),
 });
 export type Rubric = z.infer<typeof rubricSchema>;
 export type Fixture = {

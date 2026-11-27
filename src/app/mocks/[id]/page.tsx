@@ -8,8 +8,9 @@ export default async function Mock({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await pageUser();
-  const exam = await readMock(id, (await params).id).catch((error) => {
+  const { id: mockId } = await params;
+  const { id } = await pageUser("/mocks/" + mockId);
+  const exam = await readMock(id, mockId).catch((error) => {
     if (error instanceof AppError && error.status === 404) notFound();
     throw error;
   });

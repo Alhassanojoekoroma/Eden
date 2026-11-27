@@ -1,11 +1,22 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { MockView } from "@/server/mocks";
 import { Widget } from "./widget";
 import { Brand } from "./brand";
 import { RequestError, send } from "./api";
+
+function subscribeFlags(update: () => void) {
+  window.addEventListener("eden-mock-flags", update);
+  return () => window.removeEventListener("eden-mock-flags", update);
+}
 
 type Draft = { answers: string[]; currentIndex: number };
 type Write = Draft & {
@@ -45,6 +56,9 @@ function MockResult({ exam }: { exam: MockView }) {
                 </summary>
                 <p>Your answer: {i.answer || "Unanswered"}</p>
                 <p>{i.explanation}</p>
+                {i.reviewHref && (
+                  <Link href={i.reviewHref}>Review this topic</Link>
+                )}
               </details>
             ))}
           </section>
@@ -62,6 +76,20 @@ export function MockRunner({ initial }: { initial: MockView }) {
     [error, setError] = useState(""),
     [conflict, setConflict] = useState(false),
     [submitting, setSubmitting] = useState(false);
+  const flagKey = "eden.mock.flags." + initial.id;
+  const flagData = useSyncExternalStore(
+    subscribeFlags,
+    () => sessionStorage.getItem(flagKey) || "[]",
+    () => "[]",
+  );
+  const flags: number[] = JSON.parse(flagData);
+  function flag(position: number) {
+    const next = flags.includes(position)
+      ? flags.filter((i) => i !== position)
+      : [...flags, position];
+    sessionStorage.setItem(flagKey, JSON.stringify(next));
+    window.dispatchEvent(new Event("eden-mock-flags"));
+  }
   const examRef = useRef(initial),
     draftRef = useRef(draft),
     dirty = useRef(false),
@@ -260,6 +288,7 @@ export function MockRunner({ initial }: { initial: MockView }) {
                           }}
                         >
                           Question {i.position + 1}
+                          {flags.includes(i.position) ? " · Flagged" : ""}
                         </button>
                         <span>{draft.answers[i.position] || "Unanswered"}</span>
                       </li>
@@ -295,6 +324,17 @@ export function MockRunner({ initial }: { initial: MockView }) {
               }}
               disabled={disabled}
             />
+            <button
+              type="button"
+              className="text-button"
+              aria-pressed={flags.includes(item.position)}
+              disabled={disabled}
+              onClick={() => flag(item.position)}
+            >
+              {flags.includes(item.position)
+                ? "Remove flag"
+                : "Flag for review"}
+            </button>
             <div className="mock-nav">
               <button
                 className="outline-button"

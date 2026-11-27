@@ -2,6 +2,8 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import Google from "next-auth/providers/google";
 import { eligibleReviewer, localReview } from "@/server/mail";
 import { sessionAdapter } from "@/server/auth-adapter";
+import { authDestination } from "@/navigation";
+import { authOrigin } from "@/server/origin";
 
 declare module "next-auth" {
   interface Session {
@@ -12,9 +14,9 @@ declare module "next-auth" {
 export function googleReady() {
   return Boolean(
     process.env.AUTH_GOOGLE_ID &&
-      process.env.AUTH_GOOGLE_SECRET &&
-      process.env.AUTH_SECRET &&
-      process.env.DATABASE_URL,
+    process.env.AUTH_GOOGLE_SECRET &&
+    process.env.AUTH_SECRET &&
+    process.env.DATABASE_URL,
   );
 }
 
@@ -75,13 +77,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
       return { ...session, user: { ...session.user, id: user.id } };
     },
     redirect({ url, baseUrl }) {
-      const origin = new URL(process.env.AUTH_URL || baseUrl).origin;
-      try {
-        const target = new URL(url, origin);
-        return target.origin === origin ? target.href : origin;
-      } catch {
-        return origin;
-      }
+      return authDestination(url, authOrigin() || baseUrl);
     },
   },
 }));

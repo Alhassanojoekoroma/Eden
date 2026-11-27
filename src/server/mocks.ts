@@ -1,3 +1,4 @@
+import { mockReviewLink } from "./revision-mock";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { database } from "./db";
@@ -40,6 +41,7 @@ export type MockView = {
     answer: string;
     correct?: boolean;
     explanation?: string;
+    reviewHref?: string;
   }[];
 };
 function asView(row: Exam): MockView {
@@ -61,6 +63,7 @@ function asView(row: Exam): MockView {
       ...(done
         ? {
             correct: !!it.correct,
+            reviewHref: mockReviewLink(it.lessonVersion.lessonId),
             explanation: rubricSchema.parse(it.lessonVersion.question.rubric)
               .explanation,
           }
@@ -109,10 +112,16 @@ async function settle(tx: Tx, row: Exam) {
     ? finish(tx, row, row.deadline)
     : row;
 }
-export async function availableMock(track: string) {
+export async function availableMock(
+  track: string,
+  form: "core" | "revision" = "core",
+) {
   const versions = await database().lessonVersion.findMany({
     where: {
       ...visibleVersions("MOCK"),
+      lessonId: {
+        startsWith: form === "core" ? "mock-item-" : "mock-revision-",
+      },
       lesson: { topic: { trackCode: track } },
     },
     include: {
@@ -132,9 +141,13 @@ export async function availableMock(track: string) {
   });
 }
 export const mockMinutes = 12;
-export async function startMock(who: string, key: string) {
+export async function startMock(
+  who: string,
+  key: string,
+  form: "core" | "revision" = "core",
+) {
   const profile = await requireConsent(who);
-  const versions = await availableMock(profile.trackCode);
+  const versions = await availableMock(profile.trackCode, form);
   if (!versions.length)
     throw new AppError(
       "NO_ITEMS",
