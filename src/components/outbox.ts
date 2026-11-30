@@ -2,6 +2,7 @@ import { eventSchema, type StudentEvent } from "@/lesson/contracts";
 import type { Outcome } from "@/server/engine";
 import { identity } from "./study-cache";
 import { RequestError, send } from "./api";
+import { syncBuddyMode } from "./buddy-preference";
 
 export type PendingEvent = {
   attempt: string;
@@ -49,6 +50,7 @@ export function sync(owner: string): Promise<void> {
   if (running) return running;
   async function drain() {
     if (!navigator.onLine) return;
+    if (localStorage.getItem(identity) === owner) await syncBuddyMode(owner).catch(() => {});
     const stopped = new Set<string>();
     for (;;) {
       // Another tab may have signed this browser into a different account.

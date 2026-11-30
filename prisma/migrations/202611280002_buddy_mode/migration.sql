@@ -1,0 +1,2 @@
+CREATE TYPE "BuddyMode" AS ENUM ('GUIDED', 'QUIET', 'OFF');
+ALTER TABLE "LearnerProfile" ADD COLUMN "buddyMode" "BuddyMode" NOT NULL DEFAULT 'GUIDED';

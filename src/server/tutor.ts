@@ -76,7 +76,8 @@ export async function choosePlan(
       "Hints are unavailable in an exam.",
     );
   const suggested = authoredPlan(lesson, rubric, level, revision);
-  const caption = rubric.hints[Math.min(level, 3) - 1].caption;
+  const spoken = suggested.actions[0];
+  const caption = spoken.type === "speak" ? spoken.text : "";
   if (provider) {
     try {
       const raw = await provider.plan({

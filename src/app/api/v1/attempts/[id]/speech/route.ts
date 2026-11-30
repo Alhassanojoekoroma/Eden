@@ -20,6 +20,7 @@ export async function POST(
     const url = process.env.TTS_ENDPOINT;
     if (
       attempt.state.mode === "EXAM" ||
+      Boolean(attempt.feedback) ||
       attempt.state.revision !== revision ||
       line?.type !== "speak" ||
       process.env.EDEN_TTS_MODE !== "provider" ||
@@ -49,7 +50,7 @@ export async function POST(
     const result = await fetch(url, {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(5000)]),
       headers: {
         Authorization: "Bearer " + process.env.TTS_API_KEY,
         "Content-Type": "application/json",

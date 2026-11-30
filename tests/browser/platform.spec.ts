@@ -331,6 +331,7 @@ test("email-only server supports signup, email verification, reset, revocation a
     const recovery = await second.newPage();
     await recovery.goto("/signin");
     await recovery.getByRole("link", { name: "Resend verification" }).click();
+    await expect(recovery.getByRole("heading", { name: "Resend email verification." })).toBeVisible();
     await recovery.getByLabel("Email", { exact: true }).fill(user.email);
     await recovery
       .getByRole("button", { name: "Resend verification link" })

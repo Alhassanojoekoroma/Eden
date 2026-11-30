@@ -1,5 +1,6 @@
 "use client";
 import type { Lesson } from "@/lesson/contracts";
+import { fractionWidget } from "@/lesson/fraction-widget";
 import { AngleDrawing } from "./geometry";
 import {
   ClozeWords,
@@ -87,40 +88,8 @@ function Angle({
 }
 function Fraction({ lesson, value, onChange, disabled }: Props) {
   if (lesson.widgetType !== "fraction_shading") return null;
-  const bits = value || "0".repeat(lesson.parts);
-  return (
-    <div data-scene="answer-input" className="canvas fraction-canvas">
-      <div
-        className="fraction-strip"
-        role="group"
-        aria-label="Equal parts"
-        data-scene="equal-parts"
-      >
-        {Array.from(bits, (bit, i) => (
-          <button
-            type="button"
-            key={i}
-            disabled={disabled}
-            aria-label={`Shade part ${i + 1}`}
-            aria-pressed={bit === "1"}
-            className={bit === "1" ? "shaded" : ""}
-            onClick={() =>
-              onChange(
-                bits.slice(0, i) +
-                  (bit === "1" ? "0" : "1") +
-                  bits.slice(i + 1),
-              )
-            }
-          >
-            {bit === "1" ? "✓" : ""}
-          </button>
-        ))}
-      </div>
-      <output>
-        {bits.split("1").length - 1} of {lesson.parts} shaded
-      </output>
-    </div>
-  );
+  const params = fractionWidget.paramsSchema.parse({ parts: lesson.parts });
+  return fractionWidget.render({ params, state: value || fractionWidget.initialState(params), disabled, onChange });
 }
 const widgets: Record<Lesson["widgetType"], React.ComponentType<Props>> = {
   angle_sum: Angle,

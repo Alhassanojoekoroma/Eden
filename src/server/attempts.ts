@@ -1,18 +1,35 @@
 import type { Attempt, Prisma } from "@/generated/prisma/client";
 import {
   lessonSchema,
+  type Lesson,
   type Mode,
   type Snapshot,
   type StudentEvent,
+  type StartingCheck,
 } from "@/lesson/contracts";
 import { database } from "./db";
 import { privateQuestion, tutorReply, modelReply } from "./dialogue";
 import { privacyVersion } from "@/lesson/contracts";
-import { requireConsent, visibleVersions } from "./catalogue";
+import { requireConsent, roadmapLessons, visibleVersions } from "./catalogue";
 import { AppError, missing } from "./errors";
-import { rubricSchema } from "./content";
+import { rubricSchema, type Rubric } from "./content";
 import { independentWin, transition, type Outcome } from "./engine";
-import { authoredPlan } from "@/lesson/authored-plan";
+import { ladderPlan } from "@/lesson/authored-plan";
+import { hintLevelOf } from "@/lesson/hint-ladder";
+import { effectiveBuddyMode, isTutorRequest, type BuddyMode } from "@/lesson/buddy";
+import { fractionWidget } from "@/lesson/fraction-widget";
+import { saveSkillGrade } from "./skill-progress";
+import { safeMethod, namesSolution } from "@/lesson/feedback";
+
+export const startingCheckFilter = { key: { startsWith: "starting-check/" } };
+export const startingCheckRequests = {
+  where: startingCheckFilter,
+  select: { key: true },
+  take: 1,
+} as const;
+export function startingLessonFor(requests: { key: string }[]) {
+  return requests[0]?.key.split("/")[3];
+}
 
 function snapshot(row: Attempt): Snapshot {
   const {
@@ -54,10 +71,11 @@ async function owned(tx: Prisma.TransactionClient, userId: string, id: string) {
           },
         },
       },
+      startRequests: startingCheckRequests,
       events: {
         orderBy: { revision: "desc" },
         take: 1,
-        select: { result: true },
+        select: { result: true, kind: true },
       },
     },
   });
@@ -69,19 +87,65 @@ function currentState(row: Awaited<ReturnType<typeof owned>>) {
   // Step position belongs to the same immutable, versioned event as the saved answer.
   return { ...latest?.state, ...snapshot(row) };
 }
+// Apply today's reveal rules when replaying an older event, without rewriting its history.
+function presentSavedOutcome(
+  saved: Outcome,
+  base: Lesson,
+  marking: Rubric,
+  kind?: string,
+  buddyMode: BuddyMode = "GUIDED",
+): Outcome {
+  const state = saved.state;
+  if (buddyMode === "OFF" || (buddyMode === "QUIET" && (kind === "check" || kind === "unmatched_wrong")))
+    return { ...saved, plan: undefined, source: undefined, substepPrompt: undefined,
+      explanation: state.completed || state.stepPassed ? saved.explanation : undefined };
+  if (state.completed || state.stepPassed) return saved;
+  if (state.mode === "EXAM") return { state };
+  const step = marking.course?.steps[state.stepIndex ?? 0];
+  const lesson = step?.lesson ?? base;
+  const rubric = step?.rubric ?? marking;
+  if (kind === "worked") return { state, explanation: safeMethod(lesson, rubric) };
+  const result = { ...saved };
+  if (saved.explanation)
+    result.explanation = state.worked
+      ? safeMethod(lesson, rubric)
+      : undefined;
+  const plan = saved.plan;
+  const allowSolution = kind === "hint" && state.mode === "LEARN" && hintLevelOf(state) === 3;
+  if (
+    !allowSolution && plan?.actions.some(
+      (action) =>
+        "text" in action && namesSolution(action.text, lesson, rubric),
+    )
+  ) {
+    result.plan = ladderPlan(
+      lesson,
+      rubric,
+      hintLevelOf(state),
+      state.revision,
+      state.mode, state.answer, undefined, false,
+    );
+    result.plan.actionBatchId = plan.actionBatchId;
+    result.source = "static";
+  }
+  return result;
+}
 export async function readAttempt(
   userId: string,
   id: string,
   forLessonRoom = false,
 ) {
-  await requireConsent(userId);
+  const profile = await requireConsent(userId);
   const row = await owned(database(), userId, id);
   const state = currentState(row);
   const lesson = lessonSchema.parse(row.lessonVersion.definition);
   const marking = rubricSchema.parse(row.lessonVersion.question.rubric);
   const step = marking.course?.steps[state.stepIndex ?? 0];
-  const result = row.events[0]?.result as unknown as Outcome | undefined;
+  const saved = row.events[0]?.result as unknown as Outcome | undefined;
+  const result = saved && presentSavedOutcome(saved, lesson, marking, row.events[0]?.kind, profile.buddyMode);
+  const startingLesson = startingLessonFor(row.startRequests);
   return {
+    startingLesson,
     state,
     lesson,
     versionId: row.lessonVersionId,
@@ -94,9 +158,11 @@ export async function readAttempt(
     plan: result?.plan,
     source: result?.source,
     explanation:
-      state.completed || state.worked || state.stepPassed
+      state.completed || state.stepPassed
         ? (step?.rubric ?? marking).explanation
-        : undefined,
+        : state.worked && profile.buddyMode !== "OFF"
+          ? safeMethod(step?.lesson ?? lesson, step?.rubric ?? marking)
+          : undefined,
   };
 }
 export async function budget(
@@ -119,8 +185,8 @@ export async function lockedProfile(
   userId: string,
 ) {
   const rows = await tx.$queryRaw<
-    { trackCode: string }[]
-  >`SELECT "trackCode" FROM "LearnerProfile"
+    { trackCode: string; buddyMode: BuddyMode }[]
+  >`SELECT "trackCode", "buddyMode" FROM "LearnerProfile"
     WHERE "userId" = ${userId} AND "consentVersion" = ${privacyVersion} FOR SHARE`;
   if (!rows.length)
     throw new AppError(
@@ -130,6 +196,61 @@ export async function lockedProfile(
     );
   return rows[0];
 }
+export async function startSubjectCheck(userId: string, input: StartingCheck) {
+  const profile = await requireConsent(userId);
+  const { trackCode, subjectCode } = input;
+  if (
+    trackCode !== profile.trackCode ||
+    !(
+      profile.subjectCode === subjectCode ||
+      profile.subjects.some(
+        (s) => s.trackCode === trackCode && s.subjectCode === subjectCode,
+      )
+    )
+  )
+    missing();
+  const prefix = "starting-check/" + trackCode + "/" + subjectCode + "/";
+  const previous = await database().attemptStart.findFirst({
+    where: { userId, key: { startsWith: prefix } },
+    select: { key: true, attempt: { select: { lessonVersionId: true } } },
+  });
+  if (previous)
+    return startAttempt(
+      userId,
+      previous.attempt.lessonVersionId,
+      "PRACTICE",
+      previous.key,
+    );
+  const available = {
+    ...visibleVersions(),
+    lesson: { ...roadmapLessons, topic: { trackCode, subjectCode } },
+  };
+  const options = {
+    orderBy: [
+      { lesson: { position: "asc" } },
+      { lessonId: "asc" },
+      { number: "desc" },
+    ],
+    select: { id: true, question: { select: { rubric: true } } },
+  } satisfies Prisma.LessonVersionFindFirstArgs;
+  const versions = database().lessonVersion;
+  // A subject may contain only standalone activities, as NPSE Science does.
+  const first =
+    (await versions.findFirst({
+      ...options,
+      where: { ...available, lessonId: { startsWith: "course-" } },
+    })) ?? (await versions.findFirst({ ...options, where: available }));
+  if (!first) missing();
+  const step = rubricSchema.parse(first.question.rubric).course?.steps[0]
+    ?.lesson;
+  return startAttempt(
+    userId,
+    step ? step.id + "-v" + step.version : first.id,
+    "PRACTICE",
+    prefix + first.id,
+  );
+}
+
 export async function startAttempt(
   userId: string,
   versionId: string,
@@ -165,7 +286,38 @@ export async function startAttempt(
           422,
           "Open a timed mock for a multi-question exam.",
         );
-      if (requested) return snapshot(requested);
+      const check = key.startsWith("starting-check/");
+      if (check) {
+        const [, track, subject] = key.split("/");
+        const selected = await tx.learnerProfile.findFirst({
+          where: {
+            userId,
+            trackCode: track,
+            OR: [
+              { subjectCode: subject },
+              {
+                subjects: { some: { trackCode: track, subjectCode: subject } },
+              },
+            ],
+          },
+          select: { userId: true },
+        });
+        if (!selected) missing();
+        if (!requested) {
+          const prior = await tx.attemptStart.findFirst({
+            where: {
+              userId,
+              key: {
+                startsWith: "starting-check/" + track + "/" + subject + "/",
+              },
+            },
+            select: { attemptId: true },
+          });
+          if (prior)
+            return currentState(await owned(tx, userId, prior.attemptId));
+        }
+      }
+      if (requested) return currentState(await owned(tx, userId, requested.id));
       const active = await tx.attempt.findFirst({
         where: { userId, lessonVersionId: versionId, mode, completedAt: null },
       });
@@ -216,14 +368,16 @@ export async function startAttempt(
           "Take a break and try again later.",
         );
       const attempt =
-        active ??
+        active ||
         (await tx.attempt.create({
           data: { userId, lessonVersionId: versionId, mode },
         }));
       await tx.attemptStart.create({
         data: { userId, key, attemptId: attempt.id },
       });
-      return snapshot(attempt);
+      return active
+        ? currentState(await owned(tx, userId, attempt.id))
+        : snapshot(attempt);
     },
     { timeout: 12000, maxWait: 10000 },
   );
@@ -232,10 +386,14 @@ export async function applyEvent(
   userId: string,
   id: string,
   event: StudentEvent,
+  requestSignal?: AbortSignal,
 ): Promise<Outcome> {
+  const dialogueSignal = event.action.kind === "ask" ? requestSignal : undefined;
   return database().$transaction(
     async (tx) => {
-      await lockedProfile(tx, userId);
+      const profile = await lockedProfile(tx, userId);
+      dialogueSignal?.throwIfAborted();
+      const buddyMode = effectiveBuddyMode(profile.buddyMode, event.buddyMode);
       // Serialize the read/evaluate/write, including mastery and retries, across tabs and instances.
       await tx.$queryRaw`SELECT id FROM "Attempt" WHERE id = ${id} AND "userId" = ${userId} FOR UPDATE`;
       const row = await owned(tx, userId, id);
@@ -251,6 +409,9 @@ export async function applyEvent(
         if (
           original.expectedRevision !== event.expectedRevision ||
           original.action.kind !== event.action.kind ||
+          original.buddyMode !== event.buddyMode ||
+          (original.action.kind === "hint" && event.action.kind === "hint" &&
+            (original.action.again !== event.action.again || original.action.offer !== event.action.offer)) ||
           (event.action.kind === "ask" &&
             (original.action as unknown as { digest?: string }).digest !==
               privateQuestion(event.action).digest) ||
@@ -262,7 +423,13 @@ export async function applyEvent(
             409,
             "This request identifier has already been used.",
           );
-        return duplicate.result as unknown as Outcome;
+        return presentSavedOutcome(
+          duplicate.result as unknown as Outcome,
+          lessonSchema.parse(row.lessonVersion.definition),
+          rubricSchema.parse(row.lessonVersion.question.rubric),
+          duplicate.kind,
+          buddyMode,
+        );
       }
       if (row.revision !== event.expectedRevision)
         throw new AppError(
@@ -282,21 +449,23 @@ export async function applyEvent(
       const lesson =
         step?.lesson ?? lessonSchema.parse(row.lessonVersion.definition);
       const rubric = step?.rubric ?? canonical;
-      const { outcome, offerHint } = transition(
+      // An authored hint queued offline still needs a revision receipt after the learner turns Buddy off.
+      const cancelled = previous.mode !== "EXAM" && !previous.completed && !previous.stepPassed &&
+        profile.buddyMode === "OFF" && event.buddyMode !== undefined && event.buddyMode !== "OFF" &&
+        event.action.kind !== "ask" && isTutorRequest(event.action);
+      const { outcome, offerHint }: { outcome: Outcome; offerHint: boolean } = cancelled
+        ? { outcome: { state: { ...previous, revision: previous.revision + 1 } }, offerHint: false }
+        : transition(
         previous,
         lesson,
         canonical,
         event.action,
+        event.eventId,
+        buddyMode,
       );
       const state = outcome.state;
-      if (offerHint) {
-        const cloud =
-          event.action.kind === "ask" &&
-          process.env.EDEN_TUTOR_PROVIDER === "structured" &&
-          row.lessonVersion.status === "APPROVED" &&
-          (await budget(tx, "model/" + userId, 8, 86400000)) &&
-          (await budget(tx, "model/global", 200, 86400000));
-        if (event.action.kind === "ask") {
+      if (offerHint || outcome.plan) {
+        if (offerHint && event.action.kind === "ask") {
           if (!(await budget(tx, "talk/" + userId, 24, 15 * 60000)))
             throw new AppError(
               "RATE_LIMIT",
@@ -304,7 +473,7 @@ export async function applyEvent(
               "Take a short break before asking again.",
             );
           const history = await tx.attemptEvent.findMany({
-            where: { attemptId: id, kind: { in: ["ask", "hint", "check"] } },
+            where: { attemptId: id, kind: { in: ["ask", "hint", "check", "unmatched_wrong"] } },
             orderBy: { revision: "desc" },
             select: { result: true },
             take: 3,
@@ -313,6 +482,17 @@ export async function applyEvent(
             const a = (r.result as unknown as Outcome).plan?.actions[0];
             return a?.type === "speak" ? [a.text] : [];
           });
+          const question = privateQuestion(event.action);
+          const canUseModel = question.intent === "question" &&
+            process.env.EDEN_TUTOR_PROVIDER === "structured" && row.lessonVersion.status === "APPROVED";
+          const previousAsks = canUseModel ? await tx.attemptEvent.findMany({
+            where: { attemptId: id, kind: "ask", request: { path: ["action", "digest"], equals: question.digest },
+              result: { path: ["state", "answer"], equals: state.answer } },
+            select: { result: true },
+          }) : [];
+          const repeated = previousAsks.some((e) => ((e.result as unknown as Outcome).state.stepIndex ?? 0) === (state.stepIndex ?? 0));
+          const cloud = canUseModel && !repeated && await budget(tx, "model/" + userId, 8, 86400000)
+            && await budget(tx, "model/global", 200, 86400000);
           Object.assign(
             outcome,
             await tutorReply(
@@ -321,25 +501,19 @@ export async function applyEvent(
               state,
               event.action,
               captions,
-              cloud ? modelReply : undefined,
+              cloud ? (context) => modelReply(context, dialogueSignal) : undefined,
               {
                 subject: row.lessonVersion.lesson.topic.subjectCode,
                 track: row.lessonVersion.lesson.topic.trackCode,
-                objective: canonical.course?.objective ?? lesson.title,
+                objective: [canonical.course?.objective ?? lesson.title,
+                  lesson.widgetType === "fraction_shading" && fractionWidget.describe({ parts: lesson.parts }, state.answer),
+                ].filter(Boolean).join(". "),
                 checks: state.submissions - (state.priorSubmissions ?? 0),
                 hintsUsed: state.stepHints ?? state.hintCount,
               },
             ),
           );
-        } else {
-          outcome.plan = authoredPlan(
-            lesson,
-            rubric,
-            state.stepHints ?? state.hintCount,
-            state.revision,
-            event.action.kind === "check" ? event.action.value : undefined,
-          );
-          outcome.source = "static";
+          Object.assign(outcome, presentSavedOutcome(outcome, lesson, rubric, "ask"));
         }
         await tx.tutorSession.upsert({
           where: { attemptId: id },
@@ -359,7 +533,19 @@ export async function applyEvent(
           completedAt: state.completed ? new Date() : null,
         },
       });
-      if (state.completed) {
+      // A bank entry and its optional starting check can share one open practice
+      // attempt. Preserve normal progress if the learner opened it from the bank.
+      if (
+        state.completed &&
+        (!row.startRequests.length ||
+          (await tx.attemptStart.findFirst({
+            where: {
+              attemptId: id,
+              NOT: startingCheckFilter,
+            },
+            select: { attemptId: true },
+          })))
+      ) {
         const topicId = row.lessonVersion.lesson.topicId,
           win = Number(independentWin(state));
         await tx.mastery.upsert({
@@ -371,19 +557,23 @@ export async function applyEvent(
           },
         });
       }
+      if (event.action.kind === "check") {
+        const used = previous.maxHintLevel ?? ((previous.stepHints ?? previous.hintCount) ? hintLevelOf(previous) : 0);
+        await saveSkillGrade(tx, userId, row.lessonVersion.lesson.topicId, id + "/" + event.eventId,
+          { correct: outcome.feedback === "correct", misconceptionId: outcome.misconceptionId }, used, new Date());
+      }
       await tx.attemptEvent.create({
         data: {
           attemptId: id,
           eventId: event.eventId,
           revision: state.revision,
-          kind: event.action.kind,
-          targetId: offerHint
-            ? rubric.hints[(state.stepHints ?? state.hintCount) - 1].target
-            : "answer-input",
+          kind: cancelled ? "guidance_cancelled" : outcome.eventType ?? event.action.kind,
+          targetId: outcome.plan?.actions.find((a) => "targetId" in a)?.targetId ?? "answer-input",
           request: savedRequest,
           result: outcome as unknown as Prisma.InputJsonValue,
         },
       });
+      dialogueSignal?.throwIfAborted();
       return outcome;
     },
     { timeout: 18000, maxWait: 10000 },

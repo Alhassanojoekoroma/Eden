@@ -143,9 +143,12 @@ export async function saveProfile(userId: string, input: ProfileInput) {
       create: { userId, ...data },
       update: data,
     });
-    await tx.learnerSubject.deleteMany({
-      where: { userId, trackCode, subjectCode: { notIn: codes } },
-    });
+    // Older clients send only a starting subject. Only an explicit selection replaces enrolments.
+    if (input.subjectCodes) {
+      await tx.learnerSubject.deleteMany({
+        where: { userId, trackCode, subjectCode: { notIn: codes } },
+      });
+    }
     await tx.learnerSubject.createMany({
       data: codes.map((subjectCode) => ({ userId, trackCode, subjectCode })),
       skipDuplicates: true,

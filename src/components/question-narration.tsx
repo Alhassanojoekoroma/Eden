@@ -49,12 +49,14 @@ export type Narrator = { stop: () => void };
 export function QuestionNarration({
   lesson,
   voice,
+  automatic,
   available,
   prefs,
   control,
 }: {
   lesson: Lesson;
   voice: boolean;
+  automatic: boolean;
   available: boolean;
   prefs?: VoicePrefs;
   control: Ref<Narrator>;
@@ -103,13 +105,12 @@ export function QuestionNarration({
     if (available) play();
   });
   useEffect(() => {
-    if (!voice) return;
-    const timer = setTimeout(() => autoPlay(), 30);
+    const timer = voice && automatic ? setTimeout(() => autoPlay(), 30) : undefined;
     return () => {
       clearTimeout(timer);
       endReading();
     };
-  }, [voice, lesson.id]);
+  }, [voice, automatic, lesson.id]);
   return (
     <div className="question-guide">
       <button

@@ -34,6 +34,9 @@ model User {
   consents      ConsentRecord[]
   attempts      Attempt[]
   mastery       Mastery[]
+  skillMastery   SkillMastery[]
+  misconceptions StudentMisconception[]
+  mistakeEvidence MisconceptionEvidence[]
   mockStarts    MockStart[]
   mocks         MockExam[]
   createdAt     DateTime            @default(now())
@@ -105,6 +108,7 @@ model VerificationToken {
 }
 
 model LearnerProfile {
+  buddyMode      BuddyMode        @default(GUIDED)
   userId         String           @id
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   trackCode      String
@@ -122,6 +126,12 @@ model LearnerProfile {
   reducedMotion  Boolean          @default(false)
   subjects       LearnerSubject[]
   updatedAt      DateTime         @updatedAt
+}
+
+enum BuddyMode {
+  GUIDED
+  QUIET
+  OFF
 }
 
 model LearnerSubject {
@@ -167,6 +177,10 @@ model Topic {
   lessons     Lesson[]
   profiles    LearnerProfile[]
   mastery     Mastery[]
+  skillMastery SkillMastery[]
+  mistakeEvidence MisconceptionEvidence[]
+  prerequisites SkillPrerequisite[] @relation("RequiresSkill")
+  dependents SkillPrerequisite[] @relation("RequiredSkill")
 
   @@unique([id, trackCode, subjectCode])
 }
@@ -290,6 +304,56 @@ model Mastery {
   updatedAt       DateTime @updatedAt
 
   @@id([userId, topicId])
+}
+
+model SkillMastery {
+  userId       String
+  skillId      String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill        Topic    @relation(fields: [skillId], references: [id])
+  mastery      Float    @default(0.3)
+  confidence   Float    @default(0)
+  attempts     Int      @default(0)
+  correct      Int      @default(0)
+  avgHintLevel Float    @default(0)
+  lastSeenAt   DateTime @default(now())
+  nextDueAt    DateTime @default(now())
+  stability    Float    @default(1)
+
+  @@id([userId, skillId])
+  @@index([userId, nextDueAt])
+}
+
+model StudentMisconception {
+  userId          String
+  misconceptionId String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  count           Int      @default(0)
+  lastSeenAt      DateTime
+
+  @@id([userId, misconceptionId])
+}
+
+model MisconceptionEvidence {
+  userId          String
+  eventKey        String
+  skillId         String
+  misconceptionId String
+  seenAt          DateTime
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill           Topic  @relation(fields: [skillId], references: [id])
+
+  @@id([userId, eventKey])
+  @@index([userId, seenAt])
+}
+
+model SkillPrerequisite {
+  skillId    String
+  requiredId String
+  skill      Topic @relation("RequiresSkill", fields: [skillId], references: [id])
+  required   Topic @relation("RequiredSkill", fields: [requiredId], references: [id])
+
+  @@id([skillId, requiredId])
 }
 
 model TutorSession {

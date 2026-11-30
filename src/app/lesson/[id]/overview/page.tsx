@@ -24,6 +24,7 @@ export default async function LessonOverview({
     topic.subjectCode,
     topic.trackCode,
     state.mode,
+    saved.startingLesson,
   );
   const steps = formative?.course?.steps;
   const total = steps?.length ?? 1;

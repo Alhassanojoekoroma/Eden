@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { send } from "./api";
+import type { BuddyMode } from "@/lesson/buddy";
 export type VoicePrefs = {
+  buddyMode?: BuddyMode;
+  buddyUpdatedAt?: string;
   audioEnabled: boolean;
   voiceSpeed: number;
   voiceName: string;

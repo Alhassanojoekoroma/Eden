@@ -1,4 +1,4 @@
-import { lessonSchema } from "@/lesson/contracts";
+import { lessonSchema, trackCodeSchema } from "@/lesson/contracts";
 import { database } from "./db";
 import {
   catalogue,
@@ -7,6 +7,7 @@ import {
   visibleVersions,
 } from "./catalogue";
 import { missing } from "./errors";
+import { dayMs, pickNextStep } from "@/lesson/mastery";
 export type RoadNode = {
   id: string;
   title: string;
@@ -127,5 +128,49 @@ export async function roadmap(
       completedId: done?.id || null,
     };
   });
-  return { track: track.code, subject, nodes };
+  const enrolled = profile.trackCode === track.code && subject.selected;
+  const available = nodes.filter((n) => !n.locked);
+  const now = new Date();
+  let nextStep = null;
+  if (enrolled && available.length) {
+    const db = database();
+    const [records, mistakes, prerequisites] = await Promise.all([
+      db.skillMastery.findMany({ where: { userId } }),
+      db.misconceptionEvidence.findMany({ where: { userId, seenAt: { gte: new Date(now.getTime() - 7 * dayMs), lte: now } } }),
+      db.skillPrerequisite.findMany({ where: { skillId: { in: available.map((n) => n.topicId) } } }),
+    ]);
+    const topics = new Map(latest.map((v) => [v.lesson.topicId, v.lesson.topic.title]));
+    const skills = [...new Set(available.map((n) => n.topicId))].map((id) => ({
+      id, title: topics.get(id)!, prerequisites: prerequisites.filter((p) => p.skillId === id).map((p) => p.requiredId),
+    }));
+    const choice = pickNextStep({ skills, records: new Map(records.map((r) => [r.skillId, r])), mistakes,
+      roadmapNext: nodes.find((n) => n.state === "current")?.topicId }, now);
+    if (choice) {
+      const matching = available.filter((n) => n.topicId === choice.skillId);
+      const next = matching.find((n) => n.activeId) ?? matching.find((n) => !n.completedId) ?? matching[0];
+      nextStep = { ...choice, lessonVersionId: next.id };
+    }
+  }
+  const check =
+    enrolled &&
+    (await database().attemptStart.findFirst({
+      where: {
+        userId,
+        key: {
+          startsWith: "starting-check/" + track.code + "/" + subject.code + "/",
+        },
+      },
+      select: { attemptId: true },
+    }));
+  return {
+    track: trackCodeSchema.parse(track.code),
+    subject,
+    nodes,
+    nextStep,
+    startingCheck:
+      enrolled && nodes.length > 0
+        ? { attemptId: check ? check.attemptId : null }
+        : null,
+    resume: attempts.find((a) => !a.completedAt)?.lessonVersion.lessonId,
+  };
 }

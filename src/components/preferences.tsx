@@ -167,6 +167,24 @@ export function Preferences({
         >
           <SubjectChoices subjects={subjects} chosen={chosen}
             onChange={codes => select({subject: codes[0] ?? null, also: codes.slice(1).join(",")})} />
+          {chosen.length > 1 && (
+            <label>
+              Starting subject
+              <select
+                value={main}
+                onChange={(event) => {
+                  const first = event.target.value;
+                  select({ subject: first, also: chosen.filter((code) => code !== first).join(",") });
+                }}
+              >
+                {chosen.map((code) => (
+                  <option key={code} value={code}>
+                    {subjects.find(([id]) => id === code)?.[1]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <details>
             <summary>Display name (optional)</summary>
             <label className="alias-label">

@@ -19,6 +19,7 @@ export default async function LessonPage({
   });
   const {
     audioEnabled,
+    buddyMode,
     voiceSpeed,
     voiceName,
     reducedMotion,
@@ -41,7 +42,12 @@ export default async function LessonPage({
       where: {
         ...visibleVersions(),
         lessonId: { startsWith: "course-" },
-        lesson: { topic: { trackCode: user.profile!.trackCode } },
+        lesson: {
+          topic: {
+            trackCode: saved.topic.trackCode,
+            subjectCode: saved.topic.subjectCode,
+          },
+        },
         question: {
           rights: "EDEN_ORIGINAL",
           rubric: {
@@ -60,7 +66,9 @@ export default async function LessonPage({
       ? "/subjects/" +
         related.lesson.topic.subjectCode.replaceAll(" ", "-") +
         "?lesson=" +
-        related.lessonId
+        related.lessonId +
+        "&track=" +
+        saved.topic.trackCode
       : "/practice?topic=" + encodeURIComponent(saved.topicId);
   }
   return (
@@ -71,6 +79,7 @@ export default async function LessonPage({
         saved.topic.subjectCode,
         saved.topic.trackCode,
         state.mode,
+        saved.startingLesson,
       )}
       reviewHref={reviewHref}
       key={id}
@@ -80,6 +89,8 @@ export default async function LessonPage({
       initial={{ state, feedback, explanation, plan, source }}
       prefs={{
         audioEnabled,
+        buddyMode,
+        buddyUpdatedAt: user.profile!.updatedAt.toISOString(),
         voiceSpeed,
         voiceName,
         reducedMotion,
@@ -91,8 +102,8 @@ export default async function LessonPage({
         process.env.EDEN_TUTOR_PROVIDER === "structured" &&
         Boolean(
           process.env.TUTOR_API_KEY &&
-            process.env.TUTOR_ENDPOINT &&
-            process.env.TUTOR_MODEL,
+          process.env.TUTOR_ENDPOINT &&
+          process.env.TUTOR_MODEL,
         )
       }
       remoteVoice={

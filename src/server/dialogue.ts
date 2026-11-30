@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createHmac } from "node:crypto";
 import { authoredPlan } from "./tutor";
+import { namesSolution, hintCaption } from "@/lesson/feedback";
 import { validatePlan, type Plan } from "@/lesson/visual";
 import type { Action, Lesson, Snapshot } from "@/lesson/contracts";
 import type { Rubric } from "./content";
@@ -47,7 +48,7 @@ type Context = {
   scene: { id: string; label: string }[];
 };
 export type ReplyProvider = (context: Context) => Promise<unknown>;
-export async function modelReply(context: Context) {
+export async function modelReply(context: Context, signal?: AbortSignal) {
   const {
     TUTOR_ENDPOINT: url,
     TUTOR_API_KEY: key,
@@ -59,7 +60,7 @@ export async function modelReply(context: Context) {
     method: "POST",
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.timeout(4200),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(4200)]) : AbortSignal.timeout(4200),
     headers: {
       "Content-Type": "application/json",
       Authorization: "Bearer " + key,
@@ -102,17 +103,7 @@ function safeCaption(text: string, lesson: Lesson, rubric: Rubric) {
   )
     return false;
   const lower = text.toLowerCase();
-  if (
-    rubric.expected.some((v) =>
-      new RegExp(
-        "(^|[^a-z0-9])" +
-          v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
-          "([^a-z0-9]|$)",
-        "i",
-      ).test(lower),
-    )
-  )
-    return false;
+  if (namesSolution(text, lesson, rubric)) return false;
   const known = [
     lesson.prompt,
     ...rubric.hints.map((h) => h.caption),
@@ -171,7 +162,9 @@ export async function tutorReply(
           study,
           mode: state.mode,
           priorCaptions: previous.slice(0, 2),
-          hints: rubric.hints.map((h) => h.caption),
+          hints: rubric.hints.map((_, index) =>
+            hintCaption(lesson, rubric, index + 1),
+          ),
           scene: lesson.sceneObjects.map(({ id, label }) => ({ id, label })),
         }),
       );

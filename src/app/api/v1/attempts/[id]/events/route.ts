@@ -11,6 +11,7 @@ export async function POST(
       await requireUser(),
       (await params).id,
       await body(req, eventSchema),
+      req.signal,
     ),
   )(req);
 }

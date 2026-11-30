@@ -18,6 +18,8 @@ const env = {
   ...local,
   EDEN_LOCAL_REVIEW: "true",
   EDEN_MAIL_MODE: "local",
+  EDEN_TUTOR_PROVIDER: "static",
+  EDEN_TTS_MODE: "device",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const check = process.argv[2];

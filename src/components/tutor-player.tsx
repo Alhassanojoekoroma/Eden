@@ -4,7 +4,8 @@ import type { Plan, VisualAction } from "@/lesson/visual";
 import { Icon } from "./brand";
 
 import { deviceSpeech, lessonSpeech } from "./speech";
-import { GuideFace } from "./tutor-desk";
+import type { OverlayActions } from "./scene-overlay";
+import type { teachingStep } from "@/lesson/buddy";
 import type { VoicePrefs } from "./settings";
 type Rect = { x: number; y: number; w: number; h: number };
 type Cue = { action: VisualAction; box: Rect; nativeShape: boolean };
@@ -21,6 +22,8 @@ function locate(stage: HTMLElement, node: Element): Rect {
 export function TutorPlayback({
   plan,
   stage,
+  overlay,
+  context,
   voice,
   paused,
   onFinish,
@@ -29,6 +32,8 @@ export function TutorPlayback({
 }: {
   plan: Plan;
   stage: RefObject<HTMLDivElement | null>;
+  overlay: RefObject<OverlayActions | null>;
+  context?: ReturnType<typeof teachingStep>;
   voice: boolean;
   paused: boolean;
   onFinish: () => void;
@@ -36,9 +41,9 @@ export function TutorPlayback({
   speechAttempt?: string;
 }) {
   const [cue, setCue] = useState<Cue | null>(null);
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (paused || !stage.current) return;
+    const teachingOverlay = overlay.current;
     let timer: ReturnType<typeof setTimeout>,
       active = true,
       step = 0,
@@ -60,23 +65,24 @@ export function TutorPlayback({
     };
     function show(action: VisualAction) {
       if (!stage.current) return;
+      const scene = stage.current.closest("[data-buddy-scene]") ?? stage.current;
       const node = Array.from(
-        stage.current.querySelectorAll("[data-scene]"),
+        scene.querySelectorAll("[data-scene]"),
       ).find((n) => n.getAttribute("data-scene") === action.targetId);
-      if (!node) return;
+      if (!node) { console.warn("Unknown tutor target", action.targetId); return; }
       marked?.removeAttribute("data-tutor-active");
       marked = node;
       const nativeShape = Boolean(node.querySelector(".sector"));
       if (nativeShape) node.setAttribute("data-tutor-active", "true");
+      if (action.type === "point_to" || action.type === "highlight" || action.type === "ghost_drag") {
+        if (action.type === "highlight") teachingOverlay?.highlight([action.targetId], "ring");
+        else teachingOverlay?.point(action.targetId);
+        setCue(action.type === "ghost_drag" ? { action, box: locate(stage.current, node), nativeShape } : null);
+        return;
+      }
+      teachingOverlay?.clear();
       const box = locate(stage.current, node);
       setCue({ action, box, nativeShape });
-      if (action.type === "point_to" || action.type === "ghost_drag") {
-        const arc = action.targetId === "full-turn-arc";
-        setPointer({
-          x: box.x + box.w * (arc ? 0.5 : 0.65),
-          y: box.y + box.h * (arc ? 0.02 : 0.45),
-        });
-      }
     }
     function next() {
       if (!active) return;
@@ -97,61 +103,36 @@ export function TutorPlayback({
       timer = setTimeout(next, action.durationMs);
     }
     const resize = () => {
-      if (current) show(current);
+      if (!current || current.type === "point_to" || current.type === "highlight") return;
+      if (current.type === "ghost_drag") {
+        if (stage.current && marked) setCue({ action: current, box: locate(stage.current, marked), nativeShape: false });
+      } else show(current);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(stage.current);
     window.addEventListener("resize", resize);
+    window.addEventListener("scroll", resize, true);
     timer = setTimeout(next, 0);
     return () => {
       active = false;
+      teachingOverlay?.clear();
       marked?.removeAttribute("data-tutor-active");
       clearTimeout(timer);
       speech?.stop();
       observer.disconnect();
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", resize, true);
     };
-  }, [plan, stage, voice, paused, onFinish, prefs, speechAttempt]);
+  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt]);
   if (paused) return null;
   return (
     <div
       aria-hidden="true"
       className="tutor-overlay"
       data-testid="tutor-overlay"
+      data-question={context?.questionId} data-teaching-step={context?.step}
+      data-expected-interaction={context?.expectedInteraction}
     >
-      {pointer && (
-        <span
-          className="moving-guide"
-          style={{
-            transform:
-              "translate(" +
-              Math.max(0, pointer.x - 31) +
-              "px," +
-              Math.max(0, pointer.y - 22) +
-              "px)",
-          }}
-        >
-          <GuideFace size={25} />
-        </span>
-      )}
-      {pointer && (
-        <svg
-          className="tutor-pointer"
-          data-testid="tutor-pointer"
-          style={{ transform: `translate(${pointer.x}px,${pointer.y}px)` }}
-          width="26"
-          height="32"
-          viewBox="0 0 26 32"
-        >
-          <path
-            d="M2 2 23 14l-10 2-5 10z"
-            fill="#5b3fd6"
-            stroke="white"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
       {cue && <CueGraphic cue={cue} />}
     </div>
   );
@@ -173,7 +154,7 @@ function CueGraphic({ cue: { action, box, nativeShape } }: { cue: Cue }) {
           pathLength={1}
           style={{ animationDuration: action.durationMs + "ms" }}
           fill="none"
-          stroke="#5b3fd6"
+          stroke="var(--accent)"
           strokeWidth="3"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"

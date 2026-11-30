@@ -80,6 +80,8 @@ export function sampleEvent(token: string, event: StudentEvent) {
     angles.lesson,
     angles.rubric,
     event.action,
+    event.eventId,
+    event.buddyMode,
   );
   if (event.action.kind === "ask")
     throw new AppError(
@@ -93,6 +95,7 @@ export function sampleEvent(token: string, event: StudentEvent) {
       angles.rubric,
       outcome.state.hintCount,
       outcome.state.revision,
+      event.action.kind === "check" ? event.action.value : undefined,
     );
     outcome.source = "static";
   }

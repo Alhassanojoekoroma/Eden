@@ -1,6 +1,40 @@
 import type { Lesson } from "./contracts";
 import { type Plan, validatePlan } from "./visual";
+import { hintCaption, namesSolution } from "./feedback";
 import type { Rubric } from "@/server/content";
+import { ladderHint } from "./hint-ladder";
+import type { Mode } from "./contracts";
+import { z } from "zod";
+
+// A question without a visual cue is a valid first rung. The visual tutor
+// keeps its stricter validation for any action that addresses the scene.
+const questionOnlyPlan = z.strictObject({
+  version: z.literal(1), actionBatchId: z.uuid(), expectedRevision: z.int().nonnegative(),
+  actions: z.tuple([
+    z.strictObject({ type: z.literal("speak"), text: z.string().min(1).max(180) }),
+    z.strictObject({ type: z.literal("pause_for_student") }),
+  ]),
+});
+
+export function ladderPlan(lesson: Lesson, rubric: Rubric, level: number, revision: number, mode: Mode, state: string, batchId?: string, allowSolution = true): Plan {
+  const hint = ladderHint(lesson, rubric, level, mode, state, allowSolution);
+  const actions: Plan["actions"] = [{ type: "speak", text: hint.text }];
+  if (hint.action) {
+    const first = rubric.hints.find((h) => h.target !== hint.action!.targetId &&
+      lesson.sceneObjects.some((s) => s.id === h.target && s.capabilities.includes("point_to") &&
+        !namesSolution(s.id + " " + s.label, lesson, rubric)));
+    if (first) actions.push({ type: "point_to", targetId: first.target, durationMs: 850 });
+  }
+  if (hint.action) actions.push({
+    type: hint.action.type === "point" ? "point_to" : "highlight",
+    targetId: hint.action.targetId, durationMs: 780,
+  });
+  actions.push({ type: "pause_for_student" });
+  const plan = { version: 1 as const, actionBatchId: batchId ?? crypto.randomUUID(), expectedRevision: revision, actions };
+  if (!hint.action) return questionOnlyPlan.parse(plan);
+  if (!validatePlan(plan, lesson, revision, hint.text, mode)) throw Error("Invalid hint ladder plan");
+  return plan;
+}
 
 export function authoredPlan(
   lesson: Lesson,
@@ -10,11 +44,7 @@ export function authoredPlan(
   attempted?: string,
 ): Plan {
   const hint = rubric.hints[Math.min(Math.max(level, 1), 3) - 1];
-  let caption = hint.caption;
-  if (attempted && level === 1 && lesson.widgetType === "circuit_lab")
-    caption = attempted.startsWith("0,") ? "The switch leaves a gap. Trace the loop and look for the break before changing the resistor." : "The path is complete. Compare the resistance and current with the values in the question.";
-  if (attempted && level === 1 && lesson.widgetType === "thermometer")
-    caption = Number(attempted) > Number(rubric.expected[0]) ? "Your reading is above the requested mark. Count down from the nearest numbered line." : "Your reading is below the requested mark. Count up from the nearest numbered line.";
+  const caption = hintCaption(lesson, rubric, level, attempted);
   const actions: Plan["actions"] = [{ type: "speak", text: caption }];
   if (
     lesson.widgetType === "cloze" &&
@@ -49,7 +79,8 @@ export function authoredPlan(
   if (
     level === 2 &&
     lesson.widgetType === "diagram_label" &&
-    focus?.capabilities.includes("label")
+    focus?.capabilities.includes("label") &&
+    !namesSolution(focus.label, lesson, rubric)
   )
     actions.push({
       type: "label",

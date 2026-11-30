@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { buddyModeSchema } from "./buddy";
 import { wellFormed } from "./answers";
 
 export const capability = z.enum([
@@ -199,7 +200,9 @@ export const editSchema = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("advance") }),
   z.strictObject({ kind: z.literal("restart") }),
-  z.strictObject({ kind: z.literal("hint") }),
+  z.strictObject({ kind: z.literal("hint"), again: z.literal(true).optional(), offer: z.enum(["hint", "steps"]).optional() }),
+  z.strictObject({ kind: z.literal("dismiss_offer") }),
+  z.strictObject({ kind: z.literal("substep"), value: z.string().trim().min(1).max(80) }),
   z.strictObject({ kind: z.literal("worked") }),
   z.strictObject({
     kind: z.literal("ask"),
@@ -208,25 +211,39 @@ export const editSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export const eventSchema = z.strictObject({
+  buddyMode: buddyModeSchema.optional(),
   eventId: z.uuid(),
   expectedRevision: z.int().nonnegative(),
   action: editSchema,
 });
+const subjectCodeSchema = z.string().min(1).max(60);
+export const trackCodeSchema = z.enum(["NPSE", "BECE", "WASSCE"]);
+export const startingCheckSchema = z.strictObject({
+  intent: z.literal("starting-check"),
+  trackCode: trackCodeSchema,
+  subjectCode: subjectCodeSchema,
+});
+export type StartingCheck = z.infer<typeof startingCheckSchema>;
 export const startSchema = z.strictObject({
   lessonVersionId: z.string().min(1).max(100),
   mode: modeSchema,
   key: z.uuid(),
-});
+}).or(startingCheckSchema);
 export type Action = z.infer<typeof editSchema>;
+export const gradeSchema = z.strictObject({
+  correct: z.boolean(),
+  misconceptionId: z.string().min(1).optional(),
+});
+export type Grade = z.infer<typeof gradeSchema>;
 export type StudentEvent = z.infer<typeof eventSchema>;
 export const privacyVersion = "2026-11-v1";
 export const profileSchema = z.strictObject({
-  trackCode: z.enum(["NPSE", "BECE", "WASSCE"]),
-  subjectCode: z.string().max(30),
+  trackCode: trackCodeSchema,
+  subjectCode: subjectCodeSchema,
   topicId: z.string().max(100),
   experience: z.enum(["STARTING", "REVISING"]),
   consent: z.literal(true),
-  subjectCodes: z.array(z.string().min(1).max(40)).min(1).optional(),
+  subjectCodes: z.array(subjectCodeSchema).min(1).optional(),
   displayName: z.string().trim().max(40).optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
@@ -256,6 +273,9 @@ export type Snapshot = {
   stepPassed?: boolean;
   priorSubmissions?: number;
   stepHints?: number;
+  hintLevel?: number;
+  maxHintLevel?: number;
+  buddyOfferClosed?: boolean;
   submissions: number;
   hintCount: number;
   worked: boolean;

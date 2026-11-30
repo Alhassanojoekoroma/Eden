@@ -5,14 +5,16 @@ import { database } from "./db";
 import { visibleVersions, requireConsent } from "./catalogue";
 import { lessonSchema, validInput, type Lesson } from "@/lesson/contracts";
 import { rubricSchema } from "./content";
-import { evaluate } from "./engine";
+import { grade } from "./engine";
+import { saveSkillGrade } from "./skill-progress";
+import { examHintMessage } from "@/lesson/hint-ladder";
 import { AppError, missing } from "./errors";
 import { budget, lockedProfile } from "./attempts";
 import type { Prisma } from "@/generated/prisma/client";
 const include = {
   items: {
     orderBy: { position: "asc" as const },
-    include: { lessonVersion: { include: { question: true } } },
+    include: { lessonVersion: { include: { question: true, lesson: { select: { topicId: true } } } } },
   },
 } as const;
 type Exam = Prisma.MockExamGetPayload<{ include: typeof include }>;
@@ -23,7 +25,7 @@ export const mockInput = z.strictObject({
   kind: z.enum(["save", "submit"]),
   currentIndex: z.int().min(0).max(31),
   answers: z.array(z.string().max(80)).max(32),
-});
+}).or(z.object({ kind: z.enum(["hint", "ask", "worked", "substep"]) }));
 type Mutation = z.infer<typeof mockInput>;
 export type MockView = {
   id: string;
@@ -88,13 +90,10 @@ async function finish(tx: Tx, row: Exam, when: Date) {
   let score = 0;
   for (const it of row.items) {
     const lesson = lessonSchema.parse(it.lessonVersion.definition);
-    const correct =
-      validInput(lesson, it.answer) &&
-      evaluate(
-        lesson,
-        rubricSchema.parse(it.lessonVersion.question.rubric),
-        it.answer,
-      );
+    const mark = validInput(lesson, it.answer) ? grade(lesson, rubricSchema.parse(it.lessonVersion.question.rubric), it.answer) : undefined;
+    const correct = mark?.correct ?? false;
+    if (mark) await saveSkillGrade(tx, row.userId, it.lessonVersion.lesson.topicId,
+      "mock/" + row.id + "/" + it.position, mark, 0, new Date());
     if (correct) score++;
     await tx.mockItem.update({
       where: { examId_position: { examId: row.id, position: it.position } },
@@ -217,6 +216,7 @@ export async function readMock(who: string, id: string) {
   );
 }
 export async function changeMock(who: string, id: string, data: Mutation) {
+  if (!("answers" in data)) throw new AppError("TUTOR_DISABLED", 403, examHintMessage);
   const fingerprint = createHash("sha256")
     .update(
       JSON.stringify([

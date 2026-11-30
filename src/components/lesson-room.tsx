@@ -7,6 +7,8 @@ import {
   useEffectEvent,
   useEffect,
   useRef,
+  useMemo,
+  useLayoutEffect,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -21,7 +23,10 @@ import {
 import type { Plan } from "@/lesson/visual";
 import { transition, type Outcome } from "@/server/engine";
 import type { Rubric } from "@/server/content";
-import { authoredPlan } from "@/lesson/authored-plan";
+import { hintLevelOf, ladderHint } from "@/lesson/hint-ladder";
+import { isTutorRequest, quietOffer, teachingStep, type BuddyMode } from "@/lesson/buddy";
+import { BuddyControls, BuddyOffer } from "./buddy-controls";
+import { useBuddyPreference, syncBuddyMode } from "./buddy-preference";
 import {
   retain,
   sync,
@@ -31,14 +36,21 @@ import {
 } from "./outbox";
 import { cacheStudy, enableOfflineStudy, markStudyOwner } from "./study-cache";
 import { QuestionNarration, type Narrator } from "./question-narration";
+import {
+  correctFeedback,
+  wrongAnswer,
+  hintCaption,
+} from "@/lesson/feedback";
 import { celebrate, encouragement, stopCelebration } from "./celebration";
 import { SyncStatus } from "./sync-status";
 import { Icon } from "./brand";
 import { Widget } from "./widget";
+import { SceneOverlay, type OverlayActions } from "./scene-overlay";
+import { sceneTargets } from "@/lesson/scene";
 import { SpeakingPractice } from "./speaking-practice";
 import { Caption, TutorPlayback } from "./tutor-player";
 import { deviceSpeech } from "./speech";
-import { GuideFace, TutorDesk } from "./tutor-desk";
+import { TutorDesk } from "./tutor-desk";
 import type { VoicePrefs } from "./settings";
 import { RequestError, send } from "./api";
 
@@ -49,13 +61,14 @@ type Saved = {
   feedback?: "correct" | "incorrect";
   explanation?: string;
 };
-type Pending = { event: StudentEvent; localRevision: number; token?: string };
+type Pending = { event: StudentEvent; localRevision: number; token?: string; epoch: number };
 // The server can draw the exercise before the browser can capture an answer.
 const subscribeToHydration = () => () => {};
 
 export function LessonRoom({
   lesson: baseLesson,
   owner,
+  preferenceOwner = owner,
   formative,
   reviewHref,
   paths,
@@ -67,6 +80,7 @@ export function LessonRoom({
 }: {
   lesson: Lesson;
   owner?: string;
+  preferenceOwner?: string;
   reviewHref?: string;
   paths?: ReturnType<typeof lessonPaths>;
   formative?: Rubric;
@@ -84,6 +98,9 @@ export function LessonRoom({
     () => false,
   );
   const [state, setState] = useState(initial.state);
+  const { mode: buddyMode, select: saveMode } = useBuddyPreference(preferenceOwner, prefs?.buddyMode, prefs?.buddyUpdatedAt);
+  const modeRef = useRef(buddyMode);
+  const epoch = useRef(0);
   const course = formative?.course;
   const currentStep = course?.steps[state.stepIndex ?? 0];
   const lesson = currentStep?.lesson ?? baseLesson;
@@ -118,13 +135,11 @@ export function LessonRoom({
     [feedback, setFeedback] = useState(initial.feedback);
   const [explanation, setExplanation] = useState(initial.explanation),
     [showWhy, setShowWhy] = useState(
-      Boolean(
-        initial.explanation && initial.feedback === "correct" && formative,
-      ),
+      Boolean(initial.explanation && initial.feedback === "correct"),
     );
   const [source, setSource] = useState(initial.source);
   const [desk, setDesk] = useState(false),
-    [hadGuidance, setHadGuidance] = useState(Boolean(initial.plan));
+    [hadGuidance, setHadGuidance] = useState(Boolean(initial.plan && buddyMode === "GUIDED"));
   const [voice, setVoice] = useState(Boolean(prefs?.audioEnabled)),
     [playing, setPlaying] = useState(false),
     [playId, setPlayId] = useState(0);
@@ -143,6 +158,8 @@ export function LessonRoom({
   const stage = useRef<HTMLDivElement>(null),
     pending = useRef<Pending | null>(null),
     mounted = useRef(true);
+  const overlay = useRef<OverlayActions>(null);
+  const targets = useMemo(() => sceneTargets(lesson, value), [lesson, value]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     tail = useRef(Promise.resolve());
   const dialogueRequest = useRef<AbortController | null>(null);
@@ -153,6 +170,7 @@ export function LessonRoom({
   const [burst, setBurst] = useState("");
   function reward(outcome: Outcome) {
     if (
+      modeRef.current !== "GUIDED" ||
       outcome.feedback !== "correct" ||
       outcome.state.mode === "EXAM" ||
       !mounted.current
@@ -229,13 +247,39 @@ export function LessonRoom({
     };
   }, []);
   const interrupt = () => {
+    overlay.current?.clear();
     narrator.current?.stop();
     stopCelebration();
     setPlaying(false);
     setPlan(undefined);
     deviceSpeech()?.stop();
   };
-  function apply(result: Outcome & { token?: string }, localRevision: number) {
+  function cancelBuddy(next: BuddyMode) {
+    modeRef.current = next;
+    epoch.current++;
+    dialogueRequest.current?.abort();
+    if (pending.current && isTutorRequest(pending.current.event.action)) pending.current = null;
+    retryIntent.current = null;
+    previewed.current = null;
+    interrupt();
+    setDesk(false);
+    setHadGuidance(false);
+    setBurst("");
+    setShowWhy(false);
+  }
+  const reconcileMode = useEffectEvent(cancelBuddy);
+  useLayoutEffect(() => {
+    if (modeRef.current !== buddyMode) reconcileMode(buddyMode);
+  }, [buddyMode]);
+  function selectMode(next: BuddyMode) {
+    cancelBuddy(next);
+    saveMode(next);
+  }
+  function allowGuide(action?: Action, sent = epoch.current) {
+    return sent === epoch.current && modeRef.current !== "OFF" &&
+      (modeRef.current === "GUIDED" || (action && isTutorRequest(action)));
+  }
+  function apply(result: Outcome & { token?: string }, localRevision: number, action?: Action, sent = epoch.current) {
     snapshot.current = result.state;
     if (result.token) ticket.current = result.token;
     if (!sampleToken) {
@@ -251,16 +295,17 @@ export function LessonRoom({
     setState(result.state);
     setWarning(null);
     if (result.state.completed || localRevision === input.current.revision) {
-      setFeedback(result.feedback);
-      if (result.feedback === "correct" && formative) setShowWhy(true);
+      if (action?.kind !== "dismiss_offer") setFeedback(result.feedback);
+      if (result.feedback === "correct") setShowWhy(modeRef.current === "GUIDED");
       setExplanation(result.explanation);
       const alreadyPlaying =
         sampleToken && result.feedback && previewed.current === localRevision;
       if (!alreadyPlaying) {
-        setPlan(result.plan);
+        const nextPlan = allowGuide(action, sent) ? result.plan : undefined;
+        setPlan(nextPlan);
         setSource(result.source);
-        if (result.plan) setHadGuidance(true);
-        setPlaying(Boolean(result.plan));
+        if (nextPlan) setHadGuidance(true);
+        setPlaying(Boolean(nextPlan));
         setPlayId((n) => n + 1);
       }
       if (result.feedback) previewed.current = null;
@@ -271,24 +316,15 @@ export function LessonRoom({
       }
     }
   }
-  function predict(before: Snapshot, action: Action) {
-    const step = formative!.course?.steps[before.stepIndex ?? 0];
-    const { outcome, offerHint } = transition(
+  function predict(before: Snapshot, action: Action, eventId?: string, mode = modeRef.current) {
+    const { outcome } = transition(
       before,
       baseLesson,
       formative!,
       action,
+      eventId,
+      mode,
     );
-    if (offerHint) {
-      outcome.plan = authoredPlan(
-        step?.lesson ?? baseLesson,
-        step?.rubric ?? formative!,
-        outcome.state.stepHints ?? outcome.state.hintCount,
-        outcome.state.revision,
-        action.kind === "check" ? action.value : undefined,
-      );
-      outcome.source = "static";
-    }
     return outcome;
   }
   function queueLocal(action: Action) {
@@ -297,10 +333,12 @@ export function LessonRoom({
       const held = pendingEvents(owner, initial.state.id);
       if (held.some(isRejected)) return false;
       const before = snapshot.current;
-      const outcome = predict(before, action);
+      const eventId = crypto.randomUUID();
+      const outcome = predict(before, action, eventId);
       retain(owner, before.id, {
-        eventId: crypto.randomUUID(),
+        eventId,
         expectedRevision: before.revision,
+        buddyMode: modeRef.current,
         action,
       });
       if (action.kind === "advance" || action.kind === "restart") {
@@ -308,7 +346,7 @@ export function LessonRoom({
         setSelected("");
         setHadGuidance(false);
       }
-      apply(outcome, input.current.revision);
+      apply(outcome, input.current.revision, action);
       if (action.kind === "check") reward(outcome);
       void sync(owner);
       return true;
@@ -324,9 +362,9 @@ export function LessonRoom({
       if (isRejected(job) || job.event.expectedRevision > before.revision)
         break;
       if (job.event.expectedRevision < before.revision) continue;
-      const result = predict(before, job.event.action);
+      const result = predict(before, job.event.action, job.event.eventId, job.event.buddyMode ?? "GUIDED");
       input.current.value = result.state.answer;
-      apply(result, input.current.revision);
+      apply(result, input.current.revision, job.event.action, -1);
       before = result.state;
     }
   });
@@ -364,6 +402,9 @@ export function LessonRoom({
           message:
             "The server checked your answer again. Your saved result is shown.",
         });
+      } else {
+        snapshot.current = result.state;
+        setState(result.state);
       }
     }
   });
@@ -381,10 +422,17 @@ export function LessonRoom({
     const path = sampleToken
       ? "/api/v1/sample"
       : "/api/v1/attempts/" + snapshot.current.id + "/events";
+    let dialogue: AbortController | undefined;
     try {
-      const dialogue =
-        job.event.action.kind === "ask" ? new AbortController() : null;
-      if (dialogue) dialogueRequest.current = dialogue;
+      if (preferenceOwner && !sampleToken) await syncBuddyMode(preferenceOwner).catch(() => {});
+      if (isTutorRequest(job.event.action) && !allowGuide(job.event.action, job.epoch)) {
+        pending.current = null;
+        return;
+      }
+      if (job.event.action.kind === "ask") {
+        dialogue = new AbortController();
+        dialogueRequest.current = dialogue;
+      }
       const result = await send<Outcome & { token?: string }>(
         path,
         sampleToken ? { token: job.token, event: job.event } : job.event,
@@ -392,18 +440,38 @@ export function LessonRoom({
         dialogue?.signal,
       );
       pending.current = null;
-      apply(result, job.localRevision);
-      if (job.event.action.kind === "check") reward(result);
+      apply(result, job.localRevision, job.event.action, job.epoch);
+      if (job.epoch === epoch.current && job.event.action.kind === "check") reward(result);
     } catch (e) {
+      if (dialogue?.signal.aborted && owner && mounted.current) {
+        pending.current = null;
+        // The server may have committed the question before the browser cancelled its reply.
+        await syncBuddyMode(owner).catch(() => {});
+        const response = await fetch("/api/v1/attempts/" + snapshot.current.id, {
+          cache: "no-store", signal: AbortSignal.timeout(5000),
+        });
+        if (response.ok) {
+          const saved: Outcome = await response.json();
+          if (mounted.current && saved.state.revision > snapshot.current.revision) {
+            snapshot.current = saved.state;
+            confirmedOutcome.current = saved;
+            setState(saved.state);
+          }
+        }
+        return;
+      }
       if (
         e instanceof RequestError &&
         !["NETWORK", "SERVICE_UNAVAILABLE"].includes(e.code)
       )
         pending.current = null;
       throw e;
+    } finally {
+      if (dialogue && dialogueRequest.current === dialogue) dialogueRequest.current = null;
     }
   }
   function enqueue(action?: Action, localRevision = input.current.revision) {
+    const requestedMode = modeRef.current, requestedEpoch = epoch.current;
     const run = tail.current.then(async () => {
       const previous = pending.current;
       if (previous) await deliver(previous);
@@ -425,9 +493,11 @@ export function LessonRoom({
         event: {
           eventId: crypto.randomUUID(),
           expectedRevision: snapshot.current.revision,
+          buddyMode: requestedMode,
           action,
         },
         localRevision,
+        epoch: requestedEpoch,
         token: ticket.current,
       };
       pending.current = job;
@@ -437,6 +507,7 @@ export function LessonRoom({
     return run.then(
       () => true,
       (err: RequestError) => {
+        if (requestedEpoch !== epoch.current && action && isTutorRequest(action)) return false;
         if (localRevision === input.current.revision)
           retryIntent.current = { action, revision: localRevision };
         if (mounted.current)
@@ -459,14 +530,19 @@ export function LessonRoom({
     interrupt();
     clearTimeout(timer.current);
     const revision = input.current.revision;
-    timer.current = setTimeout(() => {
+    timer.current = setTimeout(async () => {
       if (!validInput(lesson, next, true)) return;
+      if (dialogueRequest.current) {
+        await tail.current;
+        if (!mounted.current || revision !== input.current.revision || next === snapshot.current.answer) return;
+      }
       if (durable) queueLocal({ kind: "edit", value: next });
       else void enqueue({ kind: "edit", value: next }, revision);
     }, 420);
   }
   async function act(action: Action) {
-    if (busy) return;
+    if (busy || (modeRef.current === "OFF" && isTutorRequest(action))) return;
+    const requestedEpoch = epoch.current;
     clearTimeout(timer.current);
     interrupt();
     setShowWhy(action.kind === "worked");
@@ -491,6 +567,7 @@ export function LessonRoom({
       setBusy(true);
       await sync(owner);
       if (!mounted.current) return;
+      if (requestedEpoch !== epoch.current) { setBusy(false); return; }
       if (pendingEvents(owner, snapshot.current.id).length) {
         setBusy(false);
         setWarning({
@@ -505,11 +582,11 @@ export function LessonRoom({
       const local = predict(snapshot.current, action);
       previewed.current = input.current.revision;
       reward(local);
-      if (local.feedback === "correct") setShowWhy(true);
+      if (local.feedback === "correct") setShowWhy(modeRef.current === "GUIDED");
       setState(local.state);
       setFeedback(local.feedback);
       setExplanation(local.explanation);
-      if (local.plan) {
+      if (local.plan && allowGuide(action, requestedEpoch)) {
         setPlan(local.plan);
         setSource("static");
         setPlaying(true);
@@ -533,6 +610,10 @@ export function LessonRoom({
     interrupt();
     setDesk(false);
     if (durable && owner) {
+      if (dialogueRequest.current) {
+        dialogueRequest.current.abort();
+        await tail.current;
+      }
       if (
         !passed &&
         input.current.value !== snapshot.current.answer &&
@@ -572,7 +653,29 @@ export function LessonRoom({
       if (durable) queueLocal({ kind: "edit", value: input.current.value });
       else void enqueue({ kind: "edit", value: input.current.value });
   }
-  const maxHints = state.mode === "PRACTICE" ? 1 : 3;
+  const hintsUsed = state.stepHints ?? state.hintCount;
+  const marking = currentStep?.rubric ?? formative;
+  const buddyOn = state.mode !== "EXAM" && buddyMode !== "OFF";
+  const guided = buddyOn && buddyMode === "GUIDED";
+  const offer = quietOffer(buddyMode, state);
+  const visiblePlan = buddyOn && (guided || hadGuidance) ? plan : undefined;
+  const [substepValue, setSubstepValue] = useState("");
+  const substepPrompt = visiblePlan && !passed && hintsUsed > 0 && marking
+    ? ladderHint(lesson, marking, hintLevelOf(state), state.mode, state.answer).substepPrompt : undefined;
+  const observation =
+    feedback === "correct"
+      ? correctFeedback[lesson.widgetType]
+      : feedback === "incorrect" && marking
+        ? wrongAnswer(lesson, marking, state.answer).text
+        : undefined;
+  function explainAttempt() {
+    void act(hintsUsed ? { kind: "hint", again: true } : { kind: "hint" });
+  }
+  function checkSubstep() {
+    if (!substepValue.trim() || busy) return;
+    void act({ kind: "substep", value: substepValue.trim() });
+    setSubstepValue("");
+  }
   return (
     <main
       id="main"
@@ -594,7 +697,7 @@ export function LessonRoom({
           max={course?.steps.length ?? 1}
           value={(state.stepIndex ?? 0) + Number(passed)}
         />
-        {state.mode !== "EXAM" && (
+        {buddyOn && (
           <button
             className="icon-button"
             aria-label={voice ? "Mute tutor" : "Enable tutor voice"}
@@ -610,25 +713,17 @@ export function LessonRoom({
             <Icon name={voice ? "sound" : "mute"} />
           </button>
         )}
-        {!sampleToken && state.mode !== "EXAM" && !passed && (
-          <button
-            className="icon-button guide-toggle"
-            type="button"
-            aria-label="Ask EDEN tutor"
-            aria-expanded={desk}
-            disabled={!interactive}
-            onClick={() => {
+        {state.mode !== "EXAM" && (
+          <BuddyControls mode={buddyMode} select={selectMode} expanded={desk} reducedMotion={prefs?.reducedMotion}
+            speaking={voice && playing} onAsk={!sampleToken && !passed ? () => {
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();
               setDesk(!desk);
-            }}
-          >
-            <GuideFace />
-          </button>
+            } : undefined} />
         )}
       </header>
-      {desk && !passed && (
+      {buddyOn && desk && !passed && (
         <TutorDesk
           busy={busy}
           model={model}
@@ -656,6 +751,7 @@ export function LessonRoom({
         />
       )}
       <form
+        data-buddy-scene={lesson.id}
         className="lesson-body"
         onSubmit={(e) => {
           e.preventDefault();
@@ -669,13 +765,14 @@ export function LessonRoom({
             {course.steps.length}
           </p>
         )}
-        <h1>{lesson.prompt}</h1>
-        {!passed && state.mode !== "EXAM" && (
+        <h1 data-scene="lesson.question">{lesson.prompt}</h1>
+        {!passed && buddyOn && (
           <QuestionNarration
             key={lesson.id}
             control={narrator}
             lesson={lesson}
             voice={voice}
+            automatic={guided}
             prefs={prefs}
             available={!desk && !plan && !feedback}
           />
@@ -697,24 +794,44 @@ export function LessonRoom({
             onInspect={inspect}
             disabled={!interactive || passed}
           />
-          {plan && playing && (
+          {buddyOn && <SceneOverlay key={lesson.id + "/" + (state.stepIndex ?? 0)}
+            ref={overlay} stage={stage} targets={targets}
+            demo={lesson.widgetType === "fraction_shading" && state.mode !== "EXAM"}
+            reducedMotion={prefs?.reducedMotion} />}
+          {visiblePlan && playing && (
             <TutorPlayback
               key={playId}
-              plan={plan}
+              plan={visiblePlan}
+              context={teachingStep(lesson, hintLevelOf(state), visiblePlan)}
               stage={stage}
+              overlay={overlay}
               voice={voice}
               prefs={prefs}
-              speechAttempt={remoteVoice ? state.id : undefined}
+              speechAttempt={remoteVoice && !feedback ? state.id : undefined}
               paused={!playing}
               onFinish={onFinish}
             />
           )}
         </div>
         <div className="lesson-feedback">
-          {plan ? (
+          {offer && <BuddyOffer kind={offer} busy={busy} accept={() => void act({ kind: "hint", offer })}
+            dismiss={() => void act({ kind: "dismiss_offer" })} />}
+          {substepPrompt && <div>
+            <label>{substepPrompt}<input value={substepValue} maxLength={80} disabled={busy}
+              onChange={(e) => setSubstepValue(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); checkSubstep(); } }} /></label>
+            <button type="button" className="text-button" disabled={busy || !substepValue.trim()}
+              onClick={checkSubstep}>Check sub-step</button>
+          </div>}
+          {feedback === "incorrect" && visiblePlan && observation && (
+            <p className="retry" role="status">
+              {observation}
+            </p>
+          )}
+          {visiblePlan ? (
             <Caption
               source={source}
-              plan={plan}
+              plan={visiblePlan}
               playing={playing}
               onStop={() => {
                 setPlaying(false);
@@ -733,11 +850,7 @@ export function LessonRoom({
               >
                 {feedback === "correct" ? (
                   <>
-                    <Icon name="check" size={18} />{" "}
-                    {encouragement(
-                      (state.stepIndex ?? 0) + state.submissions - 1,
-                      state.completed,
-                    )}
+                    <Icon name="check" size={18} /> {observation ?? "Correct."}
                     {burst === state.id + "/" + state.revision && (
                       <span
                         className="spark-burst"
@@ -758,8 +871,12 @@ export function LessonRoom({
                 ) : state.completed ? (
                   "Exam submitted. Review your answer."
                 ) : (
-                  "Try again. " +
-                  ((currentStep?.rubric ?? formative)?.hints[0].caption ?? "")
+                  [
+                    observation,
+                    guided && marking && hintCaption(lesson, marking, 1, state.answer),
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
                 )}
               </p>
             )
@@ -780,11 +897,19 @@ export function LessonRoom({
               aria-label="Completion summary"
             >
               <h2>
-                {state.mode === "LEARN"
-                  ? "Lesson complete"
-                  : "Practice complete"}
+                {paths?.startingCheck
+                  ? "Starting check complete"
+                  : state.mode === "LEARN"
+                    ? "Lesson complete"
+                    : "Practice complete"}
               </h2>
-              <p>{course?.recap ?? baseLesson.title}</p>
+              <p>
+                {paths?.startingCheck
+                  ? state.submissions === 1 && state.hintCount === 0
+                    ? "You solved the starting question independently. Your roadmap highlights the activity for this skill."
+                    : "Continue to the highlighted activity to practise this skill with support."
+                  : (course?.recap ?? baseLesson.title)}
+              </p>
               {state.mode === "LEARN" && (
                 <small>
                   {xpPerLesson} XP for the first completion of this lesson.
@@ -898,6 +1023,7 @@ export function LessonRoom({
             <button
               className="button"
               key="check"
+              data-scene="lesson.check"
               type="submit"
               disabled={!interactive || busy || !validInput(lesson, value)}
             >
@@ -922,7 +1048,7 @@ export function LessonRoom({
                 Restart set
               </button>
             )}
-          {state.completed && explanation && !course && (
+          {passed && explanation && (
             <button
               type="button"
               className="text-button"
@@ -934,20 +1060,20 @@ export function LessonRoom({
             </button>
           )}
           {!passed &&
-            state.mode !== "EXAM" &&
-            (state.stepHints ?? state.hintCount) < maxHints &&
+            buddyOn &&
             (formative || value || state.submissions > 0) && (
               <button
                 type="button"
                 className="text-button"
                 disabled={!interactive || busy}
-                onClick={() => void act({ kind: "hint" })}
+                onClick={explainAttempt}
               >
-                Hint
+                {hintsUsed ? "I don’t get it" : "Hint"}
               </button>
             )}
           {!passed &&
-            state.mode === "LEARN" &&
+            buddyOn && state.mode === "LEARN" &&
+            marking &&
             state.submissions - (state.priorSubmissions ?? 0) >= 2 && (
               <button
                 type="button"
@@ -960,7 +1086,7 @@ export function LessonRoom({
             )}
         </div>
       </form>
-      {state.completed && state.score === 1 && state.mode !== "EXAM" && (
+      {buddyOn && state.completed && state.score === 1 && (
         <SpeakingPractice lesson={lesson} answer={state.answer} prefs={prefs} />
       )}
     </main>

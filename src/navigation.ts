@@ -70,17 +70,21 @@ export function lessonPaths(
   subject: string,
   track: string,
   mode: string,
+  startingLesson?: string,
 ) {
   const exercise = exercisePath(attempt);
   const subjectUrl = subjectPath(subject);
   const roadmap = (key: "lesson" | "after") =>
     subjectUrl + "?" + new URLSearchParams({ [key]: version, track });
   const onRoadmap = mode === "LEARN" && /^(?:course|lesson)-/.test(version);
-  const parent = onRoadmap
-    ? roadmap("lesson")
-    : "/practice?subject=" + encodeURIComponent(subject.replaceAll(" ", "-"));
+  const parent = startingLesson
+    ? subjectUrl + "?" + new URLSearchParams({ lesson: startingLesson, track })
+    : onRoadmap
+      ? roadmap("lesson")
+      : "/practice?subject=" + encodeURIComponent(subject.replaceAll(" ", "-"));
   return {
     exercise,
+    startingCheck: Boolean(startingLesson),
     overview: exercise + "/overview",
     parent,
     next: onRoadmap ? roadmap("after") : parent,

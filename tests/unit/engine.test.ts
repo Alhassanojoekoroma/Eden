@@ -15,17 +15,22 @@ import { authoredPlan, choosePlan } from "../../src/server/tutor";
 
 const { lesson, rubric } = angles;
 test("published tutor contract matches the executable schema", () => {
-  const structure = Object.fromEntries(Object.entries(publishedContract).filter(([key]) => key !== "$id" && key !== "description"));
-  assert.deepEqual(structure,z.toJSONSchema(planSchema));
+  const structure = Object.fromEntries(
+    Object.entries(publishedContract).filter(
+      ([key]) => key !== "$id" && key !== "description",
+    ),
+  );
+  assert.deepEqual(structure, z.toJSONSchema(planSchema));
 });
-test("40° diagnoses the missing angle and 50° earns a guided completion", () => {
+test("40° without a matched rule gets a hint and 50° earns a guided completion", () => {
   assert.equal(evaluate(lesson, rubric, "40"), false);
   const wrong = transition(emptyState("a", "LEARN"), lesson, rubric, {
     kind: "check",
     value: "40",
   });
-  assert.equal(wrong.outcome.misconception, "MISSING_ANGLE_SUM_ERROR");
-  assert.equal(wrong.offerHint, true);
+  assert.equal(wrong.outcome.misconceptionId, undefined);
+  assert.equal(wrong.outcome.eventType, "unmatched_wrong");
+  assert.ok(wrong.outcome.plan);
   const result = transition(wrong.outcome.state, lesson, rubric, {
     kind: "check",
     value: "50",
@@ -54,7 +59,7 @@ test("exam edits withhold evaluation; the final submission closes the exam", () 
   for (const kind of ["hint", "worked"] as const)
     assert.throws(
       () => transition(start, lesson, rubric, { kind }),
-      /unavailable/,
+      /No hints during an exam/,
     );
   const edit = transition(start, lesson, rubric, {
     kind: "edit",
@@ -191,4 +196,20 @@ test("an unavailable or untrusted model falls back to exactly the authored clue"
     assert.equal(result.source, "static");
     assert.equal(result.plan.expectedRevision, 2);
   }
+});
+
+test("unresolved requests show a different worked problem and reserve the current solution for a passed step", () => {
+  let state = emptyState("example", "LEARN");
+  for (const value of ["40", "45"])
+    state = transition(state, lesson, rubric, { kind: "check", value }).outcome
+      .state;
+  const example = transition(state, lesson, rubric, { kind: "worked" }).outcome;
+  assert.match(example.explanation!, /different angle problem/);
+  assert.doesNotMatch(example.explanation!, /50°|310°/);
+  assert.equal(example.state.completed, false);
+  const solved = transition(example.state, lesson, rubric, {
+    kind: "check",
+    value: "50",
+  }).outcome;
+  assert.equal(solved.explanation, rubric.explanation);
 });

@@ -1,17 +1,20 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Mode, Snapshot } from "@/lesson/contracts";
+import type { Mode, Snapshot, StartingCheck } from "@/lesson/contracts";
 import { exercisePath } from "@/navigation";
 import { send } from "./api";
 
 export function Launch({
   versionId,
+  startingCheck,
   label = "Start lesson",
   modes = false,
   initialMode = "LEARN",
-}: {
-  versionId: string;
+}: (
+  | { versionId: string; startingCheck?: never }
+  | { versionId?: never; startingCheck: StartingCheck }
+) & {
   label?: string;
   modes?: boolean;
   initialMode?: Mode;
@@ -27,11 +30,14 @@ export function Launch({
     setError("");
     key.current ||= crypto.randomUUID();
     try {
-      const result = await send<Snapshot>("/api/v1/attempts", {
-        lessonVersionId: versionId,
-        mode,
-        key: key.current,
-      });
+      const result = await send<Snapshot>(
+        "/api/v1/attempts",
+        startingCheck ?? {
+          lessonVersionId: versionId,
+          mode,
+          key: key.current,
+        },
+      );
       router.push(exercisePath(result.id));
     } catch (e) {
       setError((e as Error).message);

@@ -50,3 +50,9 @@ Every revised decision must include date, owner, alternatives, migration impact 
 | --- | --- |
 | ADR-024 · Immediate formative marking | Practice and learning use the same deterministic marking rules as the authenticated server. A learner-scoped device queue carries revision-checked events to the existing atomic attempt transaction. Timed mocks retain their separate, server-marked questions. |
 | ADR-025 · Versioned multi-step lessons | Original questions and lesson sequences reuse the existing versioned definitions, rubrics and attempt events. The launchers select isolated local Postgres. Candidate past-paper records stay in ignored staging. [Counts and verification](../docs/eden-presentation-status.md) |
+
+## 28 November 2026 · EDEN Buddy
+
+| Decision | Rationale and evidence |
+| --- | --- |
+| ADR-026 · Learner-controlled assistance | Guided is the default. Quiet offers authored help after repeated mistakes. Off cancels guidance. Signed-in students save their preference in their profile, and guests save it on their device. The microphone requires a separate student action. The supplied Rive animation follows registered lesson elements through a touch-transparent overlay with a static fallback. [Mode and pointer browser tests](../tests/browser/buddy.spec.ts) |

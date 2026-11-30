@@ -14,6 +14,11 @@ const hint = z.strictObject({
 export const stepRubricSchema = z.strictObject({
   expected: z.array(z.string()).min(1),
   misconception: z.string(),
+  substep: z.strictObject({ question: z.string().min(1).max(160), answer: z.string().min(1).max(80) }).optional(),
+  detectionRules: z.array(z.strictObject({
+    answer: z.string().min(1),
+    misconceptionId: z.string().min(1),
+  })).optional(),
   hints: z.array(hint).length(3),
   explanation: z.string(),
 });

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { StartingCheck } from "@/lesson/contracts";
 import type { RoadNode } from "@/server/roadmap";
 import { SubjectArt } from "./study-art";
 import { Icon } from "./brand";
@@ -10,15 +11,22 @@ export function Roadmap({
   subject,
   nodes,
   requested,
+  startingCheck,
+  resume,
   after,
 }: {
-  track: string;
+  track: StartingCheck["trackCode"];
+  startingCheck: { attemptId: string | null } | null;
+  resume?: string;
   subject: { name: string; code: string };
   nodes: RoadNode[];
   requested?: string;
   after?: string;
 }) {
-  const finished = nodes.find((n) => n.id === after);
+  const sameLesson = (version: string, target?: string) =>
+    target !== undefined &&
+    version.replace(/-v\d+$/, "") === target.replace(/-v\d+$/, "");
+  const finished = nodes.find((n) => sameLesson(n.id, after));
   const nextInTopic =
     finished &&
     nodes.find(
@@ -29,14 +37,18 @@ export function Roadmap({
         n.state !== "completed",
     );
   const first =
-    nodes.find(
-      (n) => n.id === requested || n.id.replace(/-v\d+$/, "") === requested,
-    ) ||
+    nodes.find((n) => sameLesson(n.id, requested)) ||
     nextInTopic ||
+    (finished &&
+      nodes
+        .slice(nodes.indexOf(finished) + 1)
+        .find((n) => !n.locked && n.state !== "completed")) ||
     (after &&
       nodes.find(
         (n) => n.id !== after && !n.locked && n.state !== "completed",
       )) ||
+    finished ||
+    nodes.find((n) => n.id.replace(/-v\d+$/, "") === resume && n.activeId) ||
     nodes.find((n) => n.activeId) ||
     nodes.find((n) => n.state === "current") ||
     nodes[0];
@@ -74,6 +86,29 @@ export function Roadmap({
             value={nodes.filter((n) => n.state === "completed").length}
           />
           <small>Original preview pathway</small>
+          {startingCheck && (
+            <details>
+              <summary>Optional starting check</summary>
+              <p>
+                Try one question from this subject, or start a lesson directly
+                on the roadmap.
+              </p>
+              {!startingCheck.attemptId ? (
+                <Launch
+                  startingCheck={{
+                    intent: "starting-check",
+                    trackCode: track,
+                    subjectCode: subject.code,
+                  }}
+                  label="Try the starting question"
+                />
+              ) : (
+                <Link href={"/lesson/" + startingCheck.attemptId}>
+                  Open your starting check
+                </Link>
+              )}
+            </details>
+          )}
         </aside>
         <section className="path-column" aria-label="Learning roadmap">
           {nodes.map((n, i) => (

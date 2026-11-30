@@ -4,6 +4,7 @@ import { StudyArt, SubjectArt } from "@/components/study-art";
 import { PublicExercise, type PublicDemo } from "@/components/public-exercise";
 import { sampleEnabled } from "@/server/sample";
 import { sessionId } from "@/server/session";
+import { publicBuddyPreferences } from "@/server/buddy-preferences";
 import { catalogue, visibleVersions } from "@/server/catalogue";
 import { database } from "@/server/db";
 import { angles, rubricSchema } from "@/server/content";
@@ -90,6 +91,7 @@ export default async function Landing() {
   const available = catalogResult.value,
     demos = sampleEnabled();
   const start = user ? "/home" : "/signup";
+  const buddy = await publicBuddyPreferences(user);
   const sections = (
     <>
       <a href="#exams">Exam tracks</a>
@@ -149,6 +151,7 @@ export default async function Landing() {
           </div>
           {demos ? (
             <PublicExercise
+              {...buddy}
               label="Try an interactive lesson"
               demos={[
                 {
@@ -228,7 +231,7 @@ export default async function Landing() {
             </p>
           </div>
           {labsResult.length ? (
-            <PublicExercise demos={labsResult} label="Experiment bench" />
+            <PublicExercise {...buddy} demos={labsResult} label="Experiment bench" />
           ) : (
             <div className="lab-empty">
               <SubjectArt subject="science" size={100} />

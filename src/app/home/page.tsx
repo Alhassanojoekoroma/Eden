@@ -3,9 +3,14 @@ import { pageUser } from "@/server/session";
 import { subjectsFor } from "@/server/roadmap";
 import { database } from "@/server/db";
 import { visibleVersions } from "@/server/catalogue";
+import {
+  startingCheckFilter,
+  startingCheckRequests,
+  startingLessonFor,
+} from "@/server/attempts";
 import { StudentShell } from "@/components/student-shell";
 import { SubjectArt } from "@/components/study-art";
-import { subjectPath, xpPerLesson } from "@/navigation";
+import { lessonPaths, subjectPath, xpPerLesson } from "@/navigation";
 import { Launch } from "@/components/launch";
 export default async function Home() {
   const { id } = await pageUser();
@@ -20,16 +25,30 @@ export default async function Home() {
         },
       },
     };
-  const [active, finished, total, streak] = await Promise.all([
+  const [recent, finished, total, streak] = await Promise.all([
     database().attempt.findFirst({
       where: {
         userId: id,
-        completedAt: null,
-        mode: "LEARN",
+        OR: [
+          { mode: "LEARN" },
+          { mode: "PRACTICE", startRequests: { some: startingCheckFilter } },
+        ],
         lessonVersion: eligible,
       },
       orderBy: { updatedAt: "desc" },
-      select: { id: true, lessonVersion: { select: { title: true } } },
+      select: {
+        id: true,
+        mode: true,
+        startRequests: startingCheckRequests,
+        completedAt: true,
+        lessonVersion: {
+          select: {
+            id: true,
+            title: true,
+            lesson: { select: { topic: { select: { subjectCode: true } } } },
+          },
+        },
+      },
     }),
     database().attempt.findMany({
       where: {
@@ -78,6 +97,8 @@ export default async function Home() {
       .filter((t) => t.subjectCode === code)
       .flatMap((t) => t.lessons),
   );
+  const active = recent && !recent.completedAt ? recent : null;
+  const lastSubject = recent?.lessonVersion.lesson.topic.subjectCode;
   const first = all.find((l) => !done.has(l.lessonId));
   return (
     <StudentShell active="/home">
@@ -93,6 +114,8 @@ export default async function Home() {
           <p className="eyebrow">Continue learning</p>
           <h2>
             {active?.lessonVersion.title ||
+              (lastSubject &&
+                subjects.find((s) => s.code === lastSubject)?.name) ||
               first?.title ||
               (all.length
                 ? "Your selected paths are complete"
@@ -102,6 +125,22 @@ export default async function Home() {
             <Link className="button" href={"/lesson/" + active.id}>
               Resume lesson
             </Link>
+          ) : recent && lastSubject ? (
+            <Link
+              className="button"
+              href={
+                lessonPaths(
+                  recent.id,
+                  recent.lessonVersion.id,
+                  lastSubject,
+                  track.code,
+                  recent.mode,
+                  startingLessonFor(recent.startRequests),
+                ).next
+              }
+            >
+              Continue on your roadmap
+            </Link>
           ) : first ? (
             <Launch versionId={first.id} />
           ) : (
@@ -110,7 +149,7 @@ export default async function Home() {
             </Link>
           )}
         </div>
-        <SubjectArt subject={profile.subjectCode} size={92} />
+        <SubjectArt subject={lastSubject ?? profile.subjectCode} size={92} />
       </section>
       <div className="section-line">
         <h2>My subjects</h2>
