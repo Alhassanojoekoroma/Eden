@@ -71,7 +71,7 @@ test("email-first WASSCE learner selects subjects, uses a live roadmap and resum
     .dragTo(page.locator("[data-eden-drop=word]"));
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(
-    page.getByText("Find the subject closest to the gap."),
+    page.getByText("Which subject must the missing word agree with?"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Ask EDEN tutor" }).click();
   await expect(page.getByText("Lesson guide · authored hints")).toBeVisible();
@@ -295,13 +295,15 @@ test("a WASSCE learner draws a segment using pointer and keyboard coordinates", 
   await page.mouse.click(first.x, first.y);
   await expect(page.getByLabel("Endpoint")).toHaveValue("1");
   await page.getByRole("button", { name: "Hint", exact: true }).click();
+  await expect(page.locator(".caption")).toContainText("What is the question asking you to find?");
+  await page.getByRole("button", { name: "I don’t get it", exact: true }).click();
   await expect(page.locator("svg.draw-cue")).toBeVisible();
   expect(
     await page
       .locator(".draw-cue polyline")
       .evaluate((p) => (p as SVGPolylineElement).getTotalLength()),
   ).toBeGreaterThan(40);
-  await page.getByRole("button", { name: "Hint", exact: true }).click();
+  await page.getByRole("button", { name: "I don’t get it", exact: true }).click();
   await expect(page.locator(".symbol-cue")).toHaveText("(x, y)");
   const x = page.getByRole("slider", { name: "x coordinate" }),
     y = page.getByRole("slider", { name: "y coordinate" });

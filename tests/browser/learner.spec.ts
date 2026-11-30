@@ -103,9 +103,9 @@ test("new Google OIDC identity, onboarding, graphical retry and progress on a fr
   await answer.focus();
   await page.keyboard.type("40");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("These angles make a full turn.")).toBeVisible();
+  await expect(page.getByText("Which marked sectors can you add before finding the missing angle?")).toBeVisible();
   await expect(page.getByTestId("tutor-pointer")).toBeVisible();
-  await expect(page.locator(".draw-cue polyline")).toBeVisible();
+  await expect(page.locator('[data-ring="full-turn-arc"]')).toBeVisible();
   await page.screenshot({ path: shots + "/angle-hint-mobile.png" });
   await expect(page.getByTestId("tutor-overlay")).toHaveCount(0);
   await page.getByRole("button", { name: "Replay hint" }).click();
@@ -280,7 +280,7 @@ test("fractions and English run through the learner catalogue and save separate 
   await page.getByRole("button", { name: "Start lesson", exact: true }).click();
   await page.getByRole("button", { name: "Shade part 1" }).click();
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByText("Look at the four equal parts.")).toBeVisible();
+  await expect(page.getByText("Which number tells you how many equal parts to shade?")).toBeVisible();
   await page.getByRole("button", { name: "Shade part 3" }).click();
   await page.getByRole("button", { name: "Shade part 4" }).click();
   await page.getByRole("button", { name: "Check", exact: true }).click();
@@ -340,7 +340,7 @@ test("slow script delivery enables input only when the first answer can be recor
   const answer = page.getByRole("textbox", { name: "Missing angle" });
   await answer.fill("40");
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.getByText("These angles make a full turn.")).toBeVisible();
+  await expect(page.getByText("Which marked sectors can you add before finding the missing angle?")).toBeVisible();
 });
 
 test("minimal lesson layout at phone, tablet, desktop and enlarged text", async ({
@@ -407,10 +407,10 @@ test("touch interaction, optional speech and a learner interrupt on an emulated 
     await input.fill("40");
     await page.getByRole("button", { name: "Check", exact: true }).tap();
     await expect(
-      page.getByText("These angles make a full turn."),
+      page.getByText("Which marked sectors can you add before finding the missing angle?"),
     ).toBeVisible();
     const logs = () => page.evaluate(() => window.edenSpeechChecks ?? []);
-    await expect.poll(logs).toContain("These angles make a full turn.");
+    await expect.poll(logs).toContain("Which marked sectors can you add before finding the missing angle?");
     await page.getByRole("button", { name: "Pause hint" }).tap();
     await expect(page.getByTestId("tutor-overlay")).toHaveCount(0);
     await expect.poll(logs).toContain("stopped");
@@ -424,7 +424,7 @@ test("touch interaction, optional speech and a learner interrupt on an emulated 
       page.getByRole("link", { name: "Continue", exact: true }),
     ).toBeVisible();
     expect(
-      (await logs()).filter((x) => x === "These angles make a full turn."),
+      (await logs()).filter((x) => x === "Which marked sectors can you add before finding the missing angle?"),
     ).toHaveLength(1);
   } finally {
     await context.close();
@@ -451,9 +451,11 @@ test("unsaved sample, reduced motion, interrupted delivery and accessible captio
   await expect(input).toHaveValue("40");
   await context.setOffline(false);
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByText("These angles make a full turn.")).toBeVisible();
-  await expect(page.locator(".outline-cue").first()).toBeVisible();
-  await expect(page.getByTestId("tutor-pointer")).toBeHidden();
+  await expect(page.getByText("Which marked sectors can you add before finding the missing angle?")).toBeVisible();
+  await expect(page.locator('[data-ring="full-turn-arc"]')).toBeVisible();
+  const pointer = page.getByTestId("tutor-pointer");
+  await expect(pointer).toBeVisible();
+  expect(await pointer.evaluate((node) => getComputedStyle(node).transitionDuration)).toBe("0s");
   await input.fill("50");
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.getByRole("link", { name: "Continue" })).toBeVisible();

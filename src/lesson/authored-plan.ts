@@ -29,9 +29,23 @@ export function ladderPlan(lesson: Lesson, rubric: Rubric, level: number, revisi
     type: hint.action.type === "point" ? "point_to" : "highlight",
     targetId: hint.action.targetId, durationMs: 780,
   });
+  // Keep the existing coordinate teaching aids at the matching ladder rungs.
+  if (lesson.widgetType === "graph" && level >= 1 && level <= 2) {
+    const frame = lesson.sceneObjects.find((target) => target.id === "graph-frame");
+    if (frame && level === 1 && frame.capabilities.includes("draw_path")) {
+      actions.push({ type: "draw_path", targetId: frame.id, points: [
+        { x: 28 / 246, y: 218 / 246 },
+        { x: 145 / 246, y: 218 / 246 },
+      ], durationMs: 820 });
+    }
+    if (frame && level === 2 && frame.capabilities.includes("set_expression") &&
+        frame.label === "(x, y)" && !namesSolution(frame.label, lesson, rubric)) {
+      actions.push({ type: "set_expression", targetId: frame.id, text: frame.label, durationMs: 900 });
+    }
+  }
   actions.push({ type: "pause_for_student" });
   const plan = { version: 1 as const, actionBatchId: batchId ?? crypto.randomUUID(), expectedRevision: revision, actions };
-  if (!hint.action) return questionOnlyPlan.parse(plan);
+  if (actions.length === 2) return questionOnlyPlan.parse(plan);
   if (!validatePlan(plan, lesson, revision, hint.text, mode)) throw Error("Invalid hint ladder plan");
   return plan;
 }

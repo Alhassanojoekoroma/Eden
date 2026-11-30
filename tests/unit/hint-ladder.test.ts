@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyState, type Action, type Snapshot } from "../../src/lesson/contracts";
 import { ladderHint } from "../../src/lesson/hint-ladder";
+import { ladderPlan } from "../../src/lesson/authored-plan";
+import type { Lesson } from "../../src/lesson/contracts";
 import { angles } from "../../src/server/content";
 import { transition } from "../../src/server/engine";
 import { changeMock, mockInput } from "../../src/server/mocks";
@@ -61,4 +63,18 @@ test("exam and timed mock servers reject tutor actions with the fixed exam messa
     assert.throws(() => check(emptyState("exam", "EXAM"), action), { message: "No hints during an exam" });
     await assert.rejects(changeMock("learner", "mock", mockInput.parse(action)), { message: "No hints during an exam" });
   }
+});
+
+test("graph ladder keeps authored coordinate cues without revealing the requested point", () => {
+  const graph: Lesson = {
+    id: "graph-test", version: 1, title: "Plot coordinates", prompt: "Plot the requested point.",
+    widgetType: "graph", maximum: 6, points: 1,
+    sceneObjects: [{ id: "graph-frame", label: "(x, y)", role: "graph", capabilities: ["point_to", "highlight", "draw_path", "set_expression"] }],
+  };
+  const rubric = { ...angles.rubric, expected: ["2,3"] };
+  const first = ladderPlan(graph, rubric, 1, 1, "LEARN", "", undefined, false);
+  const second = ladderPlan(graph, rubric, 2, 2, "LEARN", "", undefined, false);
+  assert.ok(first.actions.some((action) => action.type === "draw_path"));
+  assert.ok(second.actions.some((action) => action.type === "set_expression" && action.text === "(x, y)"));
+  assert.doesNotMatch(JSON.stringify([first.actions, second.actions]), /2,3/);
 });

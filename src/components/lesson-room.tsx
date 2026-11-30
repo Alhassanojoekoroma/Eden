@@ -312,7 +312,8 @@ export function LessonRoom({
       if (result.state.completed) {
         setValue(result.state.answer);
         input.current.value = result.state.answer;
-        if (sampleToken) router.refresh();
+        // The confirmed sample cookie is consumed by the result page; avoid
+        // refreshing this route while Continue is navigating.
       }
     }
   }
@@ -993,11 +994,10 @@ export function LessonRoom({
               onClick={
                 sampleToken
                   ? async (e) => {
-                      if (snapshot.current.completed) return;
                       e.preventDefault();
                       await tail.current;
-                      if (snapshot.current.completed)
-                        router.push("/sample/complete");
+                      if (snapshot.current.completed && mounted.current)
+                        window.location.assign("/sample/complete");
                     }
                   : undefined
               }

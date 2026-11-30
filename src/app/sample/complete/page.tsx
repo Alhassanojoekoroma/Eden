@@ -11,9 +11,13 @@ import { database } from "@/server/db";
 import { openSample, sampleCookie, sampleEnabled } from "@/server/sample";
 import { sessionId } from "@/server/session";
 
+// The result is a cookie-backed guest receipt, not a static page.
+export const dynamic = "force-dynamic";
 export default async function SampleComplete() {
   if (!sampleEnabled()) notFound();
-  const preview = openSample((await cookies()).get(sampleCookie)?.value);
+  const token = (await cookies()).get(sampleCookie)?.value;
+  if (!token) redirect("/sample");
+  const preview = openSample(token);
   if (!preview.state.completed) redirect("/sample");
 
   const user = await sessionId();

@@ -83,7 +83,7 @@ async function arrange(page: Page, l: Lesson, key: string) {
       String(l.volts / Number(key.split(",")[1])) + " A",
     );
   } else if (l.widgetType === "atom_balance") {
-    const selects = page.getByRole("combobox");
+    const selects = page.locator(".lab-canvas").getByRole("combobox");
     for (const [i, n] of key.split(",").entries())
       await selects.nth(i).selectOption(n);
     for (const row of await page.locator(".lab-canvas tbody tr").all())
@@ -474,7 +474,7 @@ test("question playback, automatic visual hints, hands-free follow-ups and one c
   await expect(page.getByTestId("tutor-pointer")).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => window.edenVoice.lines))
-    .toContain("These angles make a full turn.");
+    .toContain("Which marked sectors can you add before finding the missing angle?");
   expect(speechRequests).toEqual([]);
   const attemptId = new URL(page.url()).pathname.split("/").pop()!;
   const event = await db.attempt.findUniqueOrThrow({
@@ -556,7 +556,7 @@ test("a mobile learner keeps a primary starting subject and can take or skip a s
   await expect(
     page.getByText(/I’m unsure which step went wrong/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Why?", exact: true }).click();
+  await page.getByRole("button", { name: /^(Hint|I don’t get it)$/ }).click();
   await expect(page.locator(".reason")).toHaveCount(0);
   const checkPath = new URL(page.url()).pathname;
   await page.getByRole("button", { name: "Exit lesson" }).click();
@@ -616,13 +616,12 @@ test("wrong answers, Why, different worked examples and correct explanations use
   await expect(
     page.getByText(/With your angle, the sectors total 350°/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Why?", exact: true }).click();
-  await expect(
-    page.getByText("What do the four known angles add up to?"),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "I don’t get it", exact: true }).click();
+  await expect(page.locator(".caption")).toContainText("What is the sum of the marked angles?");
+  await expect(page.locator(".caption")).not.toContainText(/\b50\b/);
   await answer.fill("42");
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await page.getByRole("button", { name: "See a different example" }).click();
+  await page.getByRole("button", { name: "Show method" }).click();
   await expect(page.locator(".reason")).toContainText(
     "A different angle problem",
   );
