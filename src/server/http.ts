@@ -56,7 +56,7 @@ export function endpoint(action: (req: Request) => Promise<unknown>) {
     }
   };
 }
-export async function body<T>(req: Request, schema: ZodType<T>) {
+export async function body<T>(req: Request, schema: ZodType<T>, maxBytes = 4096) {
   const reader = req.body?.getReader();
   if (!reader) throw new AppError("INVALID_BODY", 422, "The request is empty.");
   const decoder = new TextDecoder();
@@ -66,7 +66,7 @@ export async function body<T>(req: Request, schema: ZodType<T>) {
     const part = await reader.read();
     if (part.done) break;
     size += part.value.byteLength;
-    if (size > 4096) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw new AppError("BODY_TOO_LARGE", 413, "The request is too large.");
     }
