@@ -160,6 +160,7 @@ export default async function Practice({
         {track.code} · <Link href="/onboarding">Change track</Link>
       </p>
       <h1>Practice bank</h1>
+      <Link className="subtle-link" href="/practice/simulations">Interactive physics and mathematics practice</Link>
       <nav className="filter-row" aria-label="Filter by subject">
         <Link href="/practice" aria-current={!subject ? "page" : undefined}>
           All subjects
