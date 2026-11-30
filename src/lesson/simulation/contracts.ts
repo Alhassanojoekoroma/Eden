@@ -34,6 +34,7 @@ export const tutorRequestSchema = z.strictObject({
   userMessage: z.string().trim().max(240).optional(),
   mode: z.enum(["check", "hint", "why", "remediate", "homework_review"]),
   imageBase64: z.string().max(1400000).optional(),
+  photoConsent: z.literal(true).optional(),
 });
 export type TutorRequest = z.infer<typeof tutorRequestSchema>;
 export type TutorResponse = {
@@ -42,4 +43,5 @@ export type TutorResponse = {
   canvasHighlight: { targetId: string; hintLabel: string; testPoints: { x: number; y: number }[] } | null;
   remediationDrill: { id: string; prompt: string; options: string[] } | null;
   actionSuggestions: string[];
+  reviewObservations?: string[];
 };

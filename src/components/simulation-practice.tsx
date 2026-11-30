@@ -67,12 +67,13 @@ function Diagram({state,highlight}:{state:SimulationState;highlight:boolean}){
  }};
  return <svg data-scene="focus-region" role="img" aria-label={state.engineType.replaceAll("_"," ")+" diagram"} viewBox="0 0 320 180" width="100%" style={{maxHeight:250,outline:highlight?"2px solid var(--accent)":undefined}}>{parts()}</svg>;
 }
-export function SimulationPractice({examLevel,buddyMode,audioEnabled}:{examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean}){
+export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview=false}:{examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean}){
  const [engine,setEngine]=useState<EngineType>("lever_moments");
  const [state,setState]=useState<SimulationState>();
  const [reply,setReply]=useState<TutorResponse>();
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[voice,setVoice]=useState(audioEnabled),[speaking,setSpeaking]=useState(false);
  const [drillDone,setDrillDone]=useState(false),[drillNotice,setDrillNotice]=useState("");
+ const [image,setImage]=useState<File>(),[consent,setConsent]=useState(false),[photoResult,setPhotoResult]=useState<TutorResponse>();
  const request=useRef<AbortController|null>(null);
  const output=useRef<ReturnType<typeof deviceSpeech>>(undefined);
  useEffect(()=>()=>{request.current?.abort();output.current?.stop();},[]);
@@ -88,6 +89,18 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled}:{examLevel
   const next={...state,attemptCount:state.attemptCount+(mode==="check"?1:0),lastAction:mode};
   const controller=new AbortController();request.current=controller;
   try{let result=await send<TutorResponse>("/api/tutor",{simulationState:next,mode},"POST",controller.signal);if(controller.signal.aborted)return;if(drillDone&&mode!=="remediate")result={...result,remediationDrill:null};setState(next);setReply(result);speak(result.speechText);}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
+ }
+ async function review(){
+  if(!state||!image||!consent||busy)return;
+  if(image.size>1000000||!["image/jpeg","image/png"].includes(image.type)){setNotice("Choose a PNG or JPEG under 1 MB.");return;}
+  setBusy(true);setNotice("");setPhotoResult(undefined);
+  const controller=new AbortController();request.current=controller;
+  try{
+    const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error("Could not read the photo."));reader.readAsDataURL(image);});
+    if(controller.signal.aborted)return;
+    const result=await send<TutorResponse>("/api/tutor",{simulationState:state,mode:"homework_review",imageBase64:data,photoConsent:true},"POST",controller.signal);
+    if(!controller.signal.aborted){setPhotoResult(result);setImage(undefined);setConsent(false);}
+  }catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
  }
  const drill=reply?.remediationDrill&&!drillDone?reply.remediationDrill:null;
  const tokens=String(state?.studentState.tokens??"").split(",").filter(Boolean);
@@ -108,6 +121,13 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled}:{examLevel
     <div className="filter-row">{!reply?.isCorrect&&<button className="button" disabled={busy} onClick={()=>void ask("check")}>Check</button>}
     {buddyMode!=="OFF"&&(reply?.isCorrect?<button className="text-button" disabled={busy} onClick={()=>void ask("why")}>Why?</button>:<><button className="text-button" disabled={busy} onClick={()=>void ask("hint")}>Hint</button><button className="text-button" disabled={busy} onClick={()=>void ask("remediate")}>This is too hard</button></>)}</div>}
     {drillNotice&&<p role="status">{drillNotice}</p>}
+    {photoReview&&buddyMode!=="OFF"&&<details><summary>Review handwritten working</summary><div className="form-stack">
+      <small>Local adult review only. Crop out names, faces and personal information. The selected photo is sent to the configured AI provider, whose retention terms apply.</small>
+      <label>Photo (PNG or JPEG, up to 1 MB)<input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e=>{setImage(e.target.files?.[0]);setPhotoResult(undefined);setConsent(false);}}/></label>
+      <label className="checkline"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I consent to send this cropped photo for review.</label>
+      <button className="outline-button" disabled={busy||!consent||!image} onClick={()=>void review()}>Review photo</button>
+      {photoResult&&<><p role="status">{photoResult.speechText}</p>{photoResult.reviewObservations?.map((line,i)=><p key={i}>{line}</p>)}<button className="text-button" disabled={busy} onClick={()=>void ask("hint")}>Review concept</button><button className="text-button" disabled={busy} onClick={()=>void ask("remediate")}>Work on a problem I missed</button></>}
+    </div></details>}
     <small>Generated practice is separate from your saved syllabus progress.</small>
   </div>}
  </section>;
