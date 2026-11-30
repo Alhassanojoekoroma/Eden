@@ -59,6 +59,13 @@ npx next dev --hostname 127.0.0.1 --port 3000
 
 Keep all real credentials in the private environment file. The checked-in example contains variable names only.
 
+## New interactive practice and optional voice
+
+- [Interactive practice and local photo review](docs/INTERACTIVE_REVIEW.md)
+- [ElevenLabs setup and daily limits](docs/ELEVENLABS_SETUP.md)
+
+This is a local review build; keep provider credentials private. Generated practice is not yet part of saved syllabus mastery. Run CI and review the new diagrams on your device before any public release.
+
 ## Learner routes
 
 | Destination | Routes |

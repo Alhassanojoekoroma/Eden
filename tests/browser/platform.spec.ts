@@ -19,6 +19,7 @@ async function signup(page: Page) {
   created.push(email);
   await page.goto("/");
   await page.getByRole("link", { name: "Get started" }).click();
+  await expect(page.getByRole("button", {name:"Create account",exact:true})).toBeEnabled();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password", { exact: true }).fill(password);
@@ -447,4 +448,31 @@ test("landing, account and path fit five viewports, keyboard, reduced motion and
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("generated practice uses signed physics questions, preserves the original during remediation and explains a solve",async({page,baseURL})=>{
+  await signup(page);await enroll(page,"BECE","Mathematics");
+  await page.goto("/practice/simulations");
+  await expect(page.getByRole("heading",{name:"Interactive practice"})).toBeVisible();
+  await page.getByLabel("Choose a topic").selectOption("pulley");
+  const generated=page.waitForResponse(r=>r.url().endsWith("/api/generate-question")&&r.request().method()==="POST");
+  await page.getByRole("button",{name:"Generate question"}).click();
+  const q=await (await generated).json();
+  expect(q.questionToken).toBeTruthy();
+  const heading=page.getByRole("heading",{name:q.promptText});
+  await expect(heading).toBeVisible();
+  const tampered=await page.request.post("/api/tutor",{headers:{Origin:baseURL!},data:{simulationState:{...q,questionToken:q.questionToken+"x"},mode:"check"}});
+  expect(tampered.status()).toBe(422);
+  await page.getByRole("button",{name:"Check",exact:true}).click();
+  await expect(page.getByText("How does sharing the load among the supporting ropes change the effort required?")).toBeVisible();
+  await page.getByRole("button",{name:"Check",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"One smaller step"})).toBeVisible();
+  await page.getByRole("button",{name:"Two",exact:true}).click();
+  await expect(heading).toBeVisible();
+  const effort=page.getByRole("slider",{name:/Effort/});
+  await effort.fill(String(Math.round(q.targetState.effortForceN*10)/10));
+  await page.getByRole("button",{name:"Check",exact:true}).click();
+  await expect(page.getByText("Well done! Your result satisfies the question.")).toBeVisible();
+  await page.getByRole("button",{name:"Why?",exact:true}).click();
+  await expect(page.getByText(/The ropes share the load/)).toBeVisible();
 });

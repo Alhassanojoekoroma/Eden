@@ -19,9 +19,9 @@ const options: {id:EngineType; title:string; subject:"Mathematics"|"Physics"|"In
 ];
 type Control={key:string;label:string;min:number;max:number;step:number};
 const controls:Record<EngineType,Control[]>={
- pulley:[{key:"effortForceN",label:"Effort (N)",min:0,max:1000,step:1},{key:"ropeDisplacementM",label:"Rope travel (m)",min:0,max:10,step:.1}],
- hydraulic_jack:[{key:"pumpForceN",label:"Pump force (N)",min:0,max:500,step:1},{key:"smallDisplacementM",label:"Small piston travel (m)",min:0,max:2,step:.1}],
- lever_moments:[{key:"effortForceN",label:"Effort (N)",min:0,max:500,step:1},{key:"effortDistanceM",label:"Effort arm (m)",min:1,max:4,step:.1}],
+ pulley:[{key:"effortForceN",label:"Effort (N)",min:0,max:1000,step:.1},{key:"ropeDisplacementM",label:"Rope travel (m)",min:0,max:10,step:.1}],
+ hydraulic_jack:[{key:"pumpForceN",label:"Pump force (N)",min:0,max:500,step:.1},{key:"smallDisplacementM",label:"Small piston travel (m)",min:0,max:2,step:.1}],
+ lever_moments:[{key:"effortForceN",label:"Effort (N)",min:0,max:500,step:.1},{key:"effortDistanceM",label:"Effort arm (m)",min:1,max:4,step:.1}],
  ohms_circuit:[{key:"targetResistanceOhms",label:"Equivalent resistance (Ω)",min:0,max:20,step:.01}],
  algebra_area:[{key:"linearCoefficient",label:"Coefficient of z",min:0,max:20,step:1},{key:"constant",label:"Constant",min:0,max:40,step:1}],
  coordinate_graph:[{key:"h",label:"Horizontal position",min:-6,max:6,step:1},{key:"k",label:"Vertical position",min:-6,max:6,step:1},{key:"r",label:"Radius",min:1,max:6,step:1}],
@@ -85,7 +85,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
  }
  function change(key:string,value:number|string){if(busy||!state)return;output.current?.stop();setSpeaking(false);setReply(undefined);setState({...state,studentState:{...state.studentState,[key]:value},lastAction:"edit"});}
  async function ask(mode:"check"|"hint"|"why"|"remediate"){
-  if(!state||busy)return;setBusy(true);setNotice("");setDrillNotice("");
+  if(!state||busy)return;if(state.attemptCount>=100&&mode==="check"){setNotice("Generate a new question to keep practicing.");return;}setBusy(true);setNotice("");setDrillNotice("");
   const next={...state,attemptCount:state.attemptCount+(mode==="check"?1:0),lastAction:mode};
   const controller=new AbortController();request.current=controller;
   try{let result=await send<TutorResponse>("/api/tutor",{simulationState:next,mode},"POST",controller.signal);if(controller.signal.aborted)return;if(drillDone&&mode!=="remediate")result={...result,remediationDrill:null};setState(next);setReply(result);speak(result.speechText);}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
