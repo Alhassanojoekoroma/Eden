@@ -469,8 +469,11 @@ test("generated practice uses signed physics questions, preserves the original d
   await expect(page.getByRole("heading",{name:"One smaller step"})).toBeVisible();
   await page.getByRole("button",{name:"Two",exact:true}).click();
   await expect(heading).toBeVisible();
-  const effort=page.getByRole("slider",{name:/Effort/});
-  await effort.fill(String(Math.round(q.targetState.effortForceN*10)/10));
+  const effort=page.getByRole("slider",{name:"Effort (N)",exact:true});
+  await expect(effort).toBeEnabled();
+  const chosen=String(Math.round(q.targetState.effortForceN*10)/10);
+  await effort.fill(chosen);
+  await expect(effort).toHaveValue(chosen);
   await page.getByRole("button",{name:"Check",exact:true}).click();
   await expect(page.getByText("Well done! Your result satisfies the question.")).toBeVisible();
   await page.getByRole("button",{name:"Why?",exact:true}).click();

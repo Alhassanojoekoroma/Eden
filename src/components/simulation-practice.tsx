@@ -113,7 +113,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
     {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood} pointDir={reply?.pointDir}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{setVoice(e.target.checked);if(!e.target.checked){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
     <h2>{state.promptText}</h2>
     <Diagram state={state} highlight={!!reply?.canvasHighlight}/>
-    <div className="form-stack">{controls[state.engineType].map(c=><label key={c.key}>{c.label}: <output>{Number(state.studentState[c.key]??c.min)}</output><input type="range" min={c.min} max={c.max} step={c.step} value={Number(state.studentState[c.key]??c.min)} disabled={busy||!!drill||!!reply?.isCorrect} onChange={e=>change(c.key,Number(e.target.value))}/></label>)}
+    <div className="form-stack">{controls[state.engineType].map(c=><label key={c.key}>{c.label}: <span>{Number(state.studentState[c.key]??c.min)}</span><input aria-label={c.label} type="range" min={c.min} max={c.max} step={c.step} value={Number(state.studentState[c.key]??c.min)} disabled={busy||!!drill||!!reply?.isCorrect} onChange={e=>change(c.key,Number(e.target.value))}/></label>)}
     {state.engineType==="token_slot"&&<div>{["gravity","force","mass"].map(token=><button className="outline-button" key={token} disabled={busy||!!drill||tokens.includes(token)||!!reply?.isCorrect} onClick={()=>change("tokens",[...tokens,token].join(","))}>{token}</button>)} <button className="text-button" disabled={busy||!!drill||!tokens.length||!!reply?.isCorrect} onClick={()=>change("tokens",tokens.slice(0,-1).join(","))}>Undo</button></div>}
     </div>
     {reply&&<p role="status">{reply.speechText}</p>}

@@ -35,7 +35,8 @@
     "mail:open": "tsx scripts/local-mail.ts",
     "content:presentation": "tsx scripts/presentation-content.ts",
     "content:review": "tsx scripts/review-content.ts",
-    "ops:status": "tsx scripts/pilot-status.ts"
+    "ops:status": "tsx scripts/pilot-status.ts",
+    "voice:check": "tsx scripts/voice-check.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "2.11.3",

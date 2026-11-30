@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import pg from "pg";
 import { parse } from "dotenv";
+import { localVoiceEnv } from "./local-voice-env.mjs";
 
 const action = process.argv[2] || "start";
 if (!["setup", "start", "present", "fixture", "mail"].includes(action))
@@ -45,14 +46,16 @@ if (
   local.AUTH_URL !== "http://localhost:3000"
 )
   throw Error("Expected a dedicated loopback development database.");
+const voice = localVoiceEnv();
 const env = {
   ...process.env,
   ...local,
+  ...voice,
   AUTH_URL: action === "present" ? "http://localhost:3001" : local.AUTH_URL,
   AUTH_GOOGLE_ID: "",
   AUTH_GOOGLE_SECRET: "",
   EDEN_TUTOR_PROVIDER: "static",
-  EDEN_TTS_MODE: local.EDEN_TTS_MODE || process.env.EDEN_TTS_MODE || "device",
+  EDEN_TTS_MODE: voice.EDEN_TTS_MODE || "device",
   EDEN_DEV_DB_HOST: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
