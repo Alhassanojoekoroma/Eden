@@ -1,0 +1,92 @@
+.ghost-token {
+  position: absolute;
+  background: var(--surface);
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+  padding: 0 0.5rem;
+  color: var(--accent);
+  animation: guide-slide 0.8s ease-in-out both;
+}
+@keyframes guide-slide {
+  to {
+    transform: translateX(var(--travel));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-token {
+    animation: none;
+  }
+}
+.room {
+  position: relative;
+}
+.room-bar .guide-toggle {
+  margin-left: 0;
+  flex: 0 0 auto;
+}
+.guide-toggle[aria-expanded="true"] {
+  background: var(--surface);
+}
+.desk {
+  position: relative;
+  width: min(100%, 430px);
+  margin: 10px auto 0;
+  padding: 14px 16px;
+  border: 1px solid #cfc6e1;
+  border-radius: 14px;
+  background: white;
+  text-align: left;
+}
+.desk-title,
+.desk-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.desk small {
+  color: var(--muted);
+  font-size: 0.79rem;
+}
+.desk form {
+  margin: 10px 0;
+}
+.desk label {
+  font-size: 0.86rem;
+}
+.desk input {
+  margin: 4px 0;
+}
+.desk .icon-button {
+  font-size: 1.3rem;
+}
+.moving-guide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform 0.42s ease-out;
+  pointer-events: none;
+}
+.room[data-reduce="true"] .moving-guide,
+.room[data-reduce="true"] .tutor-pointer {
+  display: none;
+}
+.room[data-reduce="true"] * {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+.room[data-reduce="true"] .draw-cue polyline {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .moving-guide {
+    display: none;
+  }
+}
+.tutor-composer { display:grid; grid-template-columns:minmax(0,1fr) 44px 44px; align-items:center; border:1px solid #aaa1be; border-radius:12px; padding:2px; margin:4px 0 8px; }
+.tutor-composer:focus-within {outline:2px solid var(--accent);outline-offset:2px;}
+.tutor-composer .tutor-input { border:0;outline:0;margin:0;min-width:0;padding:8px; }
+.tutor-composer .send-tutor { background:var(--accent);color:white;border-radius:9px; }.send-tutor:disabled {opacity:.5;}
+.desk .checkline input {width:18px;min-height:18px;height:18px;}.desk .checkline {display:flex;align-items:center;gap:.5rem;}
+.mic-state { font-size:.85rem;color:var(--accent); }.desk { max-height:min(58dvh,390px); overflow:auto; scroll-margin:12px; }
+@media(max-width:600px){.desk input { font-size:16px; }.desk { padding:10px 12px; }}

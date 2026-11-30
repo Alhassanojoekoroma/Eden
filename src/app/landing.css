@@ -1,0 +1,330 @@
+.public-header .wide-sections {
+  gap: 1.6rem;
+}
+.public-header nav {
+  gap: 1rem;
+}
+.public-header .header-start {
+  padding: 8px 16px;
+}
+.public-menu {
+  display: none;
+  position: relative;
+}
+.public-menu summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.public-hero {
+  grid-template-columns: 1.04fr 1fr;
+  gap: clamp(18px, 4vw, 70px);
+  padding: clamp(36px, 6vw, 90px) 0;
+}
+.public-section {
+  border-top: 1px solid var(--line);
+  padding: clamp(40px, 6vw, 86px) 0;
+  scroll-margin-top: 15px;
+}
+.public-section h2,
+.public-cta h2 {
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  letter-spacing: -0.035em;
+  margin: 0.55rem 0 1rem;
+}
+.public-section h3 {
+  font: 400 clamp(1.45rem, 2.4vw, 2rem) / 1.1 var(--serif);
+  margin: 1.5rem 0 0.6rem;
+}
+.public-section p,
+.public-footer p {
+  color: var(--muted);
+  max-width: 52ch;
+}
+.demo-panel {
+  background: #fff;
+  border: 1px solid #d6cfe2;
+  border-radius: 18px;
+  overflow: hidden;
+  min-width: 0;
+  align-self: center;
+}
+.demo-panel .demo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 0.75rem 1.1rem;
+  font-size: 0.8rem;
+  color: #51486b;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+.demo-top button {
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  border-radius: 7px;
+}
+.demo-top button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px #bbaed9;
+}
+.demo-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+  gap: 0.4rem;
+}
+.demo-title h3 {
+  font: 400 clamp(1.45rem, 2.6vw, 2.05rem) / 1.13 var(--serif);
+  margin: 0;
+}
+.demo-panel .canvas {
+  border-radius: 0;
+  min-height: 0;
+}
+.demo-panel .angle-drawing {
+  max-width: 232px;
+}
+.demo-panel .grid-canvas {
+  min-height: 0;
+}
+.demo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1rem;
+}
+.demo-panel .caption,
+.demo-caption,
+.demo-result {
+  margin: 0.65rem 1rem;
+}
+.demo-top > .icon-button {
+  margin-left: auto;
+}
+.demo-result {
+  font-size: 0.94rem;
+}
+.demo-caption {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.exam-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 2rem;
+}
+.exam-columns article {
+  padding: 0 1.5rem;
+  border-left: 1px solid var(--line);
+}
+.exam-columns article:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.exam-columns article > h3 {
+  color: var(--accent);
+  font-size: 2.75rem;
+  margin: 0 0 0.4rem;
+}
+.exam-columns strong {
+  font-size: 0.87rem;
+}
+.exam-columns p {
+  margin: 0.6rem 0;
+}
+.exam-columns ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.7rem;
+  padding: 0;
+  margin: 0.75rem 0;
+  color: #40394d;
+  font-size: 0.87rem;
+}
+.science-showcase,
+.journey,
+.local-section,
+.faq {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: clamp(24px, 6vw, 85px);
+  align-items: center;
+}
+.public-note {
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+.journey ol {
+  list-style: none;
+  counter-reset: road;
+  padding: 0;
+  margin: 0;
+}
+.journey li {
+  counter-increment: road;
+  position: relative;
+  padding: 0.5rem 0 1.2rem 3.15rem;
+  border-left: 1px solid #ccc2e1;
+  margin-left: 1rem;
+}
+.journey li:last-child {
+  border-left-color: transparent;
+}
+.journey li:before {
+  content: counter(road);
+  position: absolute;
+  left: -1.1rem;
+  top: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid #ccc2e1;
+}
+.journey strong {
+  font-size: 1.08rem;
+}
+.journey li p {
+  font-size: 0.94rem;
+}
+.local-section {
+  background: var(--surface);
+  margin-inline: clamp(-22px, -2vw, -8px);
+  padding-inline: clamp(16px, 3vw, 44px);
+  border-radius: 14px;
+  border: 0;
+}
+.faq {
+  align-items: start;
+}
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+.faq summary {
+  padding: 1rem 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.faq details p {
+  padding-bottom: 1rem;
+}
+.public-cta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 2.3rem 0;
+  border-top: 1px solid var(--line);
+}
+.public-footer {
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.6rem 0 2.5rem;
+}
+.public-footer nav {
+  display: grid;
+}
+.public-footer a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+.public-footer small {
+  display: block;
+  margin-top: 0.7rem;
+}
+.lab-empty {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 24px;
+}
+@media (max-width: 760px) {
+  .public-header .wide-sections {
+    display: none;
+  }
+  .public-menu {
+    display: block;
+  }
+  .public-menu div {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    min-width: 145px;
+    background: white;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    z-index: 5;
+  }
+  .public-menu div a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  .public-hero,
+  .science-showcase,
+  .journey,
+  .local-section,
+  .faq {
+    grid-template-columns: 1fr;
+  }
+  .exam-columns {
+    grid-template-columns: 1fr;
+  }
+  .exam-columns article,
+  .exam-columns article:first-child {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 1rem 0;
+  }
+  .exam-columns article:last-child {
+    border: 0;
+  }
+  .public-section h2 {
+    margin-top: 0.4rem;
+  }
+  .public-hero .lead {
+    margin-bottom: 1rem;
+  }
+}
+@media (max-width: 420px) {
+  .public-header {
+    gap: 5px;
+  }
+  .public-header .brand img {
+    width: 82px;
+    height: auto;
+  }
+  .public-header nav {
+    gap: 0.4rem;
+  }
+  .public-header .header-start {
+    padding: 7px 9px;
+  }
+  .public-menu {
+    font-size: 0.82rem;
+  }
+  .public-hero {
+    gap: 24px;
+  }
+  .demo-top {
+    padding: 0.6rem;
+  }
+  .public-footer nav {
+    font-size: 0.85rem;
+  }
+}

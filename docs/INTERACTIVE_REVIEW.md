@@ -1,0 +1,5 @@
+# Generated practice and photo review
+
+Open Practice → Interactive physics and mathematics practice (or /practice/simulations). The seven engines grade signed generated questions. The learner's current answer is kept while a prerequisite drill is shown. Generated practice does not award existing syllabus XP or mastery yet; the existing course and exam flows remain unchanged. Questions are original preview templates, not approved WAEC exam items.
+
+Optional photo review is restricted to local adult review mode. Set EDEN_PHOTO_REVIEW=enabled, EDEN_VISION_ENDPOINT to a supported HTTPS OpenAI-compatible chat-completions endpoint, EDEN_VISION_API_KEY and EDEN_VISION_MODEL in .local/development.env. No credentials are committed. Only explicitly consented cropped PNG/JPEG images under 1 MB are sent. The provider returns constrained step assessments, not final answers; model judgments are tentative and do not change grades. Provider retention and child privacy review are required before enabling this with actual students. Four photo requests per account per day. Without configuration, the upload control is unavailable.

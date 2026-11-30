@@ -1,0 +1,3751 @@
+{
+  "schemaVersion": "1.0",
+  "notice": "Original starter content, not official examination questions. Structural checks passed; educator review and actual renderer mapping required before publication. Numeric variants are deliberately counted as individual practice items, not complete lessons.",
+  "questionCount": 174,
+  "counts": {
+    "NPSE / Mathematics": 56,
+    "BECE / Mathematics": 21,
+    "WASSCE / Mathematics": 21,
+    "NPSE / Quantitative Reasoning": 5,
+    "NPSE / English": 18,
+    "BECE / English": 6,
+    "WASSCE / English": 6,
+    "NPSE / General Paper": 20,
+    "BECE / Integrated Science": 6,
+    "WASSCE / Chemistry": 10,
+    "NPSE / Verbal Reasoning": 5
+  },
+  "passages": [
+    {
+      "id": "garden-001",
+      "level": "NPSE",
+      "title": "The School Garden",
+      "text": "On Monday morning, the pupils of Class Six decided to clean their school garden. Mariama brought a watering can, while Ibrahim brought a hoe. Their teacher divided them into groups. Some pupils removed weeds, others planted vegetables, and the remaining pupils watered the plants. By midday, the garden looked beautiful. Their teacher praised them for working together."
+    }
+  ],
+  "questions": [
+    {
+      "id": "eden-original-0001",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Numbers",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "In 3,412,782, what is the value of the digit in the hundred-thousands place?",
+      "answer": "400000",
+      "explanation": "4 × 100,000 = 400,000.",
+      "hint": "Count places from the right, starting with ones.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0002",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Numbers",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "In 6,051,420, what is the value of the digit in the ten-thousands place?",
+      "answer": "50000",
+      "explanation": "5 × 10,000 = 50,000.",
+      "hint": "Count places from the right, starting with ones.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0003",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Numbers",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "In 2,780,451, what is the value of the digit in the millions place?",
+      "answer": "2000000",
+      "explanation": "2 × 1,000,000 = 2,000,000.",
+      "hint": "Count places from the right, starting with ones.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0004",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Numbers",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "In 9,036,712, what is the value of the digit in the thousands place?",
+      "answer": "6000",
+      "explanation": "6 × 1,000 = 6,000.",
+      "hint": "Count places from the right, starting with ones.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0005",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Numbers",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "In 1,508,204, what is the value of the digit in the hundreds place?",
+      "answer": "200",
+      "explanation": "2 × 100 = 200.",
+      "hint": "Count places from the right, starting with ones.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0006",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Numbers",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "In 8,091,034, what is the value of the digit in the ten-thousands place?",
+      "answer": "90000",
+      "explanation": "9 × 10,000 = 90,000.",
+      "hint": "Count places from the right, starting with ones.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0007",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Approximations",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Round 346,782 to the nearest 1,000.",
+      "answer": "347000",
+      "explanation": "The nearest multiple of 1,000 is 347,000.",
+      "hint": "Compare the two neighboring multiples.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0008",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Approximations",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Round 78,245 to the nearest 100.",
+      "answer": "78200",
+      "explanation": "The nearest multiple of 100 is 78,200.",
+      "hint": "Compare the two neighboring multiples.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0009",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Approximations",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Round 9,506 to the nearest 10.",
+      "answer": "9510",
+      "explanation": "The nearest multiple of 10 is 9,510.",
+      "hint": "Compare the two neighboring multiples.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0010",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Approximations",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Round 129,990 to the nearest 1,000.",
+      "answer": "130000",
+      "explanation": "The nearest multiple of 1,000 is 130,000.",
+      "hint": "Compare the two neighboring multiples.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0011",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Approximations",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Round 4,812 to the nearest 100.",
+      "answer": "4800",
+      "explanation": "The nearest multiple of 100 is 4,800.",
+      "hint": "Compare the two neighboring multiples.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0012",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Approximations",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Round 67,285 to the nearest 1,000.",
+      "answer": "67000",
+      "explanation": "The nearest multiple of 1,000 is 67,000.",
+      "hint": "Compare the two neighboring multiples.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0013",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Fractions",
+      "difficulty": "foundation",
+      "type": "fraction",
+      "prompt": "Simplify 18/24 to lowest terms.",
+      "answer": "3/4",
+      "explanation": "Divide numerator and denominator by 6.",
+      "hint": "Find their highest common factor.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "requireReduced": true
+      }
+    },
+    {
+      "id": "eden-original-0014",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Fractions",
+      "difficulty": "foundation",
+      "type": "fraction",
+      "prompt": "Simplify 12/30 to lowest terms.",
+      "answer": "2/5",
+      "explanation": "Divide numerator and denominator by 6.",
+      "hint": "Find their highest common factor.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "requireReduced": true
+      }
+    },
+    {
+      "id": "eden-original-0015",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Fractions",
+      "difficulty": "foundation",
+      "type": "fraction",
+      "prompt": "Simplify 24/36 to lowest terms.",
+      "answer": "2/3",
+      "explanation": "Divide numerator and denominator by 12.",
+      "hint": "Find their highest common factor.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "requireReduced": true
+      }
+    },
+    {
+      "id": "eden-original-0016",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Fractions",
+      "difficulty": "foundation",
+      "type": "fraction",
+      "prompt": "Simplify 15/25 to lowest terms.",
+      "answer": "3/5",
+      "explanation": "Divide numerator and denominator by 5.",
+      "hint": "Find their highest common factor.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "requireReduced": true
+      }
+    },
+    {
+      "id": "eden-original-0017",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Fractions",
+      "difficulty": "foundation",
+      "type": "fraction",
+      "prompt": "Simplify 21/35 to lowest terms.",
+      "answer": "3/5",
+      "explanation": "Divide numerator and denominator by 7.",
+      "hint": "Find their highest common factor.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "requireReduced": true
+      }
+    },
+    {
+      "id": "eden-original-0018",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Fractions",
+      "difficulty": "foundation",
+      "type": "fraction",
+      "prompt": "Simplify 16/40 to lowest terms.",
+      "answer": "2/5",
+      "explanation": "Divide numerator and denominator by 8.",
+      "hint": "Find their highest common factor.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "requireReduced": true
+      }
+    },
+    {
+      "id": "eden-original-0019",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 35% of 240 pupils.",
+      "answer": "84",
+      "explanation": "35/100 × 240 = 84.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0020",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 25% of 360 pupils.",
+      "answer": "90",
+      "explanation": "25/100 × 360 = 90.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0021",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 15% of 200 pupils.",
+      "answer": "30",
+      "explanation": "15/100 × 200 = 30.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0022",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 60% of 450 pupils.",
+      "answer": "270",
+      "explanation": "60/100 × 450 = 270.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0023",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 12% of 250 pupils.",
+      "answer": "30",
+      "explanation": "12/100 × 250 = 30.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0024",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 45% of 160 pupils.",
+      "answer": "72",
+      "explanation": "45/100 × 160 = 72.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0025",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 75% of 120 pupils.",
+      "answer": "90",
+      "explanation": "75/100 × 120 = 90.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0026",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Percentages",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find 20% of 340 pupils.",
+      "answer": "68",
+      "explanation": "20/100 × 340 = 68.",
+      "hint": "Divide the percentage by 100, then multiply.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0027",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Angles",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Two adjacent angles form a straight line. One is 65°. Find the other in degrees.",
+      "answer": "115",
+      "explanation": "180 − 65 = 115.",
+      "hint": "Angles on a straight line add to 180 degrees.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0028",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Angles",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Two adjacent angles form a straight line. One is 42°. Find the other in degrees.",
+      "answer": "138",
+      "explanation": "180 − 42 = 138.",
+      "hint": "Angles on a straight line add to 180 degrees.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0029",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Angles",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Two adjacent angles form a straight line. One is 128°. Find the other in degrees.",
+      "answer": "52",
+      "explanation": "180 − 128 = 52.",
+      "hint": "Angles on a straight line add to 180 degrees.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0030",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Angles",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Two adjacent angles form a straight line. One is 97°. Find the other in degrees.",
+      "answer": "83",
+      "explanation": "180 − 97 = 83.",
+      "hint": "Angles on a straight line add to 180 degrees.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0031",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Angles",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Two adjacent angles form a straight line. One is 36°. Find the other in degrees.",
+      "answer": "144",
+      "explanation": "180 − 36 = 144.",
+      "hint": "Angles on a straight line add to 180 degrees.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0032",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Angles",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Two adjacent angles form a straight line. One is 81°. Find the other in degrees.",
+      "answer": "99",
+      "explanation": "180 − 81 = 99.",
+      "hint": "Angles on a straight line add to 180 degrees.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0033",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A rectangular garden is 8 m long and 5 m wide. Find its area in square metres.",
+      "answer": "40",
+      "explanation": "Area = 8 × 5 = 40 m².",
+      "hint": "Multiply length by width.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0034",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find the perimeter in metres of a rectangle with sides 8 m and 5 m.",
+      "answer": "26",
+      "explanation": "Perimeter = 2 × (8 + 5) = 26 m.",
+      "hint": "Add all four sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0035",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A rectangular garden is 12 m long and 7 m wide. Find its area in square metres.",
+      "answer": "84",
+      "explanation": "Area = 12 × 7 = 84 m².",
+      "hint": "Multiply length by width.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0036",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find the perimeter in metres of a rectangle with sides 12 m and 7 m.",
+      "answer": "38",
+      "explanation": "Perimeter = 2 × (12 + 7) = 38 m.",
+      "hint": "Add all four sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0037",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A rectangular garden is 9 m long and 4 m wide. Find its area in square metres.",
+      "answer": "36",
+      "explanation": "Area = 9 × 4 = 36 m².",
+      "hint": "Multiply length by width.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0038",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find the perimeter in metres of a rectangle with sides 9 m and 4 m.",
+      "answer": "26",
+      "explanation": "Perimeter = 2 × (9 + 4) = 26 m.",
+      "hint": "Add all four sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0039",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A rectangular garden is 15 m long and 6 m wide. Find its area in square metres.",
+      "answer": "90",
+      "explanation": "Area = 15 × 6 = 90 m².",
+      "hint": "Multiply length by width.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0040",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find the perimeter in metres of a rectangle with sides 15 m and 6 m.",
+      "answer": "42",
+      "explanation": "Perimeter = 2 × (15 + 6) = 42 m.",
+      "hint": "Add all four sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0041",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A rectangular garden is 11 m long and 8 m wide. Find its area in square metres.",
+      "answer": "88",
+      "explanation": "Area = 11 × 8 = 88 m².",
+      "hint": "Multiply length by width.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0042",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Area and perimeter",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Find the perimeter in metres of a rectangle with sides 11 m and 8 m.",
+      "answer": "38",
+      "explanation": "Perimeter = 2 × (11 + 8) = 38 m.",
+      "hint": "Add all four sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0043",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Factors and multiples",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Find the HCF of 12, 18 and 30.",
+      "answer": "6",
+      "explanation": "6 divides all three numbers and no larger common factor does.",
+      "hint": "List common factors or use prime factorization.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0044",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Factors and multiples",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Find the HCF of 15, 25 and 40.",
+      "answer": "5",
+      "explanation": "5 divides all three numbers and no larger common factor does.",
+      "hint": "List common factors or use prime factorization.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0045",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Factors and multiples",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Find the HCF of 16, 24 and 40.",
+      "answer": "8",
+      "explanation": "8 divides all three numbers and no larger common factor does.",
+      "hint": "List common factors or use prime factorization.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0046",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Factors and multiples",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Find the HCF of 18, 27 and 45.",
+      "answer": "9",
+      "explanation": "9 divides all three numbers and no larger common factor does.",
+      "hint": "List common factors or use prime factorization.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0047",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Factors and multiples",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Find the HCF of 21, 35 and 49.",
+      "answer": "7",
+      "explanation": "7 divides all three numbers and no larger common factor does.",
+      "hint": "List common factors or use prime factorization.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0048",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Commerce",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A trader buys an item for NLe 12 and sells it for NLe 18. Find the profit in leones.",
+      "answer": "6",
+      "explanation": "Profit = selling price − cost price = 6.",
+      "hint": "Subtract the cost from the selling price.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0049",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Commerce",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A trader buys an item for NLe 45 and sells it for NLe 60. Find the profit in leones.",
+      "answer": "15",
+      "explanation": "Profit = selling price − cost price = 15.",
+      "hint": "Subtract the cost from the selling price.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0050",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Commerce",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A trader buys an item for NLe 80 and sells it for NLe 95. Find the profit in leones.",
+      "answer": "15",
+      "explanation": "Profit = selling price − cost price = 15.",
+      "hint": "Subtract the cost from the selling price.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0051",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Commerce",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A trader buys an item for NLe 25 and sells it for NLe 32. Find the profit in leones.",
+      "answer": "7",
+      "explanation": "Profit = selling price − cost price = 7.",
+      "hint": "Subtract the cost from the selling price.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0052",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Commerce",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A trader buys an item for NLe 100 and sells it for NLe 125. Find the profit in leones.",
+      "answer": "25",
+      "explanation": "Profit = selling price − cost price = 25.",
+      "hint": "Subtract the cost from the selling price.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0053",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Volume and capacity",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A box measures 4 cm by 3 cm by 2 cm. Find its volume in cubic centimetres.",
+      "answer": "24",
+      "explanation": "Multiply all three dimensions: 4 × 3 × 2 = 24.",
+      "hint": "Volume counts unit cubes.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0054",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Volume and capacity",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A box measures 5 cm by 4 cm by 3 cm. Find its volume in cubic centimetres.",
+      "answer": "60",
+      "explanation": "Multiply all three dimensions: 5 × 4 × 3 = 60.",
+      "hint": "Volume counts unit cubes.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0055",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Volume and capacity",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A box measures 6 cm by 2 cm by 4 cm. Find its volume in cubic centimetres.",
+      "answer": "48",
+      "explanation": "Multiply all three dimensions: 6 × 2 × 4 = 48.",
+      "hint": "Volume counts unit cubes.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0056",
+      "level": "NPSE",
+      "subject": "Mathematics",
+      "topic": "Volume and capacity",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A box measures 7 cm by 3 cm by 2 cm. Find its volume in cubic centimetres.",
+      "answer": "42",
+      "explanation": "Multiply all three dimensions: 7 × 3 × 2 = 42.",
+      "hint": "Volume counts unit cubes.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0057",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 2x + 3 = 11.",
+      "answer": "4",
+      "explanation": "Subtract 3: 2x = 8. Divide by 2: x = 4.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0058",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 3x + 5 = 26.",
+      "answer": "7",
+      "explanation": "Subtract 5: 3x = 21. Divide by 3: x = 7.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0059",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 4x + 2 = 26.",
+      "answer": "6",
+      "explanation": "Subtract 2: 4x = 24. Divide by 4: x = 6.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0060",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 5x + 8 = 23.",
+      "answer": "3",
+      "explanation": "Subtract 8: 5x = 15. Divide by 5: x = 3.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0061",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 6x + 4 = 34.",
+      "answer": "5",
+      "explanation": "Subtract 4: 6x = 30. Divide by 6: x = 5.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0062",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 7x + 9 = 23.",
+      "answer": "2",
+      "explanation": "Subtract 9: 7x = 14. Divide by 7: x = 2.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0063",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 8x + 6 = 38.",
+      "answer": "4",
+      "explanation": "Subtract 6: 8x = 32. Divide by 8: x = 4.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0064",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 9x + 1 = 28.",
+      "answer": "3",
+      "explanation": "Subtract 1: 9x = 27. Divide by 9: x = 3.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0065",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 3x + 8 = 35.",
+      "answer": "9",
+      "explanation": "Subtract 8: 3x = 27. Divide by 3: x = 9.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0066",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Linear equations",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "Solve 4x + 7 = 27.",
+      "answer": "5",
+      "explanation": "Subtract 7: 4x = 20. Divide by 4: x = 5.",
+      "hint": "Perform the same inverse operation on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0067",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Pythagoras",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A right triangle has perpendicular sides 3 cm and 4 cm. Find the hypotenuse in centimetres.",
+      "answer": "5",
+      "explanation": "c² = 9 + 16 = 25; c = 5.",
+      "hint": "Use a² + b² = c².",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0068",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Pythagoras",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A right triangle has perpendicular sides 5 cm and 12 cm. Find the hypotenuse in centimetres.",
+      "answer": "13",
+      "explanation": "c² = 25 + 144 = 169; c = 13.",
+      "hint": "Use a² + b² = c².",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0069",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Pythagoras",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A right triangle has perpendicular sides 8 cm and 15 cm. Find the hypotenuse in centimetres.",
+      "answer": "17",
+      "explanation": "c² = 64 + 225 = 289; c = 17.",
+      "hint": "Use a² + b² = c².",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0070",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Pythagoras",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A right triangle has perpendicular sides 7 cm and 24 cm. Find the hypotenuse in centimetres.",
+      "answer": "25",
+      "explanation": "c² = 49 + 576 = 625; c = 25.",
+      "hint": "Use a² + b² = c².",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0071",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Pythagoras",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A right triangle has perpendicular sides 9 cm and 12 cm. Find the hypotenuse in centimetres.",
+      "answer": "15",
+      "explanation": "c² = 81 + 144 = 225; c = 15.",
+      "hint": "Use a² + b² = c².",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0072",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Pythagoras",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "A right triangle has perpendicular sides 12 cm and 16 cm. Find the hypotenuse in centimetres.",
+      "answer": "20",
+      "explanation": "c² = 144 + 256 = 400; c = 20.",
+      "hint": "Use a² + b² = c².",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0073",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Algebraic expressions",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Evaluate 2x + 4 when x = 18.",
+      "answer": "40",
+      "explanation": "Substitute: 2 × 18 + 4 = 40.",
+      "hint": "Replace x with its given value.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0074",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Algebraic expressions",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Evaluate 3x + 5 when x = 24.",
+      "answer": "77",
+      "explanation": "Substitute: 3 × 24 + 5 = 77.",
+      "hint": "Replace x with its given value.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0075",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Algebraic expressions",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Evaluate 4x + 7 when x = 33.",
+      "answer": "139",
+      "explanation": "Substitute: 4 × 33 + 7 = 139.",
+      "hint": "Replace x with its given value.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0076",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Algebraic expressions",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Evaluate 5x + 8 when x = 39.",
+      "answer": "203",
+      "explanation": "Substitute: 5 × 39 + 8 = 203.",
+      "hint": "Replace x with its given value.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0077",
+      "level": "BECE",
+      "subject": "Mathematics",
+      "topic": "Algebraic expressions",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Evaluate 2x + 7 when x = 36.",
+      "answer": "79",
+      "explanation": "Substitute: 2 × 36 + 7 = 79.",
+      "hint": "Replace x with its given value.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0078",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 5x + 6 = 0. Give both roots.",
+      "answer": [
+        "2",
+        "3"
+      ],
+      "explanation": "Factor as (x − 2)(x − 3) = 0, so x = 2 or 3.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0079",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 7x + 12 = 0. Give both roots.",
+      "answer": [
+        "3",
+        "4"
+      ],
+      "explanation": "Factor as (x − 3)(x − 4) = 0, so x = 3 or 4.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0080",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 6x + 5 = 0. Give both roots.",
+      "answer": [
+        "1",
+        "5"
+      ],
+      "explanation": "Factor as (x − 1)(x − 5) = 0, so x = 1 or 5.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0081",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 10x + 24 = 0. Give both roots.",
+      "answer": [
+        "4",
+        "6"
+      ],
+      "explanation": "Factor as (x − 4)(x − 6) = 0, so x = 4 or 6.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0082",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 9x + 14 = 0. Give both roots.",
+      "answer": [
+        "2",
+        "7"
+      ],
+      "explanation": "Factor as (x − 2)(x − 7) = 0, so x = 2 or 7.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0083",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 13x + 40 = 0. Give both roots.",
+      "answer": [
+        "5",
+        "8"
+      ],
+      "explanation": "Factor as (x − 5)(x − 8) = 0, so x = 5 or 8.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0084",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 10x + 9 = 0. Give both roots.",
+      "answer": [
+        "1",
+        "9"
+      ],
+      "explanation": "Factor as (x − 1)(x − 9) = 0, so x = 1 or 9.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0085",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 10x + 21 = 0. Give both roots.",
+      "answer": [
+        "3",
+        "7"
+      ],
+      "explanation": "Factor as (x − 3)(x − 7) = 0, so x = 3 or 7.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0086",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 13x + 36 = 0. Give both roots.",
+      "answer": [
+        "4",
+        "9"
+      ],
+      "explanation": "Factor as (x − 4)(x − 9) = 0, so x = 4 or 9.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0087",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Quadratic equations",
+      "difficulty": "application",
+      "type": "unordered_set",
+      "prompt": "Solve x² − 13x + 42 = 0. Give both roots.",
+      "answer": [
+        "6",
+        "7"
+      ],
+      "explanation": "Factor as (x − 6)(x − 7) = 0, so x = 6 or 7.",
+      "hint": "Find two numbers with the given sum and product.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0088",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Graphs",
+      "difficulty": "application",
+      "type": "ordered_pair",
+      "prompt": "Find the vertex of y = (x − (2))² + (1).",
+      "answer": [
+        "2",
+        "1"
+      ],
+      "explanation": "Vertex form y = (x − h)² + k gives (2, 1).",
+      "hint": "Identify h and k in vertex form.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0089",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Graphs",
+      "difficulty": "application",
+      "type": "ordered_pair",
+      "prompt": "Find the vertex of y = (x − (-3))² + (4).",
+      "answer": [
+        "-3",
+        "4"
+      ],
+      "explanation": "Vertex form y = (x − h)² + k gives (-3, 4).",
+      "hint": "Identify h and k in vertex form.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0090",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Graphs",
+      "difficulty": "application",
+      "type": "ordered_pair",
+      "prompt": "Find the vertex of y = (x − (5))² + (-2).",
+      "answer": [
+        "5",
+        "-2"
+      ],
+      "explanation": "Vertex form y = (x − h)² + k gives (5, -2).",
+      "hint": "Identify h and k in vertex form.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0091",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Graphs",
+      "difficulty": "application",
+      "type": "ordered_pair",
+      "prompt": "Find the vertex of y = (x − (-1))² + (-5).",
+      "answer": [
+        "-1",
+        "-5"
+      ],
+      "explanation": "Vertex form y = (x − h)² + k gives (-1, -5).",
+      "hint": "Identify h and k in vertex form.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0092",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Graphs",
+      "difficulty": "application",
+      "type": "ordered_pair",
+      "prompt": "Find the vertex of y = (x − (4))² + (0).",
+      "answer": [
+        "4",
+        "0"
+      ],
+      "explanation": "Vertex form y = (x − h)² + k gives (4, 0).",
+      "hint": "Identify h and k in vertex form.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0093",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Graphs",
+      "difficulty": "application",
+      "type": "ordered_pair",
+      "prompt": "Find the vertex of y = (x − (6))² + (3).",
+      "answer": [
+        "6",
+        "3"
+      ],
+      "explanation": "Vertex form y = (x − h)² + k gives (6, 3).",
+      "hint": "Identify h and k in vertex form.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0094",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Sequences",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "An arithmetic sequence starts at 3 with common difference 4. Find term 10.",
+      "answer": "39",
+      "explanation": "aₙ = 3 + (10 − 1) × 4 = 39.",
+      "hint": "Use aₙ = a + (n−1)d.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0095",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Sequences",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "An arithmetic sequence starts at 5 with common difference 3. Find term 12.",
+      "answer": "38",
+      "explanation": "aₙ = 5 + (12 − 1) × 3 = 38.",
+      "hint": "Use aₙ = a + (n−1)d.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0096",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Sequences",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "An arithmetic sequence starts at 8 with common difference 6. Find term 8.",
+      "answer": "50",
+      "explanation": "aₙ = 8 + (8 − 1) × 6 = 50.",
+      "hint": "Use aₙ = a + (n−1)d.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0097",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Sequences",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "An arithmetic sequence starts at 10 with common difference 2. Find term 15.",
+      "answer": "38",
+      "explanation": "aₙ = 10 + (15 − 1) × 2 = 38.",
+      "hint": "Use aₙ = a + (n−1)d.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0098",
+      "level": "WASSCE",
+      "subject": "Mathematics",
+      "topic": "Sequences",
+      "difficulty": "application",
+      "type": "numeric",
+      "prompt": "An arithmetic sequence starts at 7 with common difference 5. Find term 9.",
+      "answer": "47",
+      "explanation": "aₙ = 7 + (9 − 1) × 5 = 47.",
+      "hint": "Use aₙ = a + (n−1)d.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0099",
+      "level": "NPSE",
+      "subject": "Quantitative Reasoning",
+      "topic": "Number sequences",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Complete the pattern: 3, 7, 11, 15, __.",
+      "answer": "19",
+      "explanation": "Each term increases by 4.",
+      "hint": "Subtract neighboring terms.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0100",
+      "level": "NPSE",
+      "subject": "Quantitative Reasoning",
+      "topic": "Number sequences",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Complete the pattern: 5, 11, 17, 23, __.",
+      "answer": "29",
+      "explanation": "Each term increases by 6.",
+      "hint": "Subtract neighboring terms.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0101",
+      "level": "NPSE",
+      "subject": "Quantitative Reasoning",
+      "topic": "Number sequences",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Complete the pattern: 2, 11, 20, 29, __.",
+      "answer": "38",
+      "explanation": "Each term increases by 9.",
+      "hint": "Subtract neighboring terms.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0102",
+      "level": "NPSE",
+      "subject": "Quantitative Reasoning",
+      "topic": "Number sequences",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Complete the pattern: 10, 13, 16, 19, __.",
+      "answer": "22",
+      "explanation": "Each term increases by 3.",
+      "hint": "Subtract neighboring terms.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0103",
+      "level": "NPSE",
+      "subject": "Quantitative Reasoning",
+      "topic": "Number sequences",
+      "difficulty": "foundation",
+      "type": "numeric",
+      "prompt": "Complete the pattern: 8, 15, 22, 29, __.",
+      "answer": "36",
+      "explanation": "Each term increases by 7.",
+      "hint": "Subtract neighboring terms.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0104",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Tenses",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Aminata ___ to school every morning.",
+      "answer": "o2",
+      "explanation": "A singular third-person subject takes goes in the simple present.",
+      "hint": "Identify the subject.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "go"
+        },
+        {
+          "id": "o2",
+          "text": "goes"
+        },
+        {
+          "id": "o3",
+          "text": "going"
+        },
+        {
+          "id": "o4",
+          "text": "gone"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0105",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Synonyms",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which word means nearly the same as wealthy?",
+      "answer": "o2",
+      "explanation": "Rich and wealthy refer to possessing substantial resources.",
+      "hint": "Think about having money.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "weak"
+        },
+        {
+          "id": "o2",
+          "text": "rich"
+        },
+        {
+          "id": "o3",
+          "text": "slow"
+        },
+        {
+          "id": "o4",
+          "text": "empty"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0106",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Antonyms",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which is the opposite of generous?",
+      "answer": "o3",
+      "explanation": "Stingy means unwilling to share or give.",
+      "hint": "Think of someone who refuses to share.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "kind"
+        },
+        {
+          "id": "o2",
+          "text": "helpful"
+        },
+        {
+          "id": "o3",
+          "text": "stingy"
+        },
+        {
+          "id": "o4",
+          "text": "patient"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0107",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Parts of speech",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Identify the verb: Musa washed his clothes.",
+      "answer": "o2",
+      "explanation": "Washed names the action.",
+      "hint": "What did Musa do?",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Musa"
+        },
+        {
+          "id": "o2",
+          "text": "washed"
+        },
+        {
+          "id": "o3",
+          "text": "his"
+        },
+        {
+          "id": "o4",
+          "text": "clothes"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0108",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Comparatives",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "A bicycle is ___ than a lorry.",
+      "answer": "o3",
+      "explanation": "Lighter compares two things.",
+      "hint": "Look for than.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "light"
+        },
+        {
+          "id": "o2",
+          "text": "lightest"
+        },
+        {
+          "id": "o3",
+          "text": "lighter"
+        },
+        {
+          "id": "o4",
+          "text": "lightly"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0109",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Past perfect",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "She had ___ before we arrived.",
+      "answer": "o3",
+      "explanation": "Past perfect uses had plus the past participle.",
+      "hint": "Think of the third form of eat.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "eat"
+        },
+        {
+          "id": "o2",
+          "text": "eats"
+        },
+        {
+          "id": "o3",
+          "text": "eaten"
+        },
+        {
+          "id": "o4",
+          "text": "eating"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0110",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Question tags",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "You are coming tomorrow, ___?",
+      "answer": "o2",
+      "explanation": "A positive statement with are takes a negative tag.",
+      "hint": "Reuse the auxiliary verb.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "are you"
+        },
+        {
+          "id": "o2",
+          "text": "aren’t you"
+        },
+        {
+          "id": "o3",
+          "text": "do you"
+        },
+        {
+          "id": "o4",
+          "text": "did you"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0111",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Conjunctions",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "I wanted to play, ___ it was raining.",
+      "answer": "o2",
+      "explanation": "But introduces a contrast.",
+      "hint": "The rain contrasts with wanting to play.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "and"
+        },
+        {
+          "id": "o2",
+          "text": "but"
+        },
+        {
+          "id": "o3",
+          "text": "because"
+        },
+        {
+          "id": "o4",
+          "text": "so"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0112",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Punctuation",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which sentence is punctuated correctly?",
+      "answer": "o3",
+      "explanation": "Questions begin with capitals and end with question marks.",
+      "hint": "Check the first and last characters.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "where is your book"
+        },
+        {
+          "id": "o2",
+          "text": "Where is your book."
+        },
+        {
+          "id": "o3",
+          "text": "Where is your book?"
+        },
+        {
+          "id": "o4",
+          "text": "where is your book?"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0113",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Parts of speech",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which word is an adverb in “She spoke quietly”?",
+      "answer": "o3",
+      "explanation": "Quietly describes how she spoke.",
+      "hint": "Look for how the action happened.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "She"
+        },
+        {
+          "id": "o2",
+          "text": "spoke"
+        },
+        {
+          "id": "o3",
+          "text": "quietly"
+        },
+        {
+          "id": "o4",
+          "text": "none"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0114",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Nouns",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Select the plural of child.",
+      "answer": "o3",
+      "explanation": "Children is the irregular plural.",
+      "hint": "This noun does not add s.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "childs"
+        },
+        {
+          "id": "o2",
+          "text": "childes"
+        },
+        {
+          "id": "o3",
+          "text": "children"
+        },
+        {
+          "id": "o4",
+          "text": "childrens"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0115",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Prepositions",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "The ball is ___ the table, directly below it.",
+      "answer": "o1",
+      "explanation": "Under means below.",
+      "hint": "Imagine the ball beneath the table.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "under"
+        },
+        {
+          "id": "o2",
+          "text": "above"
+        },
+        {
+          "id": "o3",
+          "text": "through"
+        },
+        {
+          "id": "o4",
+          "text": "between"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0116",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Sentence construction",
+      "difficulty": "foundation",
+      "type": "ordering",
+      "prompt": "Arrange the words into a complete sentence.",
+      "answer": [
+        "Hawa",
+        "went",
+        "to",
+        "the",
+        "market"
+      ],
+      "explanation": "The subject comes before the verb and destination.",
+      "hint": "Start with the person who performed the action.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "tokens": [
+        "market",
+        "the",
+        "went",
+        "Hawa",
+        "to"
+      ]
+    },
+    {
+      "id": "eden-original-0117",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Punctuation",
+      "difficulty": "foundation",
+      "type": "short_text",
+      "prompt": "Add capitalization and punctuation: where is your book",
+      "answer": "Where is your book?",
+      "explanation": "A direct question begins with a capital letter and ends with a question mark.",
+      "hint": "Look at the first and last characters.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "validation": {
+        "caseSensitive": true,
+        "punctuationSensitive": true
+      }
+    },
+    {
+      "id": "eden-original-0118",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Comprehension",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "When did the pupils clean the garden?",
+      "answer": "o1",
+      "explanation": "The first sentence states Monday morning.",
+      "hint": "Read the first sentence.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Monday morning"
+        },
+        {
+          "id": "o2",
+          "text": "Friday night"
+        },
+        {
+          "id": "o3",
+          "text": "Saturday evening"
+        },
+        {
+          "id": "o4",
+          "text": "Tuesday afternoon"
+        }
+      ],
+      "passageId": "garden-001"
+    },
+    {
+      "id": "eden-original-0119",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Comprehension",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What did Mariama bring?",
+      "answer": "o2",
+      "explanation": "The second sentence names a watering can.",
+      "hint": "Find Mariama in the passage.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "A hoe"
+        },
+        {
+          "id": "o2",
+          "text": "A watering can"
+        },
+        {
+          "id": "o3",
+          "text": "A broom"
+        },
+        {
+          "id": "o4",
+          "text": "A basket"
+        }
+      ],
+      "passageId": "garden-001"
+    },
+    {
+      "id": "eden-original-0120",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Comprehension",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Who divided pupils into groups?",
+      "answer": "o3",
+      "explanation": "The passage says their teacher divided them.",
+      "hint": "Read the end of the first paragraph.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Ibrahim"
+        },
+        {
+          "id": "o2",
+          "text": "Mariama"
+        },
+        {
+          "id": "o3",
+          "text": "Their teacher"
+        },
+        {
+          "id": "o4",
+          "text": "A gardener"
+        }
+      ],
+      "passageId": "garden-001"
+    },
+    {
+      "id": "eden-original-0121",
+      "level": "NPSE",
+      "subject": "English",
+      "topic": "Comprehension",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Why were they praised?",
+      "answer": "o1",
+      "explanation": "The last sentence explains they worked together.",
+      "hint": "Read the last sentence.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "They worked together"
+        },
+        {
+          "id": "o2",
+          "text": "They left early"
+        },
+        {
+          "id": "o3",
+          "text": "They won a race"
+        },
+        {
+          "id": "o4",
+          "text": "They bought tools"
+        }
+      ],
+      "passageId": "garden-001"
+    },
+    {
+      "id": "eden-original-0122",
+      "level": "BECE",
+      "subject": "English",
+      "topic": "Agreement",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Select the correct sentence.",
+      "answer": "o2",
+      "explanation": "Plural subject boys takes are.",
+      "hint": "Identify whether the subject is singular or plural.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "The boys is ready."
+        },
+        {
+          "id": "o2",
+          "text": "The boys are ready."
+        },
+        {
+          "id": "o3",
+          "text": "The boys was ready."
+        },
+        {
+          "id": "o4",
+          "text": "The boys be ready."
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0123",
+      "level": "BECE",
+      "subject": "English",
+      "topic": "Conditionals",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "If it rains, we ___ indoors.",
+      "answer": "o2",
+      "explanation": "The first conditional uses present tense in the if-clause and will in the result.",
+      "hint": "Think about a possible future result.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "stayed"
+        },
+        {
+          "id": "o2",
+          "text": "will stay"
+        },
+        {
+          "id": "o3",
+          "text": "stays"
+        },
+        {
+          "id": "o4",
+          "text": "staying"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0124",
+      "level": "BECE",
+      "subject": "English",
+      "topic": "Relative clauses",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "The girl ___ bag was lost reported it.",
+      "answer": "o2",
+      "explanation": "Whose indicates possession.",
+      "hint": "The bag belongs to the girl.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "who"
+        },
+        {
+          "id": "o2",
+          "text": "whose"
+        },
+        {
+          "id": "o3",
+          "text": "which"
+        },
+        {
+          "id": "o4",
+          "text": "whom"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0125",
+      "level": "BECE",
+      "subject": "English",
+      "topic": "Reported speech",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Choose the correct indirect speech: “I am tired,” he said.",
+      "answer": "o1",
+      "explanation": "Reported speech typically backshifts am to was here.",
+      "hint": "Change the pronoun and tense.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "He said he was tired."
+        },
+        {
+          "id": "o2",
+          "text": "He said I am tired."
+        },
+        {
+          "id": "o3",
+          "text": "He says he were tired."
+        },
+        {
+          "id": "o4",
+          "text": "He said he tired."
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0126",
+      "level": "BECE",
+      "subject": "English",
+      "topic": "Comparatives",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Choose the correct comparative.",
+      "answer": "o3",
+      "explanation": "Taller is the comparative form of tall.",
+      "hint": "Do not combine more and -er.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "more taller"
+        },
+        {
+          "id": "o2",
+          "text": "tallest"
+        },
+        {
+          "id": "o3",
+          "text": "taller"
+        },
+        {
+          "id": "o4",
+          "text": "most tall"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0127",
+      "level": "BECE",
+      "subject": "English",
+      "topic": "Connectives",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "The road was flooded; ___, we took another route.",
+      "answer": "o2",
+      "explanation": "Therefore introduces a consequence.",
+      "hint": "The second clause is a result.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "however"
+        },
+        {
+          "id": "o2",
+          "text": "therefore"
+        },
+        {
+          "id": "o3",
+          "text": "although"
+        },
+        {
+          "id": "o4",
+          "text": "unless"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0128",
+      "level": "WASSCE",
+      "subject": "English",
+      "topic": "Agreement",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Neither of the two candidates ___ submitted the form.",
+      "answer": "o2",
+      "explanation": "Neither is singular in formal standard usage here.",
+      "hint": "Focus on neither.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "have"
+        },
+        {
+          "id": "o2",
+          "text": "has"
+        },
+        {
+          "id": "o3",
+          "text": "are"
+        },
+        {
+          "id": "o4",
+          "text": "were"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0129",
+      "level": "WASSCE",
+      "subject": "English",
+      "topic": "Register",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Choose the most formal opening for a letter to an unknown official.",
+      "answer": "o2",
+      "explanation": "Dear Sir or Madam is an appropriate formal salutation.",
+      "hint": "Think of the intended recipient.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Hey there"
+        },
+        {
+          "id": "o2",
+          "text": "Dear Sir or Madam"
+        },
+        {
+          "id": "o3",
+          "text": "Hi friend"
+        },
+        {
+          "id": "o4",
+          "text": "What’s up"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0130",
+      "level": "WASSCE",
+      "subject": "English",
+      "topic": "Conditionals",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Had I known earlier, I ___ differently.",
+      "answer": "o2",
+      "explanation": "This inverted third conditional requires would have + past participle.",
+      "hint": "The event is an unreal past situation.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "act"
+        },
+        {
+          "id": "o2",
+          "text": "would have acted"
+        },
+        {
+          "id": "o3",
+          "text": "will act"
+        },
+        {
+          "id": "o4",
+          "text": "acting"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0131",
+      "level": "WASSCE",
+      "subject": "English",
+      "topic": "Clauses",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Identify the subordinate clause: “We left when the rain stopped.”",
+      "answer": "o2",
+      "explanation": "The when-clause depends on the main clause.",
+      "hint": "Look for the clause beginning with when.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "We left"
+        },
+        {
+          "id": "o2",
+          "text": "when the rain stopped"
+        },
+        {
+          "id": "o3",
+          "text": "the rain"
+        },
+        {
+          "id": "o4",
+          "text": "stopped"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0132",
+      "level": "WASSCE",
+      "subject": "English",
+      "topic": "Vocabulary",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "The committee reached a unanimous decision. What does unanimous mean?",
+      "answer": "o3",
+      "explanation": "Unanimous means everyone agreed.",
+      "hint": "Think of the absence of dissent.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Delayed"
+        },
+        {
+          "id": "o2",
+          "text": "Secret"
+        },
+        {
+          "id": "o3",
+          "text": "Agreed by all"
+        },
+        {
+          "id": "o4",
+          "text": "Uncertain"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0133",
+      "level": "WASSCE",
+      "subject": "English",
+      "topic": "Sentence structure",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Choose the sentence with correct parallel structure.",
+      "answer": "o1",
+      "explanation": "The three coordinated activities use the same grammatical form.",
+      "hint": "Match the form of each item.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "She likes reading, writing and drawing."
+        },
+        {
+          "id": "o2",
+          "text": "She likes reading, to write and drawing."
+        },
+        {
+          "id": "o3",
+          "text": "She likes read, writing and to draw."
+        },
+        {
+          "id": "o4",
+          "text": "She likes to reading and write."
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0134",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Life cycles",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which stage follows the caterpillar in a butterfly life cycle?",
+      "answer": "o2",
+      "explanation": "The caterpillar develops into a pupa.",
+      "hint": "Think of the stage before the adult.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Egg"
+        },
+        {
+          "id": "o2",
+          "text": "Pupa"
+        },
+        {
+          "id": "o3",
+          "text": "Adult"
+        },
+        {
+          "id": "o4",
+          "text": "Seed"
+        }
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0135",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Food chains",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "In grass → grasshopper → frog, which is the producer?",
+      "answer": "o3",
+      "explanation": "Grass makes its own food using light energy.",
+      "hint": "Which organism is a plant?",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Frog"
+        },
+        {
+          "id": "o2",
+          "text": "Grasshopper"
+        },
+        {
+          "id": "o3",
+          "text": "Grass"
+        },
+        {
+          "id": "o4",
+          "text": "All three"
+        }
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0136",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Photosynthesis",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which gas do plants use in photosynthesis?",
+      "answer": "o2",
+      "explanation": "Plants use carbon dioxide and water to make sugars using light energy.",
+      "hint": "Think of the gas released during respiration.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Helium"
+        },
+        {
+          "id": "o2",
+          "text": "Carbon dioxide"
+        },
+        {
+          "id": "o3",
+          "text": "Hydrogen"
+        },
+        {
+          "id": "o4",
+          "text": "Nitrogen"
+        }
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0137",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "States of matter",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What is the change from liquid water to water vapour called?",
+      "answer": "o3",
+      "explanation": "Evaporation changes liquid to gas at its surface.",
+      "hint": "Think of wet clothes drying.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Freezing"
+        },
+        {
+          "id": "o2",
+          "text": "Melting"
+        },
+        {
+          "id": "o3",
+          "text": "Evaporation"
+        },
+        {
+          "id": "o4",
+          "text": "Condensation"
+        }
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0138",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Earth and space",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What mainly causes day and night?",
+      "answer": "o1",
+      "explanation": "Earth rotates, so different parts face the Sun.",
+      "hint": "Think of Earth turning on its axis.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Earth rotating"
+        },
+        {
+          "id": "o2",
+          "text": "Clouds moving"
+        },
+        {
+          "id": "o3",
+          "text": "Moon rotating"
+        },
+        {
+          "id": "o4",
+          "text": "Rain falling"
+        }
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0139",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Energy",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which object converts sunlight into electricity?",
+      "answer": "o1",
+      "explanation": "A solar panel converts light energy into electrical energy.",
+      "hint": "Look for solar technology.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Solar panel"
+        },
+        {
+          "id": "o2",
+          "text": "Thermometer"
+        },
+        {
+          "id": "o3",
+          "text": "Compass"
+        },
+        {
+          "id": "o4",
+          "text": "Rain gauge"
+        }
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0140",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Farm operations",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Moving seedlings from a nursery into a field is called what?",
+      "answer": "o3",
+      "explanation": "Transplanting moves seedlings to their growing location.",
+      "hint": "The seedlings are moved, not harvested.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Weeding"
+        },
+        {
+          "id": "o2",
+          "text": "Harvesting"
+        },
+        {
+          "id": "o3",
+          "text": "Transplanting"
+        },
+        {
+          "id": "o4",
+          "text": "Threshing"
+        }
+      ],
+      "module": "Agricultural Science"
+    },
+    {
+      "id": "eden-original-0141",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Livestock",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What is a young goat called?",
+      "answer": "o2",
+      "explanation": "A young goat is a kid.",
+      "hint": "Match the animal and its young.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Calf"
+        },
+        {
+          "id": "o2",
+          "text": "Kid"
+        },
+        {
+          "id": "o3",
+          "text": "Lamb"
+        },
+        {
+          "id": "o4",
+          "text": "Foal"
+        }
+      ],
+      "module": "Agricultural Science"
+    },
+    {
+      "id": "eden-original-0142",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Soil",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which material can improve soil organic matter?",
+      "answer": "o1",
+      "explanation": "Compost adds decomposed organic material.",
+      "hint": "Think of decayed plant material.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Compost"
+        },
+        {
+          "id": "o2",
+          "text": "Plastic"
+        },
+        {
+          "id": "o3",
+          "text": "Glass"
+        },
+        {
+          "id": "o4",
+          "text": "Metal"
+        }
+      ],
+      "module": "Agricultural Science"
+    },
+    {
+      "id": "eden-original-0143",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Nutrition",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which food is a good source of protein?",
+      "answer": "o1",
+      "explanation": "Beans provide protein.",
+      "hint": "Think of foods that help growth and repair.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Beans"
+        },
+        {
+          "id": "o2",
+          "text": "Sugar"
+        },
+        {
+          "id": "o3",
+          "text": "Cooking oil"
+        },
+        {
+          "id": "o4",
+          "text": "Salt"
+        }
+      ],
+      "module": "Home Economics"
+    },
+    {
+      "id": "eden-original-0144",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Food safety",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What should you do before preparing food?",
+      "answer": "o1",
+      "explanation": "Clean hands reduce contamination.",
+      "hint": "Think of preventing germs spreading.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Wash hands with soap and water"
+        },
+        {
+          "id": "o2",
+          "text": "Touch raw waste"
+        },
+        {
+          "id": "o3",
+          "text": "Use dirty utensils"
+        },
+        {
+          "id": "o4",
+          "text": "Leave food uncovered"
+        }
+      ],
+      "module": "Home Economics"
+    },
+    {
+      "id": "eden-original-0145",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Food groups",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which food is mainly a source of carbohydrates?",
+      "answer": "o1",
+      "explanation": "Rice contains substantial starch.",
+      "hint": "Think of an energy-giving staple.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Rice"
+        },
+        {
+          "id": "o2",
+          "text": "Fish"
+        },
+        {
+          "id": "o3",
+          "text": "Eggs"
+        },
+        {
+          "id": "o4",
+          "text": "Salt"
+        }
+      ],
+      "module": "Home Economics"
+    },
+    {
+      "id": "eden-original-0146",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Hygiene",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which habit reduces spread of germs after using the toilet?",
+      "answer": "o1",
+      "explanation": "Handwashing removes germs.",
+      "hint": "Think of cleaning hands.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Washing with soap"
+        },
+        {
+          "id": "o2",
+          "text": "Sharing towels"
+        },
+        {
+          "id": "o3",
+          "text": "Avoiding water"
+        },
+        {
+          "id": "o4",
+          "text": "Touching food first"
+        }
+      ],
+      "module": "Physical and Health Education"
+    },
+    {
+      "id": "eden-original-0147",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Exercise",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which activity involves physical exercise?",
+      "answer": "o1",
+      "explanation": "Running uses muscles and raises energy expenditure.",
+      "hint": "Which activity requires movement?",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Running"
+        },
+        {
+          "id": "o2",
+          "text": "Sleeping"
+        },
+        {
+          "id": "o3",
+          "text": "Reading quietly"
+        },
+        {
+          "id": "o4",
+          "text": "Sitting still"
+        }
+      ],
+      "module": "Physical and Health Education"
+    },
+    {
+      "id": "eden-original-0148",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Safety",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What should a pupil do after a serious playground injury?",
+      "answer": "o1",
+      "explanation": "An adult can arrange appropriate help.",
+      "hint": "Seek safe assistance.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Tell a responsible adult promptly"
+        },
+        {
+          "id": "o2",
+          "text": "Hide the injury"
+        },
+        {
+          "id": "o3",
+          "text": "Continue playing"
+        },
+        {
+          "id": "o4",
+          "text": "Ignore pain"
+        }
+      ],
+      "module": "Physical and Health Education"
+    },
+    {
+      "id": "eden-original-0149",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Weather",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which instrument measures rainfall?",
+      "answer": "o2",
+      "explanation": "A rain gauge measures accumulated precipitation.",
+      "hint": "Think of collecting rainwater.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Wind vane"
+        },
+        {
+          "id": "o2",
+          "text": "Rain gauge"
+        },
+        {
+          "id": "o3",
+          "text": "Compass"
+        },
+        {
+          "id": "o4",
+          "text": "Clock"
+        }
+      ],
+      "module": "Social Studies"
+    },
+    {
+      "id": "eden-original-0150",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Government",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which branch of government makes laws?",
+      "answer": "o1",
+      "explanation": "The legislature makes laws.",
+      "hint": "Think of parliamentary lawmaking.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Legislature"
+        },
+        {
+          "id": "o2",
+          "text": "Judiciary"
+        },
+        {
+          "id": "o3",
+          "text": "Executive"
+        },
+        {
+          "id": "o4",
+          "text": "Weather service"
+        }
+      ],
+      "module": "Social Studies"
+    },
+    {
+      "id": "eden-original-0151",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Family",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What describes a family including grandparents and other relatives?",
+      "answer": "o1",
+      "explanation": "An extended family includes relatives beyond parents and children.",
+      "hint": "Think beyond the immediate family.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Extended family"
+        },
+        {
+          "id": "o2",
+          "text": "Single household appliance"
+        },
+        {
+          "id": "o3",
+          "text": "School class"
+        },
+        {
+          "id": "o4",
+          "text": "Sports team"
+        }
+      ],
+      "module": "Social Studies"
+    },
+    {
+      "id": "eden-original-0152",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Environment",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which action helps reduce litter in a community?",
+      "answer": "o1",
+      "explanation": "Proper waste disposal reduces litter.",
+      "hint": "Choose responsible disposal.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Using waste bins"
+        },
+        {
+          "id": "o2",
+          "text": "Throwing rubbish in drains"
+        },
+        {
+          "id": "o3",
+          "text": "Burning plastics indoors"
+        },
+        {
+          "id": "o4",
+          "text": "Leaving waste on roads"
+        }
+      ],
+      "module": "Social Studies"
+    },
+    {
+      "id": "eden-original-0153",
+      "level": "NPSE",
+      "subject": "General Paper",
+      "topic": "Life cycles",
+      "difficulty": "foundation",
+      "type": "ordering",
+      "prompt": "Put the butterfly stages in order.",
+      "answer": [
+        "egg",
+        "larva",
+        "pupa",
+        "adult"
+      ],
+      "explanation": "A butterfly develops from egg to larva, then pupa and adult.",
+      "hint": "Begin with the egg.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "tokens": [
+        "adult",
+        "pupa",
+        "egg",
+        "larva"
+      ],
+      "module": "Science"
+    },
+    {
+      "id": "eden-original-0154",
+      "level": "BECE",
+      "subject": "Integrated Science",
+      "topic": "Cells",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which organelle is the main site of photosynthesis?",
+      "answer": "o2",
+      "explanation": "Chloroplasts contain photosynthetic pigments.",
+      "hint": "Think of chlorophyll.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Nucleus"
+        },
+        {
+          "id": "o2",
+          "text": "Chloroplast"
+        },
+        {
+          "id": "o3",
+          "text": "Ribosome"
+        },
+        {
+          "id": "o4",
+          "text": "Cell membrane"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0155",
+      "level": "BECE",
+      "subject": "Integrated Science",
+      "topic": "Mixtures",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which method separates sand from water?",
+      "answer": "o1",
+      "explanation": "A filter retains insoluble sand while water passes.",
+      "hint": "Think of a porous barrier.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Filtration"
+        },
+        {
+          "id": "o2",
+          "text": "Melting"
+        },
+        {
+          "id": "o3",
+          "text": "Magnetism"
+        },
+        {
+          "id": "o4",
+          "text": "Freezing"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0156",
+      "level": "BECE",
+      "subject": "Integrated Science",
+      "topic": "Forces",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What is the SI unit of force?",
+      "answer": "o2",
+      "explanation": "Force is measured in newtons.",
+      "hint": "It is named after a scientist.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Joule"
+        },
+        {
+          "id": "o2",
+          "text": "Newton"
+        },
+        {
+          "id": "o3",
+          "text": "Watt"
+        },
+        {
+          "id": "o4",
+          "text": "Pascal"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0157",
+      "level": "BECE",
+      "subject": "Integrated Science",
+      "topic": "Electricity",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which circuit arrangement gives only one path for current?",
+      "answer": "o2",
+      "explanation": "A series circuit has a single current path.",
+      "hint": "Count paths through components.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Parallel"
+        },
+        {
+          "id": "o2",
+          "text": "Series"
+        },
+        {
+          "id": "o3",
+          "text": "Open switch"
+        },
+        {
+          "id": "o4",
+          "text": "Disconnected"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0158",
+      "level": "BECE",
+      "subject": "Integrated Science",
+      "topic": "Matter",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which process changes water vapour to liquid?",
+      "answer": "o1",
+      "explanation": "Condensation changes gas to liquid.",
+      "hint": "Think of droplets on a cool surface.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Condensation"
+        },
+        {
+          "id": "o2",
+          "text": "Sublimation"
+        },
+        {
+          "id": "o3",
+          "text": "Melting"
+        },
+        {
+          "id": "o4",
+          "text": "Evaporation"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0159",
+      "level": "BECE",
+      "subject": "Integrated Science",
+      "topic": "Ecosystems",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What happens to energy at successive trophic levels?",
+      "answer": "o1",
+      "explanation": "Organisms use energy and lose some as heat; less transfers upward.",
+      "hint": "Think about energy used for life processes.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Available energy generally decreases"
+        },
+        {
+          "id": "o2",
+          "text": "It always doubles"
+        },
+        {
+          "id": "o3",
+          "text": "It becomes unlimited"
+        },
+        {
+          "id": "o4",
+          "text": "It is created"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0160",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Atomic structure",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which particle determines an element’s atomic number?",
+      "answer": "o2",
+      "explanation": "Atomic number equals the number of protons.",
+      "hint": "Think of positive nuclear charge.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Neutron"
+        },
+        {
+          "id": "o2",
+          "text": "Proton"
+        },
+        {
+          "id": "o3",
+          "text": "Electron"
+        },
+        {
+          "id": "o4",
+          "text": "Molecule"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0161",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Bonding",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What type of bond forms by sharing electron pairs?",
+      "answer": "o2",
+      "explanation": "Covalent bonds involve shared electron pairs.",
+      "hint": "Think of sharing rather than transfer.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Ionic"
+        },
+        {
+          "id": "o2",
+          "text": "Covalent"
+        },
+        {
+          "id": "o3",
+          "text": "Metallic only"
+        },
+        {
+          "id": "o4",
+          "text": "Gravitational"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0162",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Mole concept",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "What is the amount of substance in 18 g of water (M = 18 g/mol)?",
+      "answer": "o2",
+      "explanation": "Amount = mass/molar mass = 18/18 = 1 mol.",
+      "hint": "Use n = m/M.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "0.5 mol"
+        },
+        {
+          "id": "o2",
+          "text": "1 mol"
+        },
+        {
+          "id": "o3",
+          "text": "2 mol"
+        },
+        {
+          "id": "o4",
+          "text": "18 mol"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0163",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Acids and bases",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "At 25 °C, which pH indicates an acidic aqueous solution?",
+      "answer": "o1",
+      "explanation": "At 25 °C, pH below 7 indicates acidity.",
+      "hint": "Compare each value to neutral pH.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "2"
+        },
+        {
+          "id": "o2",
+          "text": "7"
+        },
+        {
+          "id": "o3",
+          "text": "10"
+        },
+        {
+          "id": "o4",
+          "text": "13"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0164",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Redox",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Oxidation is the ___ of electrons.",
+      "answer": "o2",
+      "explanation": "Oxidation is loss of electrons.",
+      "hint": "Remember OIL RIG.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Gain"
+        },
+        {
+          "id": "o2",
+          "text": "Loss"
+        },
+        {
+          "id": "o3",
+          "text": "Creation"
+        },
+        {
+          "id": "o4",
+          "text": "Absence"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0165",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Rates",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which factor usually increases reaction rate by increasing collision energy?",
+      "answer": "o2",
+      "explanation": "Higher temperature increases average kinetic energy.",
+      "hint": "Think of faster-moving particles.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Lower temperature"
+        },
+        {
+          "id": "o2",
+          "text": "Higher temperature"
+        },
+        {
+          "id": "o3",
+          "text": "Less surface area"
+        },
+        {
+          "id": "o4",
+          "text": "Lower concentration"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0166",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Balancing equations",
+      "difficulty": "application",
+      "type": "ordered_coefficients",
+      "prompt": "Balance H₂ + O₂ → H₂O using smallest positive whole-number coefficients, in displayed order.",
+      "answer": [
+        "2",
+        "1",
+        "2"
+      ],
+      "explanation": "Both sides contain four hydrogen atoms and two oxygen atoms.",
+      "hint": "Count each element on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0167",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Balancing equations",
+      "difficulty": "application",
+      "type": "ordered_coefficients",
+      "prompt": "Balance N₂ + H₂ → NH₃ using smallest positive whole-number coefficients, in displayed order.",
+      "answer": [
+        "1",
+        "3",
+        "2"
+      ],
+      "explanation": "Both sides contain two nitrogen atoms and six hydrogen atoms.",
+      "hint": "Count each element on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0168",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Balancing equations",
+      "difficulty": "application",
+      "type": "ordered_coefficients",
+      "prompt": "Balance CH₄ + O₂ → CO₂ + H₂O using smallest positive whole-number coefficients, in displayed order.",
+      "answer": [
+        "1",
+        "2",
+        "1",
+        "2"
+      ],
+      "explanation": "Both sides contain one carbon, four hydrogen and four oxygen atoms.",
+      "hint": "Count each element on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0169",
+      "level": "WASSCE",
+      "subject": "Chemistry",
+      "topic": "Balancing equations",
+      "difficulty": "application",
+      "type": "ordered_coefficients",
+      "prompt": "Balance Mg + O₂ → MgO using smallest positive whole-number coefficients, in displayed order.",
+      "answer": [
+        "2",
+        "1",
+        "2"
+      ],
+      "explanation": "Both sides contain two magnesium and two oxygen atoms.",
+      "hint": "Count each element on both sides.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required"
+    },
+    {
+      "id": "eden-original-0170",
+      "level": "NPSE",
+      "subject": "Verbal Reasoning",
+      "topic": "Word relationships",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Bird is to nest as bee is to __.",
+      "answer": "o1",
+      "explanation": "A bee lives in a hive.",
+      "hint": "Match each animal to its home.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Hive"
+        },
+        {
+          "id": "o2",
+          "text": "Pond"
+        },
+        {
+          "id": "o3",
+          "text": "Den"
+        },
+        {
+          "id": "o4",
+          "text": "Stable"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0171",
+      "level": "NPSE",
+      "subject": "Verbal Reasoning",
+      "topic": "Word relationships",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which word does not belong?",
+      "answer": "o4",
+      "explanation": "Chair is furniture, not fruit.",
+      "hint": "Identify the group shared by three words.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Mango"
+        },
+        {
+          "id": "o2",
+          "text": "Orange"
+        },
+        {
+          "id": "o3",
+          "text": "Banana"
+        },
+        {
+          "id": "o4",
+          "text": "Chair"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0172",
+      "level": "NPSE",
+      "subject": "Verbal Reasoning",
+      "topic": "Word relationships",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which word comes first alphabetically?",
+      "answer": "o2",
+      "explanation": "A comes before B, C and D.",
+      "hint": "Compare first letters.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Boat"
+        },
+        {
+          "id": "o2",
+          "text": "Apple"
+        },
+        {
+          "id": "o3",
+          "text": "Cat"
+        },
+        {
+          "id": "o4",
+          "text": "Drum"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0173",
+      "level": "NPSE",
+      "subject": "Verbal Reasoning",
+      "topic": "Word relationships",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Day is to night as hot is to __.",
+      "answer": "o2",
+      "explanation": "Both pairs are opposites.",
+      "hint": "Look for an antonym.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Warm"
+        },
+        {
+          "id": "o2",
+          "text": "Cold"
+        },
+        {
+          "id": "o3",
+          "text": "Fire"
+        },
+        {
+          "id": "o4",
+          "text": "Sun"
+        }
+      ]
+    },
+    {
+      "id": "eden-original-0174",
+      "level": "NPSE",
+      "subject": "Verbal Reasoning",
+      "topic": "Word relationships",
+      "difficulty": "foundation",
+      "type": "single_choice",
+      "prompt": "Which pair are synonyms?",
+      "answer": "o1",
+      "explanation": "Big and large have similar meanings.",
+      "hint": "Find words with similar meaning.",
+      "sourceType": "eden_original",
+      "reviewStatus": "editorial_review_required",
+      "options": [
+        {
+          "id": "o1",
+          "text": "Big / large"
+        },
+        {
+          "id": "o2",
+          "text": "Hot / cold"
+        },
+        {
+          "id": "o3",
+          "text": "Up / down"
+        },
+        {
+          "id": "o4",
+          "text": "Early / late"
+        }
+      ]
+    }
+  ]
+}

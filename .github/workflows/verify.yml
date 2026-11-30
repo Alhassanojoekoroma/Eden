@@ -1,0 +1,33 @@
+name: Verify EDEN
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  phase-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run db:validate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Run isolated PostgreSQL and browser checks
+        run: |
+          npm run db:local > "$RUNNER_TEMP/eden-test-db.log" 2>&1 &
+          for i in {1..45}; do
+            if pg_isready -h 127.0.0.1 -p 55439 -d eden_test && test -f .local/test.env; then break; fi
+            sleep 1
+          done
+          npm run test:setup
+          npm run test:db
+          npm run test:e2e

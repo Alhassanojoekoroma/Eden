@@ -1,0 +1,113 @@
+"use client";
+import type { Lesson } from "@/lesson/contracts";
+import { fractionWidget } from "@/lesson/fraction-widget";
+import { AngleDrawing } from "./geometry";
+import {
+  ClozeWords,
+  WordSequence,
+  Selection,
+  Matching,
+  Graph,
+} from "./manipulatives";
+import { Thermometer, CircuitLab, AtomBalance } from "./science-labs";
+import { Abacus, AnswerEntry, EquationBalance } from "./study-widgets";
+type Props = {
+  lesson: Lesson;
+  value: string;
+  confirmed: boolean;
+  selected: string;
+  onInspect: (id: string) => void;
+  onChange: (value: string) => void;
+  disabled: boolean;
+};
+function Angle({
+  lesson,
+  value,
+  confirmed,
+  selected,
+  onInspect,
+  onChange,
+  disabled,
+}: Props) {
+  if (lesson.widgetType !== "angle_sum") return null;
+  return (
+    <>
+      <div className="canvas grid-canvas">
+        <AngleDrawing
+          given={lesson.given}
+          value={confirmed ? value : ""}
+          interactive={!disabled}
+          selected={selected}
+          onInspect={onInspect}
+        />
+      </div>
+      <div className="answer-zone" data-scene="answer-input">
+        <label htmlFor="answer-angle">Missing angle</label>
+        <div className="number-field">
+          <button
+            type="button"
+            aria-label="Decrease angle"
+            disabled={disabled || !value || Number(value) === 0}
+            onClick={() => onChange(String(Math.max(0, Number(value) - 1)))}
+          >
+            −
+          </button>
+          <div>
+            <input
+              id="answer-angle"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={3}
+              autoComplete="off"
+              value={value}
+              placeholder="?"
+              disabled={disabled}
+              onChange={(e) => {
+                if (
+                  /^\d{0,3}$/.test(e.target.value) &&
+                  Number(e.target.value) <= 360
+                )
+                  onChange(e.target.value);
+              }}
+            />
+            <span aria-hidden="true">°</span>
+          </div>
+          <button
+            type="button"
+            aria-label="Increase angle"
+            disabled={disabled || Number(value) >= 360}
+            onClick={() => onChange(String(Math.min(360, Number(value) + 1)))}
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+function Fraction({ lesson, value, onChange, disabled }: Props) {
+  if (lesson.widgetType !== "fraction_shading") return null;
+  const params = fractionWidget.paramsSchema.parse({ parts: lesson.parts });
+  return fractionWidget.render({ params, state: value || fractionWidget.initialState(params), disabled, onChange });
+}
+const widgets: Record<Lesson["widgetType"], React.ComponentType<Props>> = {
+  angle_sum: Angle,
+  fraction_shading: Fraction,
+  cloze: ClozeWords,
+  sequence: WordSequence,
+  choice: Selection,
+  diagram_label: Selection,
+  match: Matching,
+  graph: Graph,
+  abacus: Abacus,
+  entry: AnswerEntry,
+  balance: EquationBalance,
+  thermometer: Thermometer,
+  circuit_lab: CircuitLab,
+  atom_balance: AtomBalance,
+};
+export function Widget(props: Props) {
+  const Renderer = widgets[props.lesson.widgetType];
+  return <Renderer {...props} />;
+}

@@ -1,116 +1,48 @@
-import { describe, expect, it } from 'vitest';
-import { MASTERY, intervalDays, misconceptionWeight, toMasteryUpdate } from '@/lib/learning/mastery';
-import type { TopicDiagnosis } from '@/lib/learning/diagnosis';
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dayMs, pickNextStep, updateMastery, type Student } from "../../src/lesson/mastery";
 
-/**
- * Spaced repetition and confidence weighting.
- *
- * The rules decide when a topic comes back in front of a student, so the tests are
- * written around the ways a schedule becomes useless: nagging about something
- * already mastered, scheduling on no evidence, and failing to tighten up when a
- * student slips.
- */
-
-const NOW = new Date('2026-09-10T09:00:00.000Z');
-
-function diagnosis(over: Partial<TopicDiagnosis> = {}): TopicDiagnosis {
-  return {
-    topicId: 'topic-1',
-    topicName: 'Quadratic Equations',
-    topicSlug: 'quadratic-equations',
-    subjectName: 'Mathematics',
-    subjectSlug: 'mathematics',
-    answered: 8,
-    correct: 4,
-    accuracy: 50,
-    weightedAccuracy: 50,
-    stale: false,
-    standing: 'NEEDS_WORK',
-    trend: { direction: 'STEADY', delta: 0, earlierAccuracy: 50, recentAccuracy: 50 },
-    lastAnsweredAt: NOW,
-    ...over,
+test("forty scripted attempts increase practised skills and exercise all four next-step rules in order", () => {
+  const start = Date.UTC(2026, 10, 1);
+  const student: Student = {
+    skills: [
+      { id: "fractions", title: "Fractions", prerequisites: ["basics"] },
+      { id: "algebra", title: "Algebra", prerequisites: ["signs"] },
+    ],
+    records: new Map(), mistakes: [], roadmapNext: "fractions",
   };
-}
-
-const daysBetween = (from: Date, to: Date) =>
-  Math.round((to.getTime() - from.getTime()) / 86_400_000);
-
-describe('scheduling', () => {
-  it('does not schedule a topic with too little evidence', () => {
-    const update = toMasteryUpdate(diagnosis({ answered: 2, standing: 'NOT_ENOUGH_EVIDENCE' }), 0, NOW);
-
-    expect(update.nextReviewAt).toBeNull();
-    expect(update.reviewStreak).toBe(0);
-  });
-
-  it('stops scheduling a topic the student has secured', () => {
-    // Nagging someone about something they can already do is how a review queue
-    // loses their trust.
-    const update = toMasteryUpdate(
-      diagnosis({ weightedAccuracy: 90, standing: 'SECURE' }),
-      2,
-      NOW,
-    );
-
-    expect(update.masteryScore).toBeCloseTo(0.9);
-    expect(update.nextReviewAt).toBeNull();
-  });
-
-  it('schedules a weak topic three days out', () => {
-    const update = toMasteryUpdate(diagnosis(), 0, NOW);
-
-    expect(update.nextReviewAt).not.toBeNull();
-    expect(daysBetween(NOW, update.nextReviewAt!)).toBe(3);
-  });
-
-  it('widens the interval as a topic improves', () => {
-    const improving = diagnosis({ weightedAccuracy: 70, standing: 'MIXED' });
-
-    expect(daysBetween(NOW, toMasteryUpdate(improving, 0, NOW).nextReviewAt!)).toBe(7);
-    expect(daysBetween(NOW, toMasteryUpdate(improving, 1, NOW).nextReviewAt!)).toBe(14);
-    expect(daysBetween(NOW, toMasteryUpdate(improving, 2, NOW).nextReviewAt!)).toBe(30);
-  });
-
-  it('caps the interval rather than running away', () => {
-    const update = toMasteryUpdate(diagnosis({ weightedAccuracy: 70, standing: 'MIXED' }), 99, NOW);
-    expect(daysBetween(NOW, update.nextReviewAt!)).toBe(30);
-    expect(intervalDays(99)).toBe(30);
-  });
-
-  it('resets the ladder when a topic slips back', () => {
-    // The student has just demonstrated the spacing was too wide, so widening it
-    // further would be exactly the wrong response.
-    const update = toMasteryUpdate(diagnosis({ standing: 'NEEDS_WORK' }), 3, NOW);
-
-    expect(update.reviewStreak).toBe(0);
-    expect(daysBetween(NOW, update.nextReviewAt!)).toBe(3);
-  });
-
-  it('stores the raw figure alongside the weighted one', () => {
-    // The student is shown what they actually did; the schedule reads the model.
-    const update = toMasteryUpdate(diagnosis({ accuracy: 50, weightedAccuracy: 72 }), 0, NOW);
-
-    expect(update.rawAccuracy).toBeCloseTo(0.5);
-    expect(update.masteryScore).toBeCloseTo(0.72);
-  });
-
-  it('requires the same evidence floor as the diagnosis', () => {
-    expect(MASTERY.MIN_EVIDENCE).toBe(4);
-    const justEnough = toMasteryUpdate(diagnosis({ answered: 4 }), 0, NOW);
-    expect(justEnough.nextReviewAt).not.toBeNull();
-  });
-});
-
-describe('confidence weighting', () => {
-  it('weights a confident wrong answer above an unsure one', () => {
-    expect(misconceptionWeight(false, 3)).toBeGreaterThan(misconceptionWeight(false, 1));
-  });
-
-  it('does not weight correct answers', () => {
-    expect(misconceptionWeight(true, 3)).toBe(1);
-  });
-
-  it('treats a missing confidence as neutral rather than assuming', () => {
-    expect(misconceptionWeight(false, null)).toBe(1);
-  });
+  const rules = new Set<string>();
+  const pick = (now: Date) => {
+    const choice = pickNextStep(student, now)!;
+    rules.add(choice.rule);
+    return choice;
+  };
+  assert.equal(pick(new Date(start)).rule, "roadmap");
+  for (let i = 0; i < 40; i++) {
+    const now = new Date(start + i * 60000 + (i >= 7 ? 2 * dayMs : 0));
+    const skill = i < 4 ? "basics" : i < 20 ? "algebra" : "fractions";
+    const correct = i < 4 || i >= 7, hint = i >= 9 && i % 3 === 0 ? (i / 3) % 4 : 0;
+    const before = student.records.get(skill);
+    if (i === 7) assert.equal(pick(now).rule, "review");
+    const after = updateMastery(before, correct, hint, now);
+    const evidence = correct ? [1, 0.7, 0.4, 0.2][hint] : 0;
+    const prior = before?.mastery ?? 0.3;
+    assert.equal(after.mastery, prior + ((before?.attempts ?? 0) >= 8 ? 0.15 : 0.3) * (evidence - prior));
+    assert.equal(after.stability, correct ? (before?.stability ?? 1) * (1.5 + 0.5 * after.mastery) : Math.max(1, (before?.stability ?? 1) * 0.5));
+    assert.equal(after.nextDueAt.getTime(), Math.trunc(now.getTime() + after.stability * dayMs));
+    student.records.set(skill, after);
+    if (!correct) student.mistakes.push({ skillId: skill, misconceptionId: "NEGATIVE_SIGNS", seenAt: now });
+    if (i === 3) assert.equal(pick(now).rule, "lowest");
+    if (i === 6) {
+      const choice = pick(now);
+      assert.equal(choice.rule, "remediation");
+      assert.equal(choice.reason, "Because you missed negative signs 3 times this week.");
+    }
+  }
+  assert.equal([...student.records.values()].reduce((n, r) => n + r.attempts, 0), 40);
+  for (const row of student.records.values()) assert.ok(row.mastery > 0.3);
+  assert.deepEqual([...rules].sort(), ["lowest", "remediation", "review", "roadmap"]);
+  const later = new Date(start + 10 * dayMs);
+  const expired = pickNextStep({ ...student, records: new Map() }, later)!;
+  assert.equal(expired.rule, "roadmap");
 });

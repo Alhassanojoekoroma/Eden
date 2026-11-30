@@ -1,0 +1,335 @@
+.step-objective,
+.reading-passage {
+  max-width: 54ch;
+  margin: 0.5rem auto 1rem;
+  line-height: 1.55;
+}
+.place-board,
+.balance-canvas,
+.entry-canvas {
+  display: grid;
+  gap: 0.7rem;
+  place-items: center;
+  padding: 1rem 0.5rem;
+}
+.place-columns {
+  display: grid;
+  width: min(100%, 420px);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.place-columns label {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.76rem;
+}
+.place-columns select {
+  appearance: none;
+  padding: 0;
+  text-align: center;
+  text-align-last: center;
+  width: 100%;
+  max-width: 48px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  color: var(--ink);
+}
+.bead-rod {
+  width: 24px;
+  height: 78px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 1px;
+  background: linear-gradient(
+    to right,
+    transparent 46%,
+    #918b99 47% 54%,
+    transparent 55%
+  );
+}
+.bead-rod i {
+  width: 95%;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 6px;
+}
+.place-board output,
+.balance-pans {
+  font: 2rem var(--serif);
+}
+.balance-pans {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.balance-pans strong {
+  min-width: 64px;
+  text-align: center;
+  border-bottom: 3px solid var(--accent);
+}
+.balance-canvas .word-choices {
+  flex-wrap: wrap;
+}
+.entry-canvas label {
+  display: grid;
+  width: min(100%, 340px);
+  gap: 0.55rem;
+}
+.entry-canvas input,
+.bank-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+}
+.bank-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.bank-filters label {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.lesson-feedback small {
+  display: block;
+  color: var(--muted);
+}
+
+.food-chain {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--ink);
+}
+.food-chain [data-scene] {
+  padding: 0.25rem;
+}
+.selection-tools,
+.lesson-outline li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.selection-tools span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.subject-option {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border, #dedbe8);
+  border-radius: 9px;
+  min-height: 44px;
+}
+.subject-option:has(:checked) {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.manage-subjects,
+.lesson-outline {
+  max-width: 40rem;
+}
+.lesson-outline {
+  padding-left: 1.3rem;
+}
+.lesson-outline li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border, #dedbe8);
+}
+.lesson-outline small {
+  color: var(--muted);
+}
+.lesson-milestone {
+  border-left: 3px solid var(--accent);
+  padding: 0.2rem 1rem;
+  margin: 0.75rem 0;
+}
+.lesson-milestone h2,
+.lesson-milestone p {
+  margin: 0.25rem 0;
+}
+.subject-tile progress {
+  width: 100%;
+  height: 5px;
+}
+.password-entry {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.password-entry input {
+  width: 100%;
+  padding-right: 3rem;
+}
+.password-entry .icon-button {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+}
+.password-meter {
+  margin-top: -0.6rem;
+}
+.strength-bars {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.3rem;
+}
+.strength-bars i {
+  flex: 1;
+  height: 0.25rem;
+  border-radius: 4px;
+  background: #e6e2f0;
+}
+.strength-bars [data-on="true"] {
+  background: var(--accent);
+}
+.password-meter ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.password-meter li[data-met="true"] {
+  color: var(--accent);
+}
+.account-password {
+  max-width: 30rem;
+  margin: 1.5rem 0;
+}
+.account-password summary {
+  cursor: pointer;
+  padding: 0.65rem 0;
+}
+.password-control label {
+  display: block;
+}
+.lab-canvas {
+  background: var(--surface);
+  padding: clamp(12px, 3vw, 24px);
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+.lab-canvas svg {
+  width: min(100%, 320px);
+  height: auto;
+  color: var(--ink, #302838);
+}
+.lab-canvas label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.94rem;
+}
+.lab-canvas input[type="range"] {
+  width: min(62vw, 275px);
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+.lab-controls,
+.molecule-row,
+.molecule-row > div,
+.molecule-row label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+.lab-canvas select {
+  min-height: 44px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #aaa1b9;
+  border-radius: 7px;
+  padding: 3px 5px;
+}
+.lab-canvas table {
+  border-collapse: collapse;
+  min-width: min(100%, 240px);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.lab-canvas th,
+.lab-canvas td {
+  padding: 5px 8px;
+}
+.lab-canvas caption {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+}
+.lab-canvas thead {
+  border-bottom: 1px solid #cfc8db;
+}
+.form-stack .password-entry input {
+  padding-right: 3rem;
+}
+.question-guide {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.question-guide p {
+  flex-basis: 100%;
+}
+.narration-tools {
+  display: flex;
+  align-items: center;
+}
+.good {
+  position: relative;
+}
+.spark-burst {
+  position: absolute;
+  pointer-events: none;
+  left: 8px;
+  top: 50%;
+}
+.spark-burst i {
+  position: absolute;
+  width: 4px;
+  height: 6px;
+  background: #8973d7;
+  border-radius: 1px;
+  opacity: 0;
+  animation: eden-spark 0.55s ease-out both;
+}
+@keyframes eden-spark {
+  from {
+    transform: rotate(var(--a)) translateY(-4px);
+    opacity: 0.95;
+  }
+  to {
+    transform: rotate(var(--a)) translateY(-30px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spark-burst {
+    display: none;
+  }
+}
+.room[data-reduce="true"] .spark-burst {
+  display: none;
+}

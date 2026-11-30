@@ -1,0 +1,23 @@
+{
+  "actionBatchId": "hint-demo-001",
+  "expectedRevision": 2,
+  "actions": [
+    {
+      "type": "speak",
+      "text": "These angles meet at one point. How many degrees make a complete turn?"
+    },
+    {
+      "type": "point_to",
+      "targetId": "full-turn-arc",
+      "durationMs": 700
+    },
+    {
+      "type": "highlight",
+      "targetId": "full-turn-arc",
+      "durationMs": 1600
+    },
+    {
+      "type": "pause_for_student"
+    }
+  ]
+}
