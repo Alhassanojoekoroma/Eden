@@ -6,6 +6,8 @@ import { LessonRoom } from "@/components/lesson-room";
 import { readAttempt } from "@/server/attempts";
 import { pageUser } from "@/server/session";
 import { AppError } from "@/server/errors";
+import { voiceRequest } from "@/server/voice-provider";
+import { localReview } from "@/server/mail";
 export default async function LessonPage({
   params,
 }: {
@@ -107,9 +109,7 @@ export default async function LessonPage({
         )
       }
       remoteVoice={
-        approved &&
-        process.env.EDEN_TTS_MODE === "provider" &&
-        Boolean(process.env.TTS_API_KEY && process.env.TTS_ENDPOINT)
+        (approved || localReview()) && Boolean(voiceRequest())
       }
     />
   );

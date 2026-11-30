@@ -808,7 +808,7 @@ export function LessonRoom({
               overlay={overlay}
               voice={voice}
               prefs={prefs}
-              speechAttempt={remoteVoice && !feedback ? state.id : undefined}
+              speechAttempt={remoteVoice && !sampleToken && !state.completed ? state.id : undefined}
               paused={!playing}
               onFinish={onFinish}
             />

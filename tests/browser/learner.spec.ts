@@ -131,7 +131,7 @@ test("new Google OIDC identity, onboarding, graphical retry and progress on a fr
     include: { events: true },
   });
   expect([row.score, row.hintCount, row.submissions]).toEqual([1, 1, 2]);
-  expect(row.events.filter((e) => e.kind === "check")).toHaveLength(2);
+  expect(row.events.filter((e) => ["check", "unmatched_wrong"].includes(e.kind))).toHaveLength(2);
   const secondary = await browser.newContext({ baseURL: origin });
   const other = await secondary.newPage();
   await oauth(other, identity());

@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { clearStudyAccess } from "./study-cache";
 import { NewPasswordFields, PasswordField } from "./password-fields";
 import { send } from "./api";
 import { withDestination } from "@/navigation";
+const subscribeHydration = () => () => {};
 type Screen = "signin" | "signup" | "forgot" | "reset" | "verify" | "resend";
 export function AccessForm({
   screen,
@@ -17,6 +18,7 @@ export function AccessForm({
   next: string;
 }) {
   const router = useRouter();
+  const ready = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [error, setError] = useState("");
@@ -24,7 +26,7 @@ export function AccessForm({
   const wantsPassword = ["signup", "signin", "reset"].includes(screen);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !ready) return;
     const data = new FormData(e.currentTarget);
     const email = String(data.get("email") || "").trim(),
       password = String(data.get("password") || "");
@@ -99,7 +101,7 @@ export function AccessForm({
     }
   }
   return (
-    <form className="form-stack access-fields" onSubmit={submit}>
+    <form className="form-stack access-fields" onSubmit={submit} inert={!ready}>
       {wantsEmail && (
         <label>
           Email
@@ -141,7 +143,7 @@ export function AccessForm({
           {notice} <Link href={withDestination("/signin", next)}>Sign in</Link>
         </p>
       )}
-      <button className="button" disabled={busy}>
+      <button className="button" disabled={busy || !ready}>
         {busy
           ? "Please wait…"
           : {

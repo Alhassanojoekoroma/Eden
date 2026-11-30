@@ -78,6 +78,7 @@ async function credentials(
   learner: { email: string; password: string },
   button: string,
 ) {
+  await expect(page.getByRole("button", { name: button, exact: true })).toBeEnabled();
   await page.getByLabel("Email", { exact: true }).fill(learner.email);
   await page.getByLabel("Password", { exact:true }).fill(learner.password);
   if (button === "Create account") await page.getByLabel("Confirm password",{exact:true}).fill(learner.password);

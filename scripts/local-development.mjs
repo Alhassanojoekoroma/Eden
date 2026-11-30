@@ -52,7 +52,7 @@ const env = {
   AUTH_GOOGLE_ID: "",
   AUTH_GOOGLE_SECRET: "",
   EDEN_TUTOR_PROVIDER: "static",
-  EDEN_TTS_MODE: "device",
+  EDEN_TTS_MODE: local.EDEN_TTS_MODE || process.env.EDEN_TTS_MODE || "device",
   EDEN_DEV_DB_HOST: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
