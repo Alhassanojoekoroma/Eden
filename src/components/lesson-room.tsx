@@ -716,7 +716,7 @@ export function LessonRoom({
         )}
         {state.mode !== "EXAM" && (
           <BuddyControls mode={buddyMode} select={selectMode} expanded={desk} reducedMotion={prefs?.reducedMotion}
-            speaking={voice && playing} onAsk={!sampleToken && !passed ? () => {
+            speaking={voice && playing} mood={voice && playing ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Rive } from "@rive-app/canvas-lite";
 import { GuideFace } from "./tutor-desk";
 
-type Mood = "idle" | "pointing" | "speaking";
+export type Mood = "idle" | "listening" | "thinking" | "speaking" | "happy" | "proud" | "encouraging" | "confused" | "sleepy" | "celebrating" | "pointing";
 let runtime: Promise<typeof import("@rive-app/canvas-lite")> | undefined;
 function loadRuntime() {
   runtime ??= import("@rive-app/canvas-lite").then((module) => {
@@ -51,7 +51,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false }: {
       const moodProperty = player.viewModelInstance?.enum("mood");
       const motion = player.viewModelInstance?.boolean("reducedMotion");
       if (motion) motion.value = reducedMotion || media.matches;
-      if (moodProperty) moodProperty.value = mood;
+      if (moodProperty) { try { moodProperty.value = mood; } catch { moodProperty.value = "idle"; } }
       cancelAnimationFrame(frame);
       player.play();
       if (reducedMotion || media.matches)

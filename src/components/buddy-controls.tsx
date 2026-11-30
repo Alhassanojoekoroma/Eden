@@ -1,12 +1,12 @@
 "use client";
 import { buddyModeSchema, type BuddyMode } from "@/lesson/buddy";
-import { BuddyFace } from "./buddy-face";
+import { BuddyFace, type Mood } from "./buddy-face";
 
-export function BuddyControls({ mode, select, onAsk, expanded, speaking, reducedMotion }: {
+export function BuddyControls({ mode, select, onAsk, expanded, speaking, reducedMotion, mood }: {
   mode: BuddyMode; select: (mode: BuddyMode) => void; onAsk?: () => void; expanded?: boolean;
-  speaking?: boolean; reducedMotion?: boolean;
+  speaking?: boolean; reducedMotion?: boolean; mood?: Mood;
 }) {
-  const face = mode !== "OFF" && <BuddyFace mood={speaking ? "speaking" : "idle"} reducedMotion={reducedMotion} />;
+  const face = mode !== "OFF" && <BuddyFace mood={mood ?? (speaking ? "speaking" : "idle")} reducedMotion={reducedMotion} />;
   return <div className="buddy-controls">
     {face && (onAsk ? <button className="icon-button guide-toggle" type="button" aria-label="Ask EDEN tutor"
       aria-expanded={!!expanded} onClick={onAsk}>{face}</button> : face)}
