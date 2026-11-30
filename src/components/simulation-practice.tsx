@@ -97,7 +97,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled}:{examLevel
   <button className="button" type="button" disabled={busy} onClick={()=>void generate()}>{busy?"Preparing…":"Generate question"}</button></div>
   {notice&&<p role="alert">{notice}</p>}
   {state&&<div className="section-line">
-    {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{setVoice(e.target.checked);if(!e.target.checked){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
+    {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood} pointDir={reply?.pointDir}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{setVoice(e.target.checked);if(!e.target.checked){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
     <h2>{state.promptText}</h2>
     <Diagram state={state} highlight={!!reply?.canvasHighlight}/>
     <div className="form-stack">{controls[state.engineType].map(c=><label key={c.key}>{c.label}: <output>{Number(state.studentState[c.key]??c.min)}</output><input type="range" min={c.min} max={c.max} step={c.step} value={Number(state.studentState[c.key]??c.min)} disabled={busy||!!drill||!!reply?.isCorrect} onChange={e=>change(c.key,Number(e.target.value))}/></label>)}

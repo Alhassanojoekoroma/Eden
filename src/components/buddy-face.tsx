@@ -14,11 +14,14 @@ function loadRuntime() {
   return runtime;
 }
 
-export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false }: {
-  mood?: Mood; size?: number; reducedMotion?: boolean;
+type BoundModel = { number?: (name:string)=>{value:number}|null; trigger?: (name:string)=>{trigger():void}|null };
+export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, pointDir = 180 }: {
+  mood?: Mood; size?: number; reducedMotion?: boolean; pointDir?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const [sleepy, setSleepy] = useState(false);
+  const shownMood = mood === "idle" && sleepy ? "sleepy" : mood;
   const instance = useRef<Rive | null>(null);
   useEffect(() => {
     const element = canvas.current;
@@ -51,7 +54,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false }: {
       const moodProperty = player.viewModelInstance?.enum("mood");
       const motion = player.viewModelInstance?.boolean("reducedMotion");
       if (motion) motion.value = reducedMotion || media.matches;
-      if (moodProperty) { try { moodProperty.value = mood; } catch { moodProperty.value = "idle"; } }
+      if (moodProperty) { try { moodProperty.value = shownMood; } catch { moodProperty.value = "idle"; } }
       cancelAnimationFrame(frame);
       player.play();
       if (reducedMotion || media.matches)
@@ -60,9 +63,40 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false }: {
     update();
     media.addEventListener("change", update);
     return () => { cancelAnimationFrame(frame); media.removeEventListener("change", update); };
-  }, [ready, mood, reducedMotion]);
+  }, [ready, shownMood, reducedMotion]);
+  useEffect(()=>{
+    if(mood!=="idle"||reducedMotion)return;
+    let timer:ReturnType<typeof setTimeout>;
+    const reset=()=>{setSleepy(false);clearTimeout(timer);timer=setTimeout(()=>setSleepy(true),45000);};
+    reset();
+    window.addEventListener("pointerdown",reset);window.addEventListener("keydown",reset);
+    return()=>{clearTimeout(timer);window.removeEventListener("pointerdown",reset);window.removeEventListener("keydown",reset);};
+  },[mood,reducedMotion]);
+  useEffect(()=>{
+    if(!ready)return;
+    const model=instance.current?.viewModelInstance as unknown as BoundModel|undefined;
+    const set=(key:string,value:number)=>{try{const prop=model?.number?.(key);if(prop)prop.value=value;}catch{/* older asset */}};
+    const motion=matchMedia("(prefers-reduced-motion: reduce)");
+    let blink:ReturnType<typeof setTimeout>, cadence:ReturnType<typeof setInterval>|undefined;
+    let x=0,y=0, targetX=0,targetY=0, tick=0, frame=0;
+    const clamp=(n:number)=>Math.min(100,Math.max(-100,n));
+    const pointer=(e:PointerEvent)=>{
+      if(!e.buttons||!canvas.current||reducedMotion||motion.matches)return;
+      const rect=canvas.current.getBoundingClientRect();
+      targetX=clamp((e.clientX-rect.x-rect.width/2)*2);targetY=clamp((e.clientY-rect.y-rect.height/2)*2);
+      if(!frame)frame=requestAnimationFrame(track);
+    };
+    const track=()=>{x+=(targetX-x)*.2;y+=(targetY-y)*.2;set("lookX",x);set("lookY",y);frame=Math.abs(targetX-x)+Math.abs(targetY-y)>.5?requestAnimationFrame(track):0;};
+    const reset=()=>{targetX=0;targetY=0;if(!frame&&!motion.matches&&!reducedMotion)frame=requestAnimationFrame(track);};
+    const schedule=()=>{blink=setTimeout(()=>{if(!motion.matches&&!reducedMotion){try{model?.trigger?.("blink")?.trigger();}catch{/* older asset */}}schedule();},3500+Math.random()*2000);};
+    set("pointDir",pointDir);set("audioLevel",0);
+    if(shownMood==="speaking"&&!motion.matches&&!reducedMotion)cadence=setInterval(()=>{set("audioLevel",20+45*Math.abs(Math.sin(tick++*.7)));},90);
+    if(!reducedMotion)schedule();
+    window.addEventListener("pointermove",pointer,{passive:true});window.addEventListener("pointerup",reset);window.addEventListener("pointercancel",reset);
+    return()=>{clearTimeout(blink);clearInterval(cadence);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
+  },[ready,shownMood,reducedMotion,pointDir]);
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
-    data-buddy-art={ready ? "rive" : "static"} data-mood={mood}>
+    data-buddy-art={ready ? "rive" : "static"} data-mood={shownMood}>
     {!ready && <GuideFace size={size} />}
     <canvas ref={canvas} width={size} height={size} style={{ opacity: ready ? 1 : 0 }} />
   </span>;

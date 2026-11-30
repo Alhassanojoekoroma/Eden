@@ -42,6 +42,7 @@ export function TutorDesk({
   speaking,
   guiding,
   enableVoice,
+  onListening,
 }: {
   busy: boolean;
   onAsk: (t: string, via: "text" | "voice") => Promise<void>;
@@ -53,6 +54,7 @@ export function TutorDesk({
   speaking: boolean;
   guiding: boolean;
   enableVoice: () => void;
+  onListening?: (active:boolean)=>void;
 }) {
   const [text, setText] = useState(""),
     [via, setVia] = useState<"text" | "voice">("text"),
@@ -82,6 +84,8 @@ export function TutorDesk({
       setSession(false);
     },
   );
+  const listeningChanged = useEffectEvent((active:boolean)=>onListening?.(active));
+  useEffect(()=>{listeningChanged(listening);return()=>listeningChanged(false);},[listening]);
   function endSession() {
     active.current = false;
     setSession(false);

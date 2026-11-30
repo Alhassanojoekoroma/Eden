@@ -138,6 +138,7 @@ export function LessonRoom({
       Boolean(initial.explanation && initial.feedback === "correct"),
     );
   const [source, setSource] = useState(initial.source);
+  const [listening,setListening] = useState(false);
   const [desk, setDesk] = useState(false),
     [hadGuidance, setHadGuidance] = useState(Boolean(initial.plan && buddyMode === "GUIDED"));
   const [voice, setVoice] = useState(Boolean(prefs?.audioEnabled)),
@@ -716,7 +717,7 @@ export function LessonRoom({
         )}
         {state.mode !== "EXAM" && (
           <BuddyControls mode={buddyMode} select={selectMode} expanded={desk} reducedMotion={prefs?.reducedMotion}
-            speaking={voice && playing} mood={voice && playing ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
+            speaking={voice && playing} mood={desk && listening ? "listening" : voice && playing ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();
@@ -730,6 +731,7 @@ export function LessonRoom({
           model={model}
           speaking={playing && voice}
           guiding={playing}
+          onListening={setListening}
           enableVoice={() => setVoice(true)}
           onClose={() => setDesk(false)}
           hasReplay={hadGuidance}
