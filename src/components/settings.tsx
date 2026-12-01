@@ -65,7 +65,7 @@ export function Settings({ initial }: { initial: VoicePrefs }) {
         </select>
       </label>
       <label>
-        Voice
+        Device fallback voice
         <select
           value={value.voiceName}
           onChange={(e) => set({ ...value, voiceName: e.target.value })}

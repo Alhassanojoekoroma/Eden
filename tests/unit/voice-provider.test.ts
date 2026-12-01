@@ -13,3 +13,14 @@ test("ElevenLabs uses server credentials, voice ID and the TTS contract",async()
  assert.equal(voiceRequest({...env,EDEN_TTS_MODE:"device"}),null);
  assert.equal(voiceRequest({...env,ELEVENLABS_VOICE_ID:"../bad"}),null);
 });
+
+
+test("question narration has a bounded longer limit without relaxing ordinary hint limits",async()=>{
+ const config=voiceRequest({EDEN_TTS_MODE:"provider",EDEN_TTS_PROVIDER:"elevenlabs",ELEVENLABS_API_KEY:"fixture",ELEVENLABS_VOICE_ID:"voice123"});
+ assert.ok(config);
+ const signal=new AbortController().signal;
+ const mock=async()=>new Response("fixture",{headers:{"Content-Type":"audio/mpeg"}});
+ await assert.rejects(synthesizeVoice("x".repeat(181),signal,config,mock));
+ assert.equal((await synthesizeVoice("x".repeat(181),signal,config,mock,1600)).headers.get("content-type"),"audio/mpeg");
+ await assert.rejects(synthesizeVoice("x".repeat(1601),signal,config,mock,1600));
+});

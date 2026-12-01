@@ -5,7 +5,7 @@ import { evaluateSimulation, graphPoints } from "@/lesson/simulation";
 import { checkRemediation } from "@/lesson/simulation/tutor";
 import { type BuddyMode } from "@/lesson/buddy";
 import { BuddyFace } from "./buddy-face";
-import { deviceSpeech } from "./speech";
+import { deviceSpeech, providerSpeech, type SpeechOutput, type SpeechSource } from "./speech";
 import { send } from "./api";
 
 const options: {id:EngineType; title:string; subject:"Mathematics"|"Physics"|"IntegratedScience"}[]=[
@@ -67,7 +67,7 @@ function Diagram({state,highlight}:{state:SimulationState;highlight:boolean}){
  }};
  return <svg data-scene="focus-region" role="img" aria-label={state.engineType.replaceAll("_"," ")+" diagram"} viewBox="0 0 320 180" width="100%" style={{maxHeight:250,outline:highlight?"2px solid var(--accent)":undefined}}>{parts()}</svg>;
 }
-export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview=false}:{examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean}){
+export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview=false,remoteVoice=false}:{examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean;remoteVoice?:boolean}){
  const [engine,setEngine]=useState<EngineType>("lever_moments");
  const [state,setState]=useState<SimulationState>();
  const [reply,setReply]=useState<TutorResponse>();
@@ -75,20 +75,21 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
  const [drillDone,setDrillDone]=useState(false),[drillNotice,setDrillNotice]=useState("");
  const [image,setImage]=useState<File>(),[consent,setConsent]=useState(false),[photoResult,setPhotoResult]=useState<TutorResponse>();
  const request=useRef<AbortController|null>(null);
- const output=useRef<ReturnType<typeof deviceSpeech>>(undefined);
+ const output=useRef<SpeechOutput|undefined>(undefined);
+ const [voiceSource,setVoiceSource]=useState<SpeechSource>();
  useEffect(()=>()=>{request.current?.abort();output.current?.stop();},[]);
- const speak=(text:string)=>{output.current?.stop();if(!voice||buddyMode==="OFF"){setSpeaking(false);return;}const player=deviceSpeech();output.current=player;if(player){setSpeaking(true);player.speak(text,()=>setSpeaking(false),()=>setSpeaking(false));}};
+ const speak=(text:string,question:SimulationState,mode:"question"|"check"|"hint"|"why"|"remediate")=>{output.current?.stop();setVoiceSource(undefined);if(!voice||buddyMode==="OFF"){setSpeaking(false);return;}const player=remoteVoice?providerSpeech("/api/tutor/speech",{simulationState:question,mode},question.questionId+"/"+mode+"/"+text,undefined,setVoiceSource):deviceSpeech();output.current=player;if(player){setSpeaking(true);player.speak(text,()=>setSpeaking(false),()=>setSpeaking(false));}};
  async function generate(){
   if(busy)return;setBusy(true);setNotice("");setReply(undefined);setDrillDone(false);setDrillNotice("");output.current?.stop();setSpeaking(false);
   const selected=options.find(x=>x.id===engine)!;const controller=new AbortController();request.current=controller;
-  try{const q=await send<SimulationState>("/api/generate-question",{examLevel,subject:examLevel==="NPSE"&&selected.subject==="Physics"?"IntegratedScience":selected.subject,topic:selected.title,engineType:engine},"POST",controller.signal);if(!controller.signal.aborted)setState(q);}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
+  try{const q=await send<SimulationState>("/api/generate-question",{examLevel,subject:examLevel==="NPSE"&&selected.subject==="Physics"?"IntegratedScience":selected.subject,topic:selected.title,engineType:engine},"POST",controller.signal);if(!controller.signal.aborted){setState(q);if(buddyMode==="GUIDED")speak(q.promptText,q,"question");}}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
  }
  function change(key:string,value:number|string){if(busy||!state)return;output.current?.stop();setSpeaking(false);setReply(undefined);setState({...state,studentState:{...state.studentState,[key]:value},lastAction:"edit"});}
  async function ask(mode:"check"|"hint"|"why"|"remediate"){
   if(!state||busy)return;if(state.attemptCount>=100&&mode==="check"){setNotice("Generate a new question to keep practicing.");return;}setBusy(true);setNotice("");setDrillNotice("");
   const next={...state,attemptCount:state.attemptCount+(mode==="check"?1:0),lastAction:mode};
   const controller=new AbortController();request.current=controller;
-  try{let result=await send<TutorResponse>("/api/tutor",{simulationState:next,mode},"POST",controller.signal);if(controller.signal.aborted)return;if(drillDone&&mode!=="remediate")result={...result,remediationDrill:null};setState(next);setReply(result);speak(result.speechText);}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
+  try{let result=await send<TutorResponse>("/api/tutor",{simulationState:next,mode},"POST",controller.signal);if(controller.signal.aborted)return;if(drillDone&&mode!=="remediate")result={...result,remediationDrill:null};setState(next);setReply(result);if(buddyMode==="GUIDED"||mode!=="check"||result.isCorrect)speak(result.speechText,next,mode);}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
  }
  async function review(){
   if(!state||!image||!consent||busy)return;
@@ -111,6 +112,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
   {notice&&<p role="alert">{notice}</p>}
   {state&&<div className="section-line">
     {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood} pointDir={reply?.pointDir}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{setVoice(e.target.checked);if(!e.target.checked){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
+    {remoteVoice&&voiceSource==="device"&&<small role="status">Cloud voice unavailable; using device speech.</small>}
     <h2>{state.promptText}</h2>
     <Diagram state={state} highlight={!!reply?.canvasHighlight}/>
     <div className="form-stack">{controls[state.engineType].map(c=><label key={c.key}>{c.label}: <span>{Number(state.studentState[c.key]??c.min)}</span><input aria-label={c.label} type="range" min={c.min} max={c.max} step={c.step} value={Number(state.studentState[c.key]??c.min)} disabled={busy||!!drill||!!reply?.isCorrect} onChange={e=>change(c.key,Number(e.target.value))}/></label>)}

@@ -9,42 +9,12 @@ import {
 } from "react";
 import type { Lesson } from "@/lesson/contracts";
 import { Icon } from "./brand";
-import { deviceSpeech } from "./speech";
+import { deviceSpeech, lessonSpeech, type SpeechOutput, type SpeechSource } from "./speech";
 import type { VoicePrefs } from "./settings";
 
-const instructions: Record<Lesson["widgetType"], string> = {
-  angle_sum:
-    "Look at the sectors around the centre. Enter the size of the unmarked sector in degrees.",
-  fraction_shading:
-    "Tap the equal parts to shade them. Tap a shaded part again to clear it.",
-  cloze:
-    "Read the sentence on both sides of the gap. Move a word into the gap and read the sentence again.",
-  sequence:
-    "Arrange the tiles in order. You can tap to add a tile or drag it into position.",
-  match:
-    "Select a term and its partner. Check that every pair describes the same relationship.",
-  graph:
-    "Move the coordinates and mark each point on the axes. The horizontal coordinate comes first.",
-  diagram_label:
-    "Look inside the dotted outline. Tap a label or drag it to the label space.",
-  choice:
-    "Read each possibility and compare it with the clue in the question before you choose.",
-  entry:
-    "Work out the relationship in the question, then enter your response in the field.",
-  abacus:
-    "Each column has a different place value. Change its digit and watch the beads.",
-  balance:
-    "Try an operation on both sides of the balance and observe what stays equal.",
-  thermometer:
-    "A thermometer measures temperature. Move the slider and compare the liquid level with the numbered scale.",
-  circuit_lab:
-    "Trace the path from the cell. Try the switch and resistor and watch the current in amperes.",
-  atom_balance:
-    "A coefficient multiplies a whole formula. Adjust the numbers and compare the rows in the atom table.",
-};
-export function narrationFor(lesson: Lesson) {
-  return lesson.prompt + " " + instructions[lesson.widgetType];
-}
+import { narrationFor, narrationInstructions as instructions } from "@/lesson/narration";
+export { narrationFor } from "@/lesson/narration";
+
 export type Narrator = { stop: () => void };
 export function QuestionNarration({
   lesson,
@@ -53,6 +23,8 @@ export function QuestionNarration({
   available,
   prefs,
   control,
+  remote,
+  onSpeaking,
 }: {
   lesson: Lesson;
   voice: boolean;
@@ -60,23 +32,30 @@ export function QuestionNarration({
   available: boolean;
   prefs?: VoicePrefs;
   control: Ref<Narrator>;
+  remote?: { id: string; revision: number };
+  onSpeaking?: (speaking: boolean) => void;
 }) {
   const [status, setStatus] = useState<
     "idle" | "speaking" | "paused" | "unavailable"
   >("idle");
   const [expanded, setExpanded] = useState(false);
   const current = useRef(0);
-  const output = useRef<ReturnType<typeof deviceSpeech>>(undefined);
+  const output = useRef<SpeechOutput | undefined>(undefined);
+  const [source, setSource] = useState<SpeechSource>();
   function stop() {
     current.current++;
     output.current?.stop();
     output.current = undefined;
     setStatus("idle");
+    onSpeaking?.(false);
   }
   useImperativeHandle(control, () => ({ stop }));
   function play() {
     stop();
-    const speech = deviceSpeech(prefs);
+    const speech = remote
+      ? lessonSpeech(remote.id, remote.revision, prefs, "question", setSource)
+      : deviceSpeech(prefs);
+    setSource(remote ? undefined : "device");
     if (!speech) {
       setStatus("unavailable");
       return;
@@ -84,17 +63,20 @@ export function QuestionNarration({
     const id = current.current;
     output.current = speech;
     setStatus("speaking");
+    onSpeaking?.(true);
     speech.speak(
       narrationFor(lesson),
       () => {
         if (current.current === id) {
           output.current = undefined;
+          onSpeaking?.(false);
           setStatus("idle");
         }
       },
       () => {
         if (current.current === id) {
           output.current = undefined;
+          onSpeaking?.(false);
           setStatus("unavailable");
         }
       },
@@ -135,10 +117,10 @@ export function QuestionNarration({
             }
             onClick={() => {
               if (status === "speaking") {
-                window.speechSynthesis?.pause();
+                output.current?.pause?.();
                 setStatus("paused");
               } else if (status === "paused") {
-                window.speechSynthesis?.resume();
+                output.current?.resume?.();
                 setStatus("speaking");
               } else play();
             }}
@@ -152,6 +134,7 @@ export function QuestionNarration({
           )}
         </div>
       )}
+      {remote && source === "device" && <small role="status">Cloud voice unavailable; using device speech.</small>}
       {(expanded || status === "unavailable") && (
         <p>
           {status === "unavailable" ? "Device voice is unavailable. " : ""}

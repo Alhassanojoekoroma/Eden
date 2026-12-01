@@ -81,7 +81,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     let x=0,y=0, targetX=0,targetY=0, tick=0, frame=0;
     const clamp=(n:number)=>Math.min(100,Math.max(-100,n));
     const pointer=(e:PointerEvent)=>{
-      if(!e.buttons||!canvas.current||reducedMotion||motion.matches)return;
+      if((e.pointerType !== "mouse" && !e.buttons)||!canvas.current||reducedMotion||motion.matches)return;
       const rect=canvas.current.getBoundingClientRect();
       targetX=clamp((e.clientX-rect.x-rect.width/2)*2);targetY=clamp((e.clientY-rect.y-rect.height/2)*2);
       if(!frame)frame=requestAnimationFrame(track);

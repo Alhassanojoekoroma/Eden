@@ -167,6 +167,12 @@ export function LessonRoom({
   const previewed = useRef<number | null>(null);
   const lastCheck = useRef<string | null>(null);
   const narrator = useRef<Narrator>(null);
+  const [narrating, setNarrating] = useState(false);
+  const onNarrating = useCallback((active: boolean) => {
+    setNarrating(active);
+    if (active && modeRef.current === "GUIDED") overlay.current?.point("lesson.question");
+    else overlay.current?.clear();
+  }, []);
   const rewarded = useRef("");
   const [burst, setBurst] = useState("");
   function reward(outcome: Outcome) {
@@ -717,7 +723,7 @@ export function LessonRoom({
         )}
         {state.mode !== "EXAM" && (
           <BuddyControls mode={buddyMode} select={selectMode} expanded={desk} reducedMotion={prefs?.reducedMotion}
-            speaking={voice && playing} mood={desk && listening ? "listening" : voice && playing ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
+            speaking={voice && (playing || narrating)} mood={desk && listening ? "listening" : voice && (playing || narrating) ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();
@@ -776,6 +782,8 @@ export function LessonRoom({
             lesson={lesson}
             voice={voice}
             automatic={guided}
+            remote={remoteVoice && !sampleToken && guided ? { id: state.id, revision: state.revision } : undefined}
+            onSpeaking={onNarrating}
             prefs={prefs}
             available={!desk && !plan && !feedback}
           />
