@@ -986,3 +986,8 @@ progress::-moz-progress-bar {
 .buddy-face[data-buddy-art="static"][data-animation-error="true"][data-mood="speaking"] svg { animation: eden-hover .65s ease-in-out infinite; }
 .buddy-face[data-reduce="true"] svg { animation:none!important; }
 @media (prefers-reduced-motion: reduce) { .buddy-face svg { animation:none!important; } }
+
+.buddy-original-svg { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.buddy-face[data-buddy-art="svg"]:not([data-reduce="true"]) .buddy-original-svg { animation:buddy-breathe 3s ease-in-out infinite; }
+@keyframes buddy-breathe { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-2px) scale(1.035); } }
+@media (prefers-reduced-motion: reduce) { .buddy-original-svg { animation:none!important; } }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Rive } from "@rive-app/canvas-lite";
-import { GuideFace } from "./tutor-desk";
+import Image from "next/image";
 
 export type Mood = "idle" | "listening" | "thinking" | "speaking" | "happy" | "proud" | "encouraging" | "confused" | "sleepy" | "celebrating" | "pointing";
 let runtime: Promise<typeof import("@rive-app/canvas-lite")> | undefined;
@@ -23,6 +23,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
   const [visibleFrame, setVisibleFrame] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [sleepy, setSleepy] = useState(false);
+  const [mouthOpen, setMouthOpen] = useState(false);
   const shownMood = mood === "idle" && sleepy ? "sleepy" : mood;
   const instance = useRef<Rive | null>(null);
   useEffect(() => {
@@ -131,9 +132,17 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     window.addEventListener("pointermove",pointer,{passive:true});window.addEventListener("pointerup",reset);window.addEventListener("pointercancel",reset);
     return()=>{clearTimeout(blink);window.removeEventListener("eden-speech-level",speechLevel);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
   },[ready,shownMood,reducedMotion,pointDir]);
+  useEffect(() => {
+    if (visibleFrame) return;
+    const level=(event:Event)=>setMouthOpen(Number((event as CustomEvent<number>).detail)>18);
+    window.addEventListener("eden-speech-level",level);
+    return()=>window.removeEventListener("eden-speech-level",level);
+  },[visibleFrame]);
+  const pose = shownMood === "pointing" ? pointDir === 180 ? "left" : pointDir === 270 ? "up" : "pointing"
+    : shownMood === "speaking" && !mouthOpen ? "idle" : shownMood;
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
-    data-buddy-art={visibleFrame ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-reduce={reducedMotion} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>
-    {!visibleFrame && <GuideFace size={size} />}
+    data-buddy-art={visibleFrame ? "rive" : "svg"} data-animation-error={loadFailed || undefined} data-reduce={reducedMotion} data-mood={shownMood} title={loadFailed ? "Original artwork (SVG animation); Rive rendering unavailable" : undefined}>
+    {!visibleFrame && <Image className="buddy-original-svg" src={"/buddy/"+pose+".svg"} alt="" width={size} height={size} unoptimized />}
     <canvas ref={canvas} width={size} height={size} style={{ opacity: visibleFrame ? 1 : 0 }} />
   </span>;
 }
