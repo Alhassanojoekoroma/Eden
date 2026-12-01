@@ -49,7 +49,6 @@ export function LiveTutorCall({attemptId,lessonId,question,targets,feedback,pass
     document.addEventListener("visibilitychange",hidden);
     return()=>{document.removeEventListener("visibilitychange",hidden);end();};
   },[end]);
-  useEffect(()=>{if(!enabled)end();},[enabled,end]);
   const lastFeedback=useRef<string|undefined>(undefined);
   useEffect(()=>{
     const s=session.current;

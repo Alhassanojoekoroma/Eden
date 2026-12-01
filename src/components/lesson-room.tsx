@@ -761,7 +761,7 @@ export function LessonRoom({
             } : undefined} />
         )}
       </header>
-      {liveVoice && <LiveTutorCall attemptId={state.id} lessonId={lesson.id} question={lesson.prompt} targets={targets}
+      {liveVoice && guided && voice && !state.completed && <LiveTutorCall attemptId={state.id} lessonId={lesson.id} question={lesson.prompt} targets={targets}
         feedback={feedback} passed={passed} enabled={guided && voice && !state.completed}
         onStatus={setLiveStatus} onBegin={()=>{interrupt();setDesk(false);}}
         onPoint={(id)=>{if(!targets.some(t=>t.id===id))return false;overlay.current?.point(id);return true;}}
