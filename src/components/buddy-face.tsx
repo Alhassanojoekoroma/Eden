@@ -20,6 +20,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const [visibleFrame, setVisibleFrame] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [sleepy, setSleepy] = useState(false);
   const shownMood = mood === "idle" && sleepy ? "sleepy" : mood;
@@ -28,22 +29,52 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     const element = canvas.current;
     if (!element) return;
     let live = true;
+    let probe = 0;
+    let resize: ResizeObserver | undefined;
     void loadRuntime().then(({ Rive }) => {
       if (!live) return;
       const player = new Rive({
-        src: "/eden-buddy.riv", artboard: "EDEN Buddy", stateMachine: "Buddy",
+        src: "/eden-buddy.riv", artboard: "EDEN Buddy", stateMachines: "Buddy",
         autoBind: true, autoplay: false, canvas: element,
         shouldDisableRiveListeners: true, enableRiveAssetCDN: false,
         onLoad: () => {
           if (!live) return;
-          player.resizeDrawingSurfaceToCanvas(Math.min(devicePixelRatio || 1, 2));
+          const fit = () => player.resizeDrawingSurfaceToCanvas(Math.min(devicePixelRatio || 1, 2));
+          fit();
+          resize = new ResizeObserver(fit);
+          resize.observe(element);
           setReady(true);
+          player.play();
+          // A loaded artboard is not proof of a visible character. Sample actual pixels.
+          const sample = document.createElement("canvas");
+          sample.width = sample.height = 24;
+          const ctx = sample.getContext("2d", { willReadFrequently: true });
+          let tries = 0;
+          const check = () => {
+            if (!live) return;
+            try {
+              ctx?.clearRect(0, 0, 24, 24);
+              ctx?.drawImage(element, 0, 0, 24, 24);
+              const rgba = ctx?.getImageData(0, 0, 24, 24).data;
+              let colored = 0, visible = 0;
+              if (rgba) for (let i = 0; i < rgba.length; i += 4) {
+                if (rgba[i+3] > 30) {
+                  visible++;
+                  if (Math.max(rgba[i], rgba[i+1], rgba[i+2]) > 30) colored++;
+                }
+              }
+              if (visible > 8 && colored > 8) { setVisibleFrame(true); return; }
+            } catch { /* keep a visible fallback if the canvas cannot be sampled */ }
+            if (++tries < 60) probe = requestAnimationFrame(check);
+            else { setLoadFailed(true); console.warn("EDEN Buddy rendered no visible colored character."); }
+          };
+          probe = requestAnimationFrame(check);
         },
         onLoadError: () => { if (live) { setReady(false); setLoadFailed(true); console.warn("EDEN Buddy animation asset failed to load."); } },
       });
       instance.current = player;
     }).catch(() => { if (live) { setReady(false); setLoadFailed(true); console.warn("EDEN Buddy animation runtime failed to load."); } });
-    return () => { live = false; instance.current?.cleanup(); instance.current = null; };
+    return () => { live = false; cancelAnimationFrame(probe); resize?.disconnect(); instance.current?.cleanup(); instance.current = null; };
   }, []);
   useEffect(() => {
     if (!ready) return;
@@ -97,8 +128,8 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     return()=>{clearTimeout(blink);clearInterval(cadence);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
   },[ready,shownMood,reducedMotion,pointDir]);
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
-    data-buddy-art={ready ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>
-    {!ready && <GuideFace size={size} />}
-    <canvas ref={canvas} width={size} height={size} style={{ opacity: ready ? 1 : 0 }} />
+    data-buddy-art={visibleFrame ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>
+    {!visibleFrame && <GuideFace size={size} />}
+    <canvas ref={canvas} width={size} height={size} style={{ opacity: visibleFrame ? 1 : 0 }} />
   </span>;
 }

@@ -168,11 +168,18 @@ export function LessonRoom({
   const lastCheck = useRef<string | null>(null);
   const narrator = useRef<Narrator>(null);
   const [narrating, setNarrating] = useState(false);
+  const narrationCues = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const beforeSpeech = useCallback(async () => { if (owner) await sync(owner); }, [owner]);
   const onNarrating = useCallback((active: boolean) => {
+    narrationCues.current.splice(0).forEach(clearTimeout);
     setNarrating(active);
-    if (active && modeRef.current === "GUIDED") overlay.current?.point("lesson.question");
-    else overlay.current?.clear();
-  }, []);
+    if (active && modeRef.current === "GUIDED") {
+      overlay.current?.point("lesson.question");
+      const first = targets.find(t => t.id === "focus-region" || t.id === "full-turn-arc" || t.id === "equal-parts" || t.id === "subject-word");
+      if (first) narrationCues.current.push(setTimeout(() => overlay.current?.point(first.id), 2600));
+      narrationCues.current.push(setTimeout(() => overlay.current?.point("answer-input"), 5200));
+    } else overlay.current?.clear();
+  }, [targets]);
   const rewarded = useRef("");
   const [burst, setBurst] = useState("");
   function reward(outcome: Outcome) {
@@ -192,7 +199,7 @@ export function LessonRoom({
         (outcome.state.stepIndex ?? 0) + outcome.state.submissions - 1,
         outcome.state.completed,
       ),
-      voice,
+      voice && !remoteVoice,
       prefs,
     );
   }
@@ -248,6 +255,7 @@ export function LessonRoom({
       dialogueRequest.current?.abort();
       stopCelebration();
       clearTimeout(timer.current);
+      narrationCues.current.splice(0).forEach(clearTimeout);
       deviceSpeech()?.stop();
       window.removeEventListener("online", network);
       window.removeEventListener("offline", network);
@@ -736,7 +744,7 @@ export function LessonRoom({
           busy={busy}
           model={model}
           speaking={playing && voice}
-          guiding={playing}
+          guiding={playing || narrating}
           onListening={setListening}
           enableVoice={() => setVoice(true)}
           onClose={() => setDesk(false)}
@@ -783,6 +791,7 @@ export function LessonRoom({
             voice={voice}
             automatic={guided}
             remote={remoteVoice && !sampleToken && guided ? { id: state.id, revision: state.revision } : undefined}
+            beforeRequest={beforeSpeech}
             onSpeaking={onNarrating}
             prefs={prefs}
             available={!desk && !plan && !feedback}
@@ -819,6 +828,7 @@ export function LessonRoom({
               voice={voice}
               prefs={prefs}
               speechAttempt={remoteVoice && !sampleToken && !state.completed ? state.id : undefined}
+              beforeRequest={beforeSpeech}
               paused={!playing}
               onFinish={onFinish}
             />

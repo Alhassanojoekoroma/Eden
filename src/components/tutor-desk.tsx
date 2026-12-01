@@ -83,6 +83,7 @@ export function TutorDesk({
       active.current = false;
       setSession(false);
     },
+    () => active.current,
   );
   const listeningChanged = useEffectEvent((active:boolean)=>onListening?.(active));
   useEffect(()=>{listeningChanged(listening);return()=>listeningChanged(false);},[listening]);
@@ -141,10 +142,10 @@ export function TutorDesk({
     };
   }, []);
   useEffect(() => {
-    if (!session || busy || sending || guiding || listening) return;
+    if (!session || busy || sending || guiding || speaking || listening) return;
     const timer = setTimeout(() => resumeMic(), 450);
     return () => clearTimeout(timer);
-  }, [session, busy, sending, guiding, listening]);
+  }, [session, busy, sending, guiding, speaking, listening]);
   function listen() {
     if (session) {
       endSession();
@@ -242,7 +243,7 @@ export function TutorDesk({
             : listening
               ? "Listening…"
               : session
-                ? "Voice session active"
+                ? "Ready to listen again…"
                 : "Microphone off"}
       </p>
       {speaking && (

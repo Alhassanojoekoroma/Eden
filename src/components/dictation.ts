@@ -29,6 +29,7 @@ export function useDictation(
   onText: (value: string) => void,
   notice: (message: string) => void,
   onFailure?: () => void,
+  handsFree?: () => boolean,
 ) {
   const [listening, setListening] = useState(false),
     mic = useRef<Recognition | null>(null);
@@ -71,28 +72,42 @@ export function useDictation(
     r.lang = "en";
     r.continuous = false;
     r.interimResults = false;
-    r.onresult = (e) =>
-      onText(
-        Array.from(
+    r.onresult = (e) => {
+      if (mic.current !== r) return;
+      const phrase = Array.from(
           { length: e.results.length },
           (_, i) => e.results[i][0].transcript,
         )
           .join(" ")
           .trim()
-          .slice(0, 240),
-      );
+          .slice(0, 240);
+      if (phrase) {
+        cancel();
+        onText(phrase);
+      }
+    };
     r.onend = () => {
-      if (mic.current === r) mic.current = null;
+      if (mic.current !== r) return;
+      mic.current = null;
       setListening(false);
     };
     r.onerror = (e) => {
+      if (mic.current !== r) return;
       cancel();
+      if (e.error === "no-speech") {
+        // Silence ends a browser recognition turn, not the hands-free session.
+        notice(handsFree?.() ? "" : "No speech detected. Tap the microphone to try again.");
+        return;
+      }
+      if (e.error === "aborted" && handsFree?.()) return;
       onFailure?.();
-      notice(
-        e.error === "not-allowed"
-          ? "Microphone permission was declined. You can type instead."
-          : "Speech was unavailable. Try again or type instead.",
-      );
+      notice(e.error === "not-allowed" || e.error === "service-not-allowed"
+        ? "Microphone permission was declined. You can type instead."
+        : e.error === "audio-capture"
+          ? "No microphone was detected. Check your audio input."
+          : e.error === "network"
+            ? "Speech recognition lost its connection. Reconnect and start the microphone again."
+            : "Speech recognition could not continue. Try again or type instead.");
     };
     try {
       setListening(true);

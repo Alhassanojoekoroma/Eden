@@ -17,7 +17,7 @@ export function voiceRequest(env: Record<string,string|undefined> = process.env)
 }
 export async function synthesizeVoice(text:string,signal:AbortSignal,request=voiceRequest(),fetcher=fetch,maxLength=180){
   if(!request||!text.trim()||text.length>maxLength)throw new AppError("VOICE_UNAVAILABLE",403,"Use the device voice for this lesson.");
-  const result=await fetcher(request.url,{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.any([signal,AbortSignal.timeout(5000)]),
+  const result=await fetcher(request.url,{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),
     headers:new Headers(request.headers),body:JSON.stringify(request.payload(text))});
   if(!result.ok||!result.headers.get("content-type")?.startsWith("audio/"))throw new AppError("VOICE_UNAVAILABLE",503,"Use the device voice for this lesson.");
   return new Response(result.body,{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store"}});

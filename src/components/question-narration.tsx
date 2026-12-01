@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { Lesson } from "@/lesson/contracts";
 import { Icon } from "./brand";
-import { deviceSpeech, lessonSpeech, type SpeechOutput, type SpeechSource } from "./speech";
+import { deviceSpeech, lessonSpeech, speechNotice, type SpeechOutput, type SpeechSource } from "./speech";
 import type { VoicePrefs } from "./settings";
 
 import { narrationFor, narrationInstructions as instructions } from "@/lesson/narration";
@@ -25,6 +25,7 @@ export function QuestionNarration({
   control,
   remote,
   onSpeaking,
+  beforeRequest,
 }: {
   lesson: Lesson;
   voice: boolean;
@@ -34,6 +35,7 @@ export function QuestionNarration({
   control: Ref<Narrator>;
   remote?: { id: string; revision: number };
   onSpeaking?: (speaking: boolean) => void;
+  beforeRequest?: () => Promise<void>;
 }) {
   const [status, setStatus] = useState<
     "idle" | "speaking" | "paused" | "unavailable"
@@ -53,7 +55,7 @@ export function QuestionNarration({
   function play() {
     stop();
     const speech = remote
-      ? lessonSpeech(remote.id, remote.revision, prefs, "question", setSource)
+      ? lessonSpeech(remote.id, remote.revision, prefs, "question", setSource, beforeRequest)
       : deviceSpeech(prefs);
     setSource(remote ? undefined : "device");
     if (!speech) {
@@ -63,7 +65,6 @@ export function QuestionNarration({
     const id = current.current;
     output.current = speech;
     setStatus("speaking");
-    onSpeaking?.(true);
     speech.speak(
       narrationFor(lesson),
       () => {
@@ -80,6 +81,7 @@ export function QuestionNarration({
           setStatus("unavailable");
         }
       },
+      () => { if (current.current === id) onSpeaking?.(true); },
     );
   }
   const endReading = useEffectEvent(stop);
@@ -134,10 +136,10 @@ export function QuestionNarration({
           )}
         </div>
       )}
-      {remote && source === "device" && <small role="status">Cloud voice unavailable; using device speech.</small>}
+      {remote && speechNotice(source) && <small role="status">{speechNotice(source)}</small>}
       {(expanded || status === "unavailable") && (
         <p>
-          {status === "unavailable" ? "Device voice is unavailable. " : ""}
+          {status === "unavailable" && !remote ? "Device voice is unavailable. " : ""}
           {instructions[lesson.widgetType]}
         </p>
       )}

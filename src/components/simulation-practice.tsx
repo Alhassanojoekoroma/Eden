@@ -5,7 +5,7 @@ import { evaluateSimulation, graphPoints } from "@/lesson/simulation";
 import { checkRemediation } from "@/lesson/simulation/tutor";
 import { type BuddyMode } from "@/lesson/buddy";
 import { BuddyFace } from "./buddy-face";
-import { deviceSpeech, providerSpeech, type SpeechOutput, type SpeechSource } from "./speech";
+import { deviceSpeech, providerSpeech, speechNotice, type SpeechOutput, type SpeechSource } from "./speech";
 import { send } from "./api";
 
 const options: {id:EngineType; title:string; subject:"Mathematics"|"Physics"|"IntegratedScience"}[]=[
@@ -78,7 +78,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
  const output=useRef<SpeechOutput|undefined>(undefined);
  const [voiceSource,setVoiceSource]=useState<SpeechSource>();
  useEffect(()=>()=>{request.current?.abort();output.current?.stop();},[]);
- const speak=(text:string,question:SimulationState,mode:"question"|"check"|"hint"|"why"|"remediate")=>{output.current?.stop();setVoiceSource(undefined);if(!voice||buddyMode==="OFF"){setSpeaking(false);return;}const player=remoteVoice?providerSpeech("/api/tutor/speech",{simulationState:question,mode},question.questionId+"/"+mode+"/"+text,undefined,setVoiceSource):deviceSpeech();output.current=player;if(player){setSpeaking(true);player.speak(text,()=>setSpeaking(false),()=>setSpeaking(false));}};
+ const speak=(text:string,question:SimulationState,mode:"question"|"check"|"hint"|"why"|"remediate")=>{output.current?.stop();setVoiceSource(undefined);if(!voice||buddyMode==="OFF"){setSpeaking(false);return;}const player=remoteVoice?providerSpeech("/api/tutor/speech",{simulationState:question,mode},question.questionId+"/"+mode+"/"+text,undefined,setVoiceSource):deviceSpeech();output.current=player;if(player){player.speak(text,()=>setSpeaking(false),()=>setSpeaking(false),()=>setSpeaking(true));}};
  async function generate(){
   if(busy)return;setBusy(true);setNotice("");setReply(undefined);setDrillDone(false);setDrillNotice("");output.current?.stop();setSpeaking(false);
   const selected=options.find(x=>x.id===engine)!;const controller=new AbortController();request.current=controller;
@@ -112,7 +112,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
   {notice&&<p role="alert">{notice}</p>}
   {state&&<div className="section-line">
     {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood} pointDir={reply?.pointDir}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{setVoice(e.target.checked);if(!e.target.checked){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
-    {remoteVoice&&voiceSource==="device"&&<small role="status">Cloud voice unavailable; using device speech.</small>}
+    {remoteVoice&&speechNotice(voiceSource)&&<small role="status">{speechNotice(voiceSource)}</small>}
     <h2>{state.promptText}</h2>
     <Diagram state={state} highlight={!!reply?.canvasHighlight}/>
     <div className="form-stack">{controls[state.engineType].map(c=><label key={c.key}>{c.label}: <span>{Number(state.studentState[c.key]??c.min)}</span><input aria-label={c.label} type="range" min={c.min} max={c.max} step={c.step} value={Number(state.studentState[c.key]??c.min)} disabled={busy||!!drill||!!reply?.isCorrect} onChange={e=>change(c.key,Number(e.target.value))}/></label>)}

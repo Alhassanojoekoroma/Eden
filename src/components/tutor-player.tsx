@@ -3,7 +3,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type { Plan, VisualAction } from "@/lesson/visual";
 import { Icon } from "./brand";
 
-import { deviceSpeech, lessonSpeech } from "./speech";
+import { deviceSpeech, lessonSpeech, speechNotice, type SpeechSource } from "./speech";
 import type { OverlayActions } from "./scene-overlay";
 import type { teachingStep } from "@/lesson/buddy";
 import type { VoicePrefs } from "./settings";
@@ -29,6 +29,7 @@ export function TutorPlayback({
   onFinish,
   prefs,
   speechAttempt,
+  beforeRequest,
 }: {
   plan: Plan;
   stage: RefObject<HTMLDivElement | null>;
@@ -39,8 +40,10 @@ export function TutorPlayback({
   onFinish: () => void;
   prefs?: VoicePrefs;
   speechAttempt?: string;
+  beforeRequest?: () => Promise<void>;
 }) {
   const [cue, setCue] = useState<Cue | null>(null);
+  const [speechSource, setSpeechSource] = useState<SpeechSource>();
   useEffect(() => {
     if (paused || !stage.current) return;
     const teachingOverlay = overlay.current;
@@ -50,7 +53,7 @@ export function TutorPlayback({
       current: VisualAction | undefined;
     const speech = voice
       ? speechAttempt
-        ? lessonSpeech(speechAttempt, plan.expectedRevision, prefs)
+        ? lessonSpeech(speechAttempt, plan.expectedRevision, prefs, "hint", setSpeechSource, beforeRequest)
         : deviceSpeech(prefs)
       : undefined;
     let marked: Element | undefined;
@@ -94,8 +97,10 @@ export function TutorPlayback({
         return;
       }
       if (action.type === "speak") {
-        speech?.speak(action.text, finishSpeech);
-        timer = setTimeout(next, 60);
+        let started = false;
+        const beginVisuals = () => { if (!active || started) return; started = true; timer = setTimeout(next, 60); };
+        if (speech) speech.speak(action.text, finishSpeech, () => { finishSpeech(); beginVisuals(); }, beginVisuals);
+        else beginVisuals();
         return;
       }
       current = action;
@@ -123,9 +128,10 @@ export function TutorPlayback({
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", resize, true);
     };
-  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt]);
+  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt, beforeRequest]);
   if (paused) return null;
-  return (
+  return (<>
+    {speechAttempt && speechNotice(speechSource) && speechSource !== "provider" && <span className="voice-notice" role="status">{speechNotice(speechSource)}</span>}
     <div
       aria-hidden="true"
       className="tutor-overlay"
@@ -134,7 +140,7 @@ export function TutorPlayback({
       data-expected-interaction={context?.expectedInteraction}
     >
       {cue && <CueGraphic cue={cue} />}
-    </div>
+    </div></>
   );
 }
 function CueGraphic({ cue: { action, box, nativeShape } }: { cue: Cue }) {

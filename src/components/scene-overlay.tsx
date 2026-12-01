@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref, type RefObject } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { SceneTarget } from "@/lesson/widget-base";
 import { BuddyFace } from "./buddy-face";
@@ -59,6 +59,36 @@ export function overlayActions(
 
 export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion }: Frame) {
   const marker = useId();
+  const floating = useRef<HTMLSpanElement>(null);
+  const previous = useRef<Placement | undefined>(undefined);
+  const flight = useRef<Animation | undefined>(undefined);
+  useLayoutEffect(() => {
+    const node = floating.current;
+    if (!pointer || !node) { flight.current?.cancel(); previous.current = undefined; return; }
+    const prior = previous.current;
+    const running = flight.current;
+    let from = prior;
+    if (running && running.playState === "running") {
+      const rect = node.getBoundingClientRect();
+      from = { x: rect.left, y: rect.top, side: pointer.side };
+    }
+    running?.cancel();
+    previous.current = pointer;
+    if (!from || !glide || reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate) return;
+    const dx = pointer.x - from.x, dy = pointer.y - from.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 4) return;
+    const bend = Math.min(52, distance * .24);
+    const midX = Math.max(0, Math.min(innerWidth - markerSize, (from.x + pointer.x) / 2 - dy / distance * bend));
+    const midY = Math.max(0, Math.min(innerHeight - markerSize, (from.y + pointer.y) / 2 + dx / distance * bend));
+    const transform = (x: number, y: number) => `translate(${x}px, ${y}px)`;
+    flight.current = node.animate([
+      { transform: transform(from.x, from.y) },
+      { transform: transform(midX, midY), offset: .48 },
+      { transform: transform(pointer.x, pointer.y) },
+    ], { duration: Math.min(650, 280 + distance), easing: "cubic-bezier(.22,.75,.25,1)" });
+  }, [pointer, glide, reducedMotion]);
+  useEffect(() => () => flight.current?.cancel(), []);
   const center = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
   const start = center(boxes[0]);
   if (cue.kind === "connect") {
@@ -73,10 +103,12 @@ export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion }: Fram
   return <>
     {boxes.map((box, i) => <span key={cue.ids[i]} data-ring={cue.ids[i]} className={"scene-ring " + cue.style}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />)}
-    {cue.kind === "point" && pointer && <span className="scene-guide" data-testid="tutor-pointer"
+    {cue.kind === "point" && pointer && <span ref={floating} className="scene-guide" data-testid="tutor-pointer"
       data-target={cue.ids[0]} data-side={pointer.side} data-glide={!!glide}
       style={{ width: markerSize, height: markerSize, transform: `translate(${pointer.x}px, ${pointer.y}px)` }}>
-      <BuddyFace size={markerSize} mood="pointing" reducedMotion={reducedMotion} />
+      <span className="scene-hover"><BuddyFace size={markerSize} mood="pointing" reducedMotion={reducedMotion}
+        pointDir={pointer.side === "right" ? 180 : pointer.side === "left" ? 0 : pointer.side === "above" ? 90 : 270} /></span>
+      <svg className="scene-cursor" viewBox="0 0 18 18" width="18" height="18"><path d="M2 2L15 9L9 10L7 16Z" fill="var(--accent)" stroke="white" strokeWidth="1.4" strokeLinejoin="round"/></svg>
     </span>}
   </>;
 }
