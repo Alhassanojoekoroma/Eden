@@ -67,7 +67,7 @@ function Diagram({state,highlight}:{state:SimulationState;highlight:boolean}){
  }};
  return <svg data-scene="focus-region" role="img" aria-label={state.engineType.replaceAll("_"," ")+" diagram"} viewBox="0 0 320 180" width="100%" style={{maxHeight:250,outline:highlight?"2px solid var(--accent)":undefined}}>{parts()}</svg>;
 }
-export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview=false,remoteVoice=false}:{examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean;remoteVoice?:boolean}){
+export function SimulationPractice({owner,examLevel,buddyMode,audioEnabled,photoReview=false,remoteVoice=false}:{owner?:string;examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean;remoteVoice?:boolean}){
  const [engine,setEngine]=useState<EngineType>("lever_moments");
  const [state,setState]=useState<SimulationState>();
  const [reply,setReply]=useState<TutorResponse>();
@@ -111,7 +111,7 @@ export function SimulationPractice({examLevel,buddyMode,audioEnabled,photoReview
   <button className="button" type="button" disabled={busy} onClick={()=>void generate()}>{busy?"Preparing…":"Generate question"}</button></div>
   {notice&&<p role="alert">{notice}</p>}
   {state&&<div className="section-line">
-    {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood} pointDir={reply?.pointDir}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{setVoice(e.target.checked);if(!e.target.checked){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
+    {buddyMode!=="OFF"&&<div className="buddy-controls"><BuddyFace mood={mood} pointDir={reply?.pointDir}/><label className="checkline"><input type="checkbox" checked={voice} onChange={e=>{const next=e.target.checked;setVoice(next);if(owner)void send("/api/v1/me/settings",{owner,audioEnabled:next},"PATCH").catch((err:Error)=>setNotice(err.message));if(!next){output.current?.stop();setSpeaking(false);}}}/>Tutor voice</label></div>}
     {remoteVoice&&speechNotice(voiceSource)&&<small role="status">{speechNotice(voiceSource)}</small>}
     <h2>{state.promptText}</h2>
     <Diagram state={state} highlight={!!reply?.canvasHighlight}/>

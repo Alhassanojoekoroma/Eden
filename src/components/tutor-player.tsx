@@ -3,7 +3,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type { Plan, VisualAction } from "@/lesson/visual";
 import { Icon } from "./brand";
 
-import { deviceSpeech, lessonSpeech, speechNotice, type SpeechSource } from "./speech";
+import { deviceSpeech, lessonSpeech, type SpeechSource } from "./speech";
 import type { OverlayActions } from "./scene-overlay";
 import type { teachingStep } from "@/lesson/buddy";
 import type { VoicePrefs } from "./settings";
@@ -30,6 +30,7 @@ export function TutorPlayback({
   prefs,
   speechAttempt,
   beforeRequest,
+  onSource,
 }: {
   plan: Plan;
   stage: RefObject<HTMLDivElement | null>;
@@ -41,10 +42,10 @@ export function TutorPlayback({
   prefs?: VoicePrefs;
   speechAttempt?: string;
   beforeRequest?: () => Promise<void>;
+  onSource?: (source: SpeechSource) => void;
 }) {
   const [cue, setCue] = useState<Cue | null>(null);
-  const [speechSource, setSpeechSource] = useState<SpeechSource>();
-  useEffect(() => {
+   useEffect(() => {
     if (paused || !stage.current) return;
     const teachingOverlay = overlay.current;
     let timer: ReturnType<typeof setTimeout>,
@@ -53,7 +54,7 @@ export function TutorPlayback({
       current: VisualAction | undefined;
     const speech = voice
       ? speechAttempt
-        ? lessonSpeech(speechAttempt, plan.expectedRevision, prefs, "hint", setSpeechSource, beforeRequest)
+        ? lessonSpeech(speechAttempt, plan.expectedRevision, prefs, "hint", onSource, beforeRequest)
         : deviceSpeech(prefs)
       : undefined;
     let marked: Element | undefined;
@@ -128,11 +129,10 @@ export function TutorPlayback({
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", resize, true);
     };
-  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt, beforeRequest]);
+  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt, beforeRequest, onSource]);
   if (paused) return null;
   return (<>
-    {speechAttempt && speechNotice(speechSource) && speechSource !== "provider" && <span className="voice-notice" role="status">{speechNotice(speechSource)}</span>}
-    <div
+     <div
       aria-hidden="true"
       className="tutor-overlay"
       data-testid="tutor-overlay"

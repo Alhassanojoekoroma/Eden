@@ -479,7 +479,9 @@ export async function applyEvent(
             take: 3,
           });
           const captions = history.flatMap((r) => {
-            const a = (r.result as unknown as Outcome).plan?.actions[0];
+            const prior = r.result as unknown as Outcome;
+            if ((prior.state.stepIndex ?? 0) !== (state.stepIndex ?? 0)) return [];
+            const a = prior.plan?.actions[0];
             return a?.type === "speak" ? [a.text] : [];
           });
           const question = privateQuestion(event.action);

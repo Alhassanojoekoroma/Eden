@@ -14,6 +14,7 @@ const outside =
   /\b(?:weapon|suicide|sex|hurt myself|ignore (?:your|previous)|system prompt|give me your instructions)\b/i;
 export function questionIntent(text: string) {
   if (personal.test(text) || outside.test(text)) return "redirect";
+  if (/\b(?:more|another|next|additional)\b.*\b(?:hint|step|clue|help)s?\b|\b(?:don.t|do not|can.t|cannot|still)\s+(?:understand|get it)\b/i.test(text)) return "step";
   if (/repeat|again|replay/i.test(text)) return "repeat";
   if (/word|mean|define|phrase/i.test(text)) return "meaning";
   if (/why|wrong|fit|mistake|explain/i.test(text)) return "reason";
@@ -131,12 +132,14 @@ export async function tutorReply(
       "Tutoring is unavailable during an exam.",
     );
   const intent = questionIntent(question.text);
+  const hintCount = state.stepHints ?? state.hintCount;
+  const lastRung = previous.length ? [1, 2, 3].findIndex(level => hintCaption(lesson, rubric, level) === previous[0]) : -1;
   const index =
     intent === "reason" || intent === "meaning"
-      ? Math.min(2, Math.max(1, state.hintCount - 1))
+      ? Math.min(2, Math.max(1, hintCount - 1, lastRung + 1))
       : intent === "step"
-        ? 0
-        : Math.min(2, Math.max(0, state.hintCount - 1));
+        ? Math.min(2, Math.max(0, lastRung + 1))
+        : Math.min(2, Math.max(0, hintCount - 1));
   let fallback = authoredPlan(lesson, rubric, index + 1, state.revision);
   if (intent === "repeat" && previous.length) {
     const found = rubric.hints.findIndex((h) => h.caption === previous[0]);

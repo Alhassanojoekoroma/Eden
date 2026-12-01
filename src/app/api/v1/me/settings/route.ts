@@ -25,10 +25,14 @@ export const PUT = endpoint(async (req) => {
 export const PATCH = endpoint(async (req) => {
   const userId = await requireUser();
   await requireConsent(userId);
-  const { buddyMode, owner } = await body(req, z.strictObject({ buddyMode: buddyModeSchema, owner: z.string().max(120) }));
+  const input = await body(req, z.union([
+    z.strictObject({ buddyMode: buddyModeSchema, owner: z.string().max(120) }),
+    z.strictObject({ audioEnabled: z.boolean(), owner: z.string().max(120) }),
+  ]));
+  const { owner, ...data } = input;
   if (owner !== userId) throw new AppError("ACCOUNT_CHANGED", 409, "Reopen settings for the current student.");
   const { updatedAt } = await database().learnerProfile.update({
-    where: { userId }, data: { buddyMode }, select: { updatedAt: true },
+    where: { userId }, data, select: { updatedAt: true },
   });
   return { saved: true, updatedAt: updatedAt.toISOString() };
 });

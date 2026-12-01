@@ -979,3 +979,10 @@ progress::-moz-progress-bar {
     display: none;
   }
 }
+
+.entry-geometry { width:min(100%, 420px); margin: 0 auto .75rem; }
+.entry-geometry svg { display:block; width:100%; max-height:190px; }
+.entry-geometry .word-choices { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; }
+.buddy-face[data-buddy-art="static"][data-animation-error="true"][data-mood="speaking"] svg { animation: eden-hover .65s ease-in-out infinite; }
+.buddy-face[data-reduce="true"] svg { animation:none!important; }
+@media (prefers-reduced-motion: reduce) { .buddy-face svg { animation:none!important; } }

@@ -128,7 +128,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     return()=>{clearTimeout(blink);clearInterval(cadence);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
   },[ready,shownMood,reducedMotion,pointDir]);
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
-    data-buddy-art={visibleFrame ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>
+    data-buddy-art={visibleFrame ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-reduce={reducedMotion} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>
     {!visibleFrame && <GuideFace size={size} />}
     <canvas ref={canvas} width={size} height={size} style={{ opacity: visibleFrame ? 1 : 0 }} />
   </span>;

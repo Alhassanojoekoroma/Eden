@@ -1,7 +1,7 @@
 import type { VoicePrefs } from "./settings";
-export type SpeechSource = "provider" | "device" | "unavailable" | "blocked";
+export type SpeechSource = "provider" | "device" | "unavailable" | "blocked" | "limited" | "credentials";
 export function speechNotice(source?: SpeechSource) {
-  return source === "blocked" ? "Browser blocked playback. Use Replay to hear Buddy." : source === "unavailable" ? "Cloud voice unavailable. Read the guidance or replay it when the connection returns." : source === "provider" ? "Cloud voice" : "";
+  return source === "limited" ? "Daily cloud voice limit reached. Captions remain available." : source === "credentials" ? "Cloud voice credentials were rejected. Check the private ElevenLabs configuration." : source === "blocked" ? "Browser blocked playback. Use Replay to hear Buddy." : source === "unavailable" ? "Cloud voice unavailable. Read the guidance or replay it when the connection returns." : source === "provider" ? "Cloud voice" : "";
 }
 export interface SpeechOutput {
   speak(text: string, onEnd: () => void, onError?: () => void, onStart?: () => void): void;
@@ -83,7 +83,15 @@ export function providerSpeech(endpoint: string, payload: object, cacheKey: stri
               body: JSON.stringify(payload),
               signal: controller.signal,
             });
-            if (!r.ok || !r.headers.get("content-type")?.startsWith("audio/")) throw Error("Voice unavailable");
+            if (!r.ok) {
+              const problem = await r.json().catch(() => ({}));
+              if (!controller.signal.aborted) {
+                onSource?.(problem.code === "VOICE_LIMIT" || r.status === 429 ? "limited" : problem.code === "VOICE_CREDENTIALS" ? "credentials" : "unavailable");
+                fail();
+              }
+              return;
+            }
+            if (!r.headers.get("content-type")?.startsWith("audio/")) throw Error("Voice unavailable");
             blob = await r.blob();
             if (!controller.signal.aborted && blob.size <= 512000) {
               if (recentSpeech.size >= 4)

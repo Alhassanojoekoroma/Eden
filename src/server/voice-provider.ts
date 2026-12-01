@@ -19,6 +19,8 @@ export async function synthesizeVoice(text:string,signal:AbortSignal,request=voi
   if(!request||!text.trim()||text.length>maxLength)throw new AppError("VOICE_UNAVAILABLE",403,"Use the device voice for this lesson.");
   const result=await fetcher(request.url,{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),
     headers:new Headers(request.headers),body:JSON.stringify(request.payload(text))});
-  if(!result.ok||!result.headers.get("content-type")?.startsWith("audio/"))throw new AppError("VOICE_UNAVAILABLE",503,"Use the device voice for this lesson.");
+  if(result.status===401||result.status===403)throw new AppError("VOICE_CREDENTIALS",503,"Voice provider rejected the credentials.");
+  if(result.status===429)throw new AppError("VOICE_LIMIT",429,"Cloud voice limit reached.");
+  if(!result.ok||!result.headers.get("content-type")?.startsWith("audio/"))throw new AppError("VOICE_UNAVAILABLE",503,"Cloud voice is unavailable.");
   return new Response(result.body,{headers:{"Content-Type":"audio/mpeg","Cache-Control":"private, no-store"}});
 }

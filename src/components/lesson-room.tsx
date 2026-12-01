@@ -49,7 +49,7 @@ import { SceneOverlay, type OverlayActions } from "./scene-overlay";
 import { sceneTargets } from "@/lesson/scene";
 import { SpeakingPractice } from "./speaking-practice";
 import { Caption, TutorPlayback } from "./tutor-player";
-import { deviceSpeech } from "./speech";
+import { deviceSpeech, speechNotice, type SpeechSource } from "./speech";
 import { TutorDesk } from "./tutor-desk";
 import type { VoicePrefs } from "./settings";
 import { RequestError, send } from "./api";
@@ -168,16 +168,31 @@ export function LessonRoom({
   const lastCheck = useRef<string | null>(null);
   const narrator = useRef<Narrator>(null);
   const [narrating, setNarrating] = useState(false);
+  const [hintVoiceSource, setHintVoiceSource] = useState<SpeechSource>();
   const narrationCues = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const beforeSpeech = useCallback(async () => { if (owner) await sync(owner); }, [owner]);
+  const voiceWrite = useRef<Promise<unknown>>(Promise.resolve());
+  function changeVoice(next: boolean) {
+    setVoice(next);
+    if (!owner) return;
+    voiceWrite.current = voiceWrite.current.catch(()=>{}).then(() =>
+      send("/api/v1/me/settings", { owner, audioEnabled: next }, "PATCH")
+    ).catch((error: Error) => { if (mounted.current) setWarning({ code: "VOICE_SETTINGS", message: error.message }); });
+  }
+  const beforeSpeech = useCallback(async () => {
+    await voiceWrite.current;
+    if (owner) await sync(owner);
+  }, [owner]);
   const onNarrating = useCallback((active: boolean) => {
     narrationCues.current.splice(0).forEach(clearTimeout);
     setNarrating(active);
     if (active && modeRef.current === "GUIDED") {
       overlay.current?.point("lesson.question");
       const first = targets.find(t => t.id === "focus-region" || t.id === "full-turn-arc" || t.id === "equal-parts" || t.id === "subject-word");
-      if (first) narrationCues.current.push(setTimeout(() => overlay.current?.point(first.id), 2600));
-      narrationCues.current.push(setTimeout(() => overlay.current?.point("answer-input"), 5200));
+      if (targets.some(t => t.id === "geometry.known")) {
+        narrationCues.current.push(setTimeout(() => overlay.current?.point("geometry.known"), 1800),
+          setTimeout(() => overlay.current?.point("geometry.partner"), 3600));
+      } else if (first) narrationCues.current.push(setTimeout(() => overlay.current?.point(first.id), 2600));
+      narrationCues.current.push(setTimeout(() => overlay.current?.point("answer-input"), 5400));
     } else overlay.current?.clear();
   }, [targets]);
   const rewarded = useRef("");
@@ -723,7 +738,7 @@ export function LessonRoom({
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();
-              setVoice(!voice);
+              changeVoice(!voice);
             }}
           >
             <Icon name={voice ? "sound" : "mute"} />
@@ -746,7 +761,7 @@ export function LessonRoom({
           speaking={playing && voice}
           guiding={playing || narrating}
           onListening={setListening}
-          enableVoice={() => setVoice(true)}
+          enableVoice={() => { if (!voice) changeVoice(true); }}
           onClose={() => setDesk(false)}
           hasReplay={hadGuidance}
           onStop={() => {
@@ -829,12 +844,14 @@ export function LessonRoom({
               prefs={prefs}
               speechAttempt={remoteVoice && !sampleToken && !state.completed ? state.id : undefined}
               beforeRequest={beforeSpeech}
+              onSource={setHintVoiceSource}
               paused={!playing}
               onFinish={onFinish}
             />
           )}
         </div>
         <div className="lesson-feedback">
+          {visiblePlan && remoteVoice && hintVoiceSource && hintVoiceSource !== "provider" && <small role="status">{speechNotice(hintVoiceSource)}</small>}
           {offer && <BuddyOffer kind={offer} busy={busy} accept={() => void act({ kind: "hint", offer })}
             dismiss={() => void act({ kind: "dismiss_offer" })} />}
           {substepPrompt && <div>

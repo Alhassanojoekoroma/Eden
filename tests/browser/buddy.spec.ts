@@ -4,19 +4,20 @@ import { database } from "../../src/server/db";
 
 declare global {
   interface Window {
-    buddyProbe: { spoken: string[]; mic: number; aborts: number; syntheticClicks: number; lastMouse: number[] };
+    buddyProbe: { spoken: string[]; mic: number; aborts: number; syntheticClicks: number; lastMouse: number[]; speechError?: (code: string) => void };
   }
 }
 
 async function observe(context: BrowserContext) {
   await context.addInitScript(() => {
-    const probe = window.buddyProbe = { spoken: [] as string[], mic: 0, aborts: 0, syntheticClicks: 0, lastMouse: [] as number[] };
+    const probe: Window["buddyProbe"] = window.buddyProbe = { spoken: [], mic: 0, aborts: 0, syntheticClicks: 0, lastMouse: [] };
     Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
       getVoices: () => [], resume() {}, cancel() {}, pause() {},
       speak(line: SpeechSynthesisUtterance) { probe.spoken.push(line.text); },
     } });
     Object.defineProperty(window, "SpeechRecognition", { configurable: true, value: class {
-      start() { probe.mic++; } abort() { probe.aborts++; } stop() { this.abort(); }
+      onerror?: (e: {error: string}) => void;
+      start() { probe.mic++; probe.speechError = code => this.onerror?.({error: code}); } abort() { probe.aborts++; } stop() { this.abort(); }
     } });
     addEventListener("click", (e) => { if (!e.isTrusted) probe.syntheticClicks++; }, true);
     addEventListener("mousemove", (e) => { if (e.isTrusted) probe.lastMouse = [e.clientX, e.clientY]; }, true);
@@ -246,4 +247,30 @@ test("account mode survives fresh sign-in, controls narration independently of t
       }
     } finally { release(); }
   } finally { await fresh.close(); }
+});
+
+
+test("hands-free silence resumes listening instead of terminating the session", async ({page,context,baseURL}) => {
+  await observe(context);
+  const origin=baseURL!, email=randomUUID()+"@eden.test", password=randomUUID()+randomUUID();
+  await login(context,origin,email,password,true);
+  const headers={Origin:origin};
+  const profile=await context.request.put("/api/v1/me/profile",{headers,data:{trackCode:"BECE",subjectCode:"mathematics",topicId:"bece-geometry",experience:"REVISING",consent:true}});
+  expect(profile.ok()).toBe(true);
+  const start=await context.request.post("/api/v1/attempts",{headers,data:{lessonVersionId:"lesson-bece-angles-001-v1",mode:"LEARN",key:randomUUID()}});
+  expect(start.ok()).toBe(true);
+  const {id}=await start.json();
+  await page.goto("/lesson/"+id);
+  await page.getByRole("button",{name:"Ask EDEN tutor"}).click();
+  await page.getByLabel("Hands-free conversation").check();
+  await page.getByRole("button",{name:"Use microphone"}).click();
+  await expect.poll(()=>page.evaluate(()=>window.buddyProbe.mic)).toBe(1);
+  await page.evaluate(()=>window.buddyProbe.speechError?.("no-speech"));
+  await expect.poll(()=>page.evaluate(()=>window.buddyProbe.mic)).toBe(2);
+  await expect(page.getByRole("button",{name:"End voice session"})).toBeVisible();
+  await page.evaluate(()=>window.buddyProbe.speechError?.("no-speech"));
+  await expect.poll(()=>page.evaluate(()=>window.buddyProbe.mic)).toBe(3);
+  await page.evaluate(()=>window.buddyProbe.speechError?.("not-allowed"));
+  await expect(page.getByText("Microphone permission was declined. You can type instead.")).toBeVisible();
+  await expect(page.getByRole("button",{name:"Use microphone"})).toBeVisible();
 });
