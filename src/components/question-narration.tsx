@@ -120,9 +120,11 @@ export function QuestionNarration({
             onClick={() => {
               if (status === "speaking") {
                 output.current?.pause?.();
+                onSpeaking?.(false);
                 setStatus("paused");
               } else if (status === "paused") {
                 output.current?.resume?.();
+                if (!remote) onSpeaking?.(true);
                 setStatus("speaking");
               } else play();
             }}

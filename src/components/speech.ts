@@ -49,6 +49,22 @@ export function deviceSpeech(
     },
   };
 }
+// Decode an amplitude envelope from the same MP3 without rerouting or altering playback.
+async function speechEnvelope(blob: Blob) {
+  if (typeof OfflineAudioContext === "undefined") return [];
+  const context = new OfflineAudioContext(1, 1, 22050);
+  const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+  const samples = buffer.getChannelData(0);
+  const step = Math.max(1, Math.round(buffer.sampleRate * .05));
+  const levels: number[] = [];
+  for (let from=0; from<samples.length; from+=step) {
+    let energy=0, count=0;
+    for (let i=from; i<Math.min(from+step,samples.length); i+=4) { energy+=samples[i]*samples[i]; count++; }
+    levels.push(Math.min(100, Math.sqrt(energy/Math.max(1,count))*320));
+  }
+  return levels;
+}
+function audioLevel(value: number) { window.dispatchEvent(new CustomEvent("eden-speech-level", {detail:value})); }
 const recentSpeech = new Map<string, Blob>();
 export const clearSpeechCache = () => recentSpeech.clear();
 
@@ -56,7 +72,7 @@ export function lessonSpeech(
   id: string,
   revision: number,
   prefs?: Pick<VoicePrefs, "voiceName" | "voiceSpeed">,
-  purpose: "hint" | "question" = "hint",
+  purpose: "hint" | "question" | "celebration" = "hint",
   onSource?: (source: SpeechSource) => void,
   beforeRequest?: () => Promise<void>,
 ): SpeechOutput {
@@ -66,8 +82,14 @@ export function lessonSpeech(
 export function providerSpeech(endpoint: string, payload: object, cacheKey: string, prefs?: Pick<VoicePrefs, "voiceName" | "voiceSpeed">, onSource?: (source: SpeechSource) => void, beforeRequest?: () => Promise<void>): SpeechOutput {
   const controller = new AbortController();
   let player: HTMLAudioElement | undefined, url: string | undefined;
-  let paused = false;
-  const release = () => { if (url) { URL.revokeObjectURL(url); url = undefined; } };
+  let paused = false, frame=0, levels:number[]=[];
+  const stopMeter = () => { cancelAnimationFrame(frame); frame=0; audioLevel(0); };
+  const meter = () => {
+    if (controller.signal.aborted || !player || player.paused || player.ended) { stopMeter(); return; }
+    audioLevel(levels[Math.floor(player.currentTime/.05)] ?? 0);
+    frame=requestAnimationFrame(meter);
+  };
+  const release = () => { stopMeter(); if (url) { URL.revokeObjectURL(url); url = undefined; } };
   return {
     speak(_text, end, fail = end, started) {
       void (async () => {
@@ -81,7 +103,7 @@ export function providerSpeech(endpoint: string, payload: object, cacheKey: stri
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
-              signal: controller.signal,
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(22000)]),
             });
             if (!r.ok) {
               const problem = await r.json().catch(() => ({}));
@@ -102,10 +124,13 @@ export function providerSpeech(endpoint: string, payload: object, cacheKey: stri
           if (controller.signal.aborted) return;
           url = URL.createObjectURL(blob);
           player = new Audio(url);
+          // Decoding is optional. Unsupported browsers still hear the unmodified MP3.
+          void speechEnvelope(blob).then(result => { if (!controller.signal.aborted) levels=result; }).catch(()=>{});
           player.playbackRate = prefs?.voiceSpeed || 1;
           player.onended = () => { release(); if (!controller.signal.aborted) end(); };
           player.onerror = () => { release(); if (!controller.signal.aborted) { onSource?.("unavailable"); fail(); } };
-          player.onplaying = () => { if (!controller.signal.aborted) { onSource?.("provider"); started?.(); } };
+          player.onplaying = () => { if (!controller.signal.aborted) { onSource?.("provider"); started?.(); if(!frame) frame=requestAnimationFrame(meter); } };
+          player.onpause = stopMeter;
           if (!paused) await player.play();
         } catch (error) {
           release();

@@ -1,22 +1,14 @@
 import type { VoicePrefs } from "./settings";
-import { deviceSpeech } from "./speech";
-const cheers = [
-  "Excellent work!",
-  "You got it!",
-  "Great reasoning!",
-  "Nicely worked out!",
-];
-export function encouragement(index: number, finished: boolean) {
-  return finished && index > 0
-    ? "Well done. Lesson complete!"
-    : cheers[index % cheers.length];
-}
+import { deviceSpeech, type SpeechOutput } from "./speech";
+export { encouragement } from "@/lesson/encouragement";
 let chime: AudioContext | undefined;
+let speech: SpeechOutput | undefined;
 export function stopCelebration() {
+  speech?.stop(); speech=undefined;
   if (chime && chime.state !== "closed") void chime.close().catch(() => {});
   chime = undefined;
 }
-export function celebrate(message: string, voice: boolean, prefs?: VoicePrefs) {
+export function celebrate(message: string, voice: boolean, prefs?: VoicePrefs, cloud?: SpeechOutput) {
   stopCelebration();
   if (
     prefs?.hapticsEnabled &&
@@ -24,7 +16,10 @@ export function celebrate(message: string, voice: boolean, prefs?: VoicePrefs) {
     !matchMedia("(prefers-reduced-motion: reduce)").matches
   )
     navigator.vibrate?.(24);
-  if (voice) deviceSpeech(prefs)?.speak(message, () => {});
+  if (voice) {
+    speech=cloud ?? deviceSpeech(prefs);
+    speech?.speak(message, () => {speech=undefined;});
+  }
   else if (prefs?.celebrationSound && typeof AudioContext !== "undefined") {
     try {
       const ctx = new AudioContext();

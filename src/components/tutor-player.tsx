@@ -31,6 +31,7 @@ export function TutorPlayback({
   speechAttempt,
   beforeRequest,
   onSource,
+  onSpeaking,
 }: {
   plan: Plan;
   stage: RefObject<HTMLDivElement | null>;
@@ -43,6 +44,7 @@ export function TutorPlayback({
   speechAttempt?: string;
   beforeRequest?: () => Promise<void>;
   onSource?: (source: SpeechSource) => void;
+  onSpeaking?: (active: boolean) => void;
 }) {
   const [cue, setCue] = useState<Cue | null>(null);
    useEffect(() => {
@@ -62,6 +64,7 @@ export function TutorPlayback({
     let visualsEnded = false;
     const finishSpeech = () => {
       voiceEnded = true;
+      if (active) onSpeaking?.(false);
       if (active && visualsEnded) {
         clearTimeout(timer);
         onFinish();
@@ -100,7 +103,7 @@ export function TutorPlayback({
       if (action.type === "speak") {
         let started = false;
         const beginVisuals = () => { if (!active || started) return; started = true; timer = setTimeout(next, 60); };
-        if (speech) speech.speak(action.text, finishSpeech, () => { finishSpeech(); beginVisuals(); }, beginVisuals);
+        if (speech) speech.speak(action.text, finishSpeech, () => { finishSpeech(); beginVisuals(); }, () => { if (active) onSpeaking?.(true); beginVisuals(); });
         else beginVisuals();
         return;
       }
@@ -121,6 +124,7 @@ export function TutorPlayback({
     timer = setTimeout(next, 0);
     return () => {
       active = false;
+      onSpeaking?.(false);
       teachingOverlay?.clear();
       marked?.removeAttribute("data-tutor-active");
       clearTimeout(timer);
@@ -129,7 +133,7 @@ export function TutorPlayback({
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", resize, true);
     };
-  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt, beforeRequest, onSource]);
+  }, [plan, stage, overlay, voice, paused, onFinish, prefs, speechAttempt, beforeRequest, onSource, onSpeaking]);
   if (paused) return null;
   return (<>
      <div

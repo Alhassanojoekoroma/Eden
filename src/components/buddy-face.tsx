@@ -109,8 +109,8 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     const model=instance.current?.viewModelInstance as unknown as BoundModel|undefined;
     const set=(key:string,value:number)=>{try{const prop=model?.number?.(key);if(prop)prop.value=value;}catch{/* older asset */}};
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
-    let blink:ReturnType<typeof setTimeout>, cadence:ReturnType<typeof setInterval>|undefined;
-    let x=0,y=0, targetX=0,targetY=0, tick=0, frame=0;
+    let blink:ReturnType<typeof setTimeout>;
+    let x=0,y=0, targetX=0,targetY=0, frame=0;
     const clamp=(n:number)=>Math.min(100,Math.max(-100,n));
     const pointer=(e:PointerEvent)=>{
       if((e.pointerType !== "mouse" && !e.buttons)||!canvas.current||reducedMotion||motion.matches)return;
@@ -122,10 +122,14 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     const reset=()=>{targetX=0;targetY=0;if(!frame&&!motion.matches&&!reducedMotion)frame=requestAnimationFrame(track);};
     const schedule=()=>{blink=setTimeout(()=>{if(!motion.matches&&!reducedMotion){try{model?.trigger?.("blink")?.trigger();}catch{/* older asset */}}schedule();},3500+Math.random()*2000);};
     set("pointDir",pointDir);set("audioLevel",0);
-    if(shownMood==="speaking"&&!motion.matches&&!reducedMotion)cadence=setInterval(()=>{set("audioLevel",20+45*Math.abs(Math.sin(tick++*.7)));},90);
+    const speechLevel=(event:Event)=>{
+      if(!reducedMotion&&!motion.matches&&(shownMood==="speaking"||shownMood==="pointing"||shownMood==="celebrating"))
+        set("audioLevel",Math.max(0,Math.min(100,Number((event as CustomEvent<number>).detail)||0)));
+    };
+    window.addEventListener("eden-speech-level",speechLevel);
     if(!reducedMotion)schedule();
     window.addEventListener("pointermove",pointer,{passive:true});window.addEventListener("pointerup",reset);window.addEventListener("pointercancel",reset);
-    return()=>{clearTimeout(blink);clearInterval(cadence);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
+    return()=>{clearTimeout(blink);window.removeEventListener("eden-speech-level",speechLevel);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
   },[ready,shownMood,reducedMotion,pointDir]);
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
     data-buddy-art={visibleFrame ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-reduce={reducedMotion} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>

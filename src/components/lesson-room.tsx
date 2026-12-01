@@ -49,7 +49,7 @@ import { SceneOverlay, type OverlayActions } from "./scene-overlay";
 import { sceneTargets } from "@/lesson/scene";
 import { SpeakingPractice } from "./speaking-practice";
 import { Caption, TutorPlayback } from "./tutor-player";
-import { deviceSpeech, speechNotice, type SpeechSource } from "./speech";
+import { deviceSpeech, lessonSpeech, speechNotice, type SpeechSource } from "./speech";
 import { TutorDesk } from "./tutor-desk";
 import type { VoicePrefs } from "./settings";
 import { RequestError, send } from "./api";
@@ -168,6 +168,7 @@ export function LessonRoom({
   const lastCheck = useRef<string | null>(null);
   const narrator = useRef<Narrator>(null);
   const [narrating, setNarrating] = useState(false);
+  const [tutorSpeaking, setTutorSpeaking] = useState(false);
   const [hintVoiceSource, setHintVoiceSource] = useState<SpeechSource>();
   const narrationCues = useRef<ReturnType<typeof setTimeout>[]>([]);
   const voiceWrite = useRef<Promise<unknown>>(Promise.resolve());
@@ -214,8 +215,9 @@ export function LessonRoom({
         (outcome.state.stepIndex ?? 0) + outcome.state.submissions - 1,
         outcome.state.completed,
       ),
-      voice && !remoteVoice,
+      voice,
       prefs,
+      remoteVoice && !sampleToken ? lessonSpeech(outcome.state.id, outcome.state.revision, prefs, "celebration", setHintVoiceSource, beforeSpeech) : undefined,
     );
   }
   const onFinish = useCallback(() => setPlaying(false), []);
@@ -746,7 +748,7 @@ export function LessonRoom({
         )}
         {state.mode !== "EXAM" && (
           <BuddyControls mode={buddyMode} select={selectMode} expanded={desk} reducedMotion={prefs?.reducedMotion}
-            speaking={voice && (playing || narrating)} mood={desk && listening ? "listening" : voice && (playing || narrating) ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
+            speaking={voice && (tutorSpeaking || narrating)} mood={desk && listening ? "listening" : voice && (tutorSpeaking || narrating) ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();
@@ -758,7 +760,7 @@ export function LessonRoom({
         <TutorDesk
           busy={busy}
           model={model}
-          speaking={playing && voice}
+          speaking={tutorSpeaking && voice}
           guiding={playing || narrating}
           onListening={setListening}
           enableVoice={() => { if (!voice) changeVoice(true); }}
@@ -845,13 +847,14 @@ export function LessonRoom({
               speechAttempt={remoteVoice && !sampleToken && !state.completed ? state.id : undefined}
               beforeRequest={beforeSpeech}
               onSource={setHintVoiceSource}
+              onSpeaking={setTutorSpeaking}
               paused={!playing}
               onFinish={onFinish}
             />
           )}
         </div>
         <div className="lesson-feedback">
-          {visiblePlan && remoteVoice && hintVoiceSource && hintVoiceSource !== "provider" && <small role="status">{speechNotice(hintVoiceSource)}</small>}
+          {(visiblePlan || feedback === "correct") && remoteVoice && hintVoiceSource && hintVoiceSource !== "provider" && <small role="status">{speechNotice(hintVoiceSource)}</small>}
           {offer && <BuddyOffer kind={offer} busy={busy} accept={() => void act({ kind: "hint", offer })}
             dismiss={() => void act({ kind: "dismiss_offer" })} />}
           {substepPrompt && <div>

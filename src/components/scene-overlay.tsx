@@ -8,7 +8,7 @@ type RingStyle = "ring" | "dashed";
 type Cue = { kind: "point" | "highlight" | "connect"; ids: string[]; style: RingStyle };
 type Box = { x: number; y: number; width: number; height: number };
 type Placement = { x: number; y: number; side: string };
-type Frame = { cue: Cue; boxes: Box[]; pointer?: Placement; glide?: boolean; reducedMotion?: boolean };
+type Frame = { cue: Cue; boxes: Box[]; pointer?: Placement; glide?: boolean; reducedMotion?: boolean; returning?: boolean };
 const markerSize = 36;
 
 export function placePointer(target: Box, view: Box, input?: Box): Placement | undefined {
@@ -57,7 +57,7 @@ export function overlayActions(
   };
 }
 
-export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion }: Frame) {
+export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion, returning }: Frame) {
   const marker = useId();
   const floating = useRef<HTMLSpanElement>(null);
   const previous = useRef<Placement | undefined>(undefined);
@@ -101,14 +101,14 @@ export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion }: Fram
     </svg>;
   }
   return <>
-    {boxes.map((box, i) => <span key={cue.ids[i]} data-ring={cue.ids[i]} className={"scene-ring " + cue.style}
+    {!returning && boxes.map((box, i) => <span key={cue.ids[i]} data-ring={cue.ids[i]} className={"scene-ring " + cue.style}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />)}
-    {cue.kind === "point" && pointer && <span ref={floating} className="scene-guide" data-testid="tutor-pointer"
-      data-target={cue.ids[0]} data-side={pointer.side} data-glide={!!glide}
+    {cue.kind !== "connect" && pointer && <span ref={floating} className="scene-guide" data-testid="tutor-pointer"
+      data-target={returning ? "buddy.dock" : cue.ids[0]} data-side={pointer.side} data-glide={!!glide}
       style={{ width: markerSize, height: markerSize, transform: `translate(${pointer.x}px, ${pointer.y}px)` }}>
-      <span className="scene-hover"><BuddyFace size={markerSize} mood="pointing" reducedMotion={reducedMotion}
+      <span className="scene-hover"><BuddyFace size={markerSize} mood={returning ? "idle" : "pointing"} reducedMotion={reducedMotion}
         pointDir={pointer.side === "right" ? 180 : pointer.side === "left" ? 0 : pointer.side === "above" ? 90 : 270} /></span>
-      <svg className="scene-cursor" viewBox="0 0 18 18" width="18" height="18"><path d="M2 2L15 9L9 10L7 16Z" fill="var(--accent)" stroke="white" strokeWidth="1.4" strokeLinejoin="round"/></svg>
+      {!returning && <svg className="scene-cursor" viewBox="0 0 18 18" width="18" height="18"><path d="M2 2L15 9L9 10L7 16Z" fill="var(--accent)" stroke="white" strokeWidth="1.4" strokeLinejoin="round"/></svg>}
     </span>}
   </>;
 }
@@ -130,7 +130,7 @@ export function SceneOverlay({ ref, stage, targets, demo, reducedMotion }: {
 
   const measure = useCallback(() => {
     const cue = active.current;
-    if (!cue) { setFrame(null); return; }
+    if (!cue) return;
     const boxes: Box[] = [];
     for (const id of cue.ids) {
       const rect = locate(id)?.getBoundingClientRect();
@@ -142,7 +142,7 @@ export function SceneOverlay({ ref, stage, targets, demo, reducedMotion }: {
       width: viewport?.width ?? window.innerWidth, height: viewport?.height ?? window.innerHeight };
     const focus = document.activeElement;
     const input = focus?.matches("input,textarea,select,[contenteditable=true]") ? focus.getBoundingClientRect() : undefined;
-    const pointer = cue.kind === "point" && !fingers.current && contacts.current.size === 0
+    const pointer = cue.kind !== "connect" && !fingers.current && contacts.current.size === 0
       ? placePointer(boxes[0], view, input) : undefined;
     setFrame((old) => old?.cue === cue && old.pointer?.x === pointer?.x && old.pointer?.y === pointer?.y &&
       old.pointer?.side === pointer?.side && boxes.every((b, i) => {
@@ -151,10 +151,19 @@ export function SceneOverlay({ ref, stage, targets, demo, reducedMotion }: {
     }) ? old : { cue, boxes, pointer, glide: !!old?.pointer && old.cue !== cue });
   }, [locate]);
   const makeActions = useCallback(() => overlayActions((id) => !!locate(id), (cue) => {
-    if (!cue) timers.current.splice(0).forEach(clearTimeout);
     active.current = cue;
+    if (!cue) {
+      timers.current.splice(0).forEach(clearTimeout);
+      const dock=stage.current?.closest("main")?.querySelector(".buddy-controls .buddy-face")?.getBoundingClientRect();
+      if (!dock || reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches || dock.top<0 || dock.bottom>innerHeight) {
+        setFrame(null); return;
+      }
+      setFrame(old=>old?.pointer&&!old.returning ? {...old, pointer:{x:dock.left,y:dock.top,side:"above"},glide:true,returning:true} : null);
+      timers.current.push(setTimeout(()=>{if(!active.current)setFrame(null);},680));
+      return;
+    }
     measure();
-  }), [locate, measure]);
+  }), [locate, measure, reducedMotion, stage]);
   useImperativeHandle(ref, makeActions, [makeActions]);
   useEffect(() => {
     const pointers = contacts.current;
