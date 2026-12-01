@@ -243,6 +243,7 @@ export const profileSchema = z.strictObject({
   topicId: z.string().max(100),
   experience: z.enum(["STARTING", "REVISING"]),
   consent: z.literal(true),
+  audioEnabled: z.boolean().optional(),
   subjectCodes: z.array(subjectCodeSchema).min(1).optional(),
   displayName: z.string().trim().max(40).optional(),
 });

@@ -128,6 +128,7 @@ export async function saveProfile(userId: string, input: ProfileInput) {
     experience,
     consentVersion: privacyVersion,
     consentAt: new Date(),
+    ...(input.audioEnabled === undefined ? {} : { audioEnabled: input.audioEnabled }),
   };
   const codes = [...new Set(input.subjectCodes || [subjectCode])];
   if (
@@ -140,7 +141,7 @@ export async function saveProfile(userId: string, input: ProfileInput) {
     const old = await tx.learnerProfile.findUnique({ where: { userId } });
     const profile = await tx.learnerProfile.upsert({
       where: { userId },
-      create: { userId, ...data },
+      create: { userId, audioEnabled: true, ...data },
       update: data,
     });
     // Older clients send only a starting subject. Only an explicit selection replaces enrolments.

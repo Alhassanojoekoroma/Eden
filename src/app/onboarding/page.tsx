@@ -36,6 +36,7 @@ export default async function Onboarding({
                 subjectCode: profile.subjectCode,
                 topicId: profile.topicId,
                 experience: profile.experience,
+                audioEnabled: profile.audioEnabled,
                 subjects: profile.subjects,
                 displayName: profile.user.name || "",
               }

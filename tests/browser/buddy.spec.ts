@@ -179,12 +179,13 @@ test("account mode survives fresh sign-in, controls narration independently of t
   const headers={Origin:origin};
   const profile = await context.request.put("/api/v1/me/profile",{headers,data:{trackCode:"BECE",subjectCode:"mathematics",topicId:"bece-geometry",experience:"REVISING",consent:true}});
   expect(profile.ok()).toBe(true);
-  expect((await context.request.put("/api/v1/me/settings",{headers,data:{audioEnabled:true,voiceName:"",voiceSpeed:1,reducedMotion:false}})).ok()).toBe(true);
+  expect((await profile.json()).audioEnabled).toBe(true);
   const start=await context.request.post("/api/v1/attempts",{headers,data:{lessonVersionId:"lesson-bece-angles-001-v1",mode:"LEARN",key:randomUUID()}});
   expect(start.ok()).toBe(true);
   const {id}=await start.json();
   await page.goto("/lesson/"+id);
   await expect.poll(() => page.evaluate(() => window.buddyProbe.spoken.join(" "))).toContain("missing angle");
+  await expect(page.getByTestId("tutor-pointer")).toHaveAttribute("data-target","lesson.question");
   expect(await page.evaluate(() => window.buddyProbe.mic)).toBe(0);
   await page.getByRole("button",{name:"Ask EDEN tutor"}).click();
   expect(await page.evaluate(() => window.buddyProbe.mic)).toBe(0);

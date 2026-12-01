@@ -20,6 +20,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sleepy, setSleepy] = useState(false);
   const shownMood = mood === "idle" && sleepy ? "sleepy" : mood;
   const instance = useRef<Rive | null>(null);
@@ -38,10 +39,10 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
           player.resizeDrawingSurfaceToCanvas(Math.min(devicePixelRatio || 1, 2));
           setReady(true);
         },
-        onLoadError: () => { if (live) setReady(false); },
+        onLoadError: () => { if (live) { setReady(false); setLoadFailed(true); console.warn("EDEN Buddy animation asset failed to load."); } },
       });
       instance.current = player;
-    }).catch(() => { if (live) setReady(false); });
+    }).catch(() => { if (live) { setReady(false); setLoadFailed(true); console.warn("EDEN Buddy animation runtime failed to load."); } });
     return () => { live = false; instance.current?.cleanup(); instance.current = null; };
   }, []);
   useEffect(() => {
@@ -96,7 +97,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     return()=>{clearTimeout(blink);clearInterval(cadence);cancelAnimationFrame(frame);set("audioLevel",0);set("lookX",0);set("lookY",0);window.removeEventListener("pointermove",pointer);window.removeEventListener("pointerup",reset);window.removeEventListener("pointercancel",reset);};
   },[ready,shownMood,reducedMotion,pointDir]);
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
-    data-buddy-art={ready ? "rive" : "static"} data-mood={shownMood}>
+    data-buddy-art={ready ? "rive" : "static"} data-animation-error={loadFailed || undefined} data-mood={shownMood} title={loadFailed ? "Live animation unavailable" : undefined}>
     {!ready && <GuideFace size={size} />}
     <canvas ref={canvas} width={size} height={size} style={{ opacity: ready ? 1 : 0 }} />
   </span>;

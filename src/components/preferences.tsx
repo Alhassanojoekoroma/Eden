@@ -12,6 +12,7 @@ type Saved = {
   subjectCode: string;
   topicId: string;
   experience: string;
+  audioEnabled?: boolean;
   displayName: string;
   subjects: { trackCode: string; subjectCode: string }[];
 };
@@ -37,6 +38,7 @@ export function Preferences({
   const track = params.get("track") ?? saved?.trackCode;
   const [name, setName] = useState(saved?.displayName || ""),
     [consent, setConsent] = useState(Boolean(saved)),
+    [audioEnabled, setAudioEnabled] = useState(saved?.audioEnabled ?? true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [expired, setExpired] = useState(false),
@@ -92,6 +94,7 @@ export function Preferences({
           ) || topics.find((t) => t.subjectCode === main))!.id,
           experience: saved?.experience || "STARTING",
           displayName: name,
+          audioEnabled,
           consent,
         },
         "PUT",
@@ -196,6 +199,10 @@ export function Preferences({
               />
             </label>
           </details>
+          <label className="checkline">
+            <input type="checkbox" checked={audioEnabled} onChange={(e) => setAudioEnabled(e.target.checked)} />
+            <span>Let Buddy read questions and guide me automatically.</span>
+          </label>
           <label className="checkline">
             <input
               type="checkbox"
