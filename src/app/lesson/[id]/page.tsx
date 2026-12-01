@@ -6,6 +6,7 @@ import { LessonRoom } from "@/components/lesson-room";
 import { readAttempt } from "@/server/attempts";
 import { pageUser } from "@/server/session";
 import { AppError } from "@/server/errors";
+import { liveVoiceAllowed } from "@/server/live-voice";
  import { localReview } from "@/server/mail";
 export default async function LessonPage({
   params,
@@ -107,6 +108,7 @@ export default async function LessonPage({
           process.env.TUTOR_MODEL,
         )
       }
+      liveVoice={state.mode !== "EXAM" && await liveVoiceAllowed(user.id)}
       remoteVoice={
         (approved || localReview()) && process.env.EDEN_TTS_MODE === "provider"
       }

@@ -51,6 +51,7 @@ import { SpeakingPractice } from "./speaking-practice";
 import { Caption, TutorPlayback } from "./tutor-player";
 import { deviceSpeech, lessonSpeech, speechNotice, type SpeechSource } from "./speech";
 import { TutorDesk } from "./tutor-desk";
+import { LiveTutorCall, type LiveStatus } from "./live-tutor-call";
 import type { VoicePrefs } from "./settings";
 import { RequestError, send } from "./api";
 
@@ -77,6 +78,7 @@ export function LessonRoom({
   prefs,
   model = false,
   remoteVoice = false,
+  liveVoice = false,
 }: {
   lesson: Lesson;
   owner?: string;
@@ -89,6 +91,7 @@ export function LessonRoom({
   prefs?: VoicePrefs;
   model?: boolean;
   remoteVoice?: boolean;
+  liveVoice?: boolean;
 }) {
   const exit = sampleToken ? "/" : (paths?.overview ?? "/subjects");
   const router = useRouter();
@@ -139,6 +142,8 @@ export function LessonRoom({
     );
   const [source, setSource] = useState(initial.source);
   const [listening,setListening] = useState(false);
+  const [liveStatus,setLiveStatus] = useState<LiveStatus>("off");
+  const liveActive = liveStatus !== "off";
   const [desk, setDesk] = useState(false),
     [hadGuidance, setHadGuidance] = useState(Boolean(initial.plan && buddyMode === "GUIDED"));
   const [voice, setVoice] = useState(Boolean(prefs?.audioEnabled)),
@@ -200,7 +205,7 @@ export function LessonRoom({
   const [burst, setBurst] = useState("");
   function reward(outcome: Outcome) {
     if (
-      modeRef.current !== "GUIDED" ||
+      liveActive || modeRef.current !== "GUIDED" ||
       outcome.feedback !== "correct" ||
       outcome.state.mode === "EXAM" ||
       !mounted.current
@@ -691,7 +696,7 @@ export function LessonRoom({
   const buddyOn = state.mode !== "EXAM" && buddyMode !== "OFF";
   const guided = buddyOn && buddyMode === "GUIDED";
   const offer = quietOffer(buddyMode, state);
-  const visiblePlan = buddyOn && (guided || hadGuidance) ? plan : undefined;
+  const visiblePlan = buddyOn && (guided || hadGuidance) && !liveActive ? plan : undefined;
   const [substepValue, setSubstepValue] = useState("");
   const substepPrompt = visiblePlan && !passed && hintsUsed > 0 && marking
     ? ladderHint(lesson, marking, hintLevelOf(state), state.mode, state.answer).substepPrompt : undefined;
@@ -748,7 +753,7 @@ export function LessonRoom({
         )}
         {state.mode !== "EXAM" && (
           <BuddyControls mode={buddyMode} select={selectMode} expanded={desk} reducedMotion={prefs?.reducedMotion}
-            speaking={voice && (tutorSpeaking || narrating)} mood={desk && listening ? "listening" : voice && (tutorSpeaking || narrating) ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed ? () => {
+            speaking={voice && (tutorSpeaking || narrating || liveStatus === "speaking")} mood={liveStatus === "speaking" ? "speaking" : liveStatus === "thinking" || liveStatus === "connecting" ? "thinking" : liveStatus === "listening" ? "listening" : desk && listening ? "listening" : voice && (tutorSpeaking || narrating) ? "speaking" : busy ? "thinking" : feedback === "correct" && guided ? "celebrating" : feedback === "incorrect" && guided ? "encouraging" : "idle"} onAsk={!sampleToken && !passed && !liveActive ? () => {
               setPlaying(false);
               deviceSpeech()?.stop();
               narrator.current?.stop();
@@ -756,7 +761,12 @@ export function LessonRoom({
             } : undefined} />
         )}
       </header>
-      {buddyOn && desk && !passed && (
+      {liveVoice && <LiveTutorCall attemptId={state.id} lessonId={lesson.id} question={lesson.prompt} targets={targets}
+        feedback={feedback} passed={passed} enabled={guided && voice && !state.completed}
+        onStatus={setLiveStatus} onBegin={()=>{interrupt();setDesk(false);}}
+        onPoint={(id)=>{if(!targets.some(t=>t.id===id))return false;overlay.current?.point(id);return true;}}
+        onClear={()=>overlay.current?.clear()}/>}
+      {buddyOn && desk && !passed && !liveActive && (
         <TutorDesk
           busy={busy}
           model={model}
@@ -805,8 +815,8 @@ export function LessonRoom({
             key={lesson.id}
             control={narrator}
             lesson={lesson}
-            voice={voice}
-            automatic={guided}
+            voice={voice && !liveActive}
+            automatic={guided && !liveActive}
             remote={remoteVoice && !sampleToken && guided ? { id: state.id, revision: state.revision } : undefined}
             beforeRequest={beforeSpeech}
             onSpeaking={onNarrating}
@@ -835,7 +845,7 @@ export function LessonRoom({
             ref={overlay} stage={stage} targets={targets}
             demo={lesson.widgetType === "fraction_shading" && state.mode !== "EXAM"}
             reducedMotion={prefs?.reducedMotion} />}
-          {visiblePlan && playing && (
+          {visiblePlan && playing && !liveActive && (
             <TutorPlayback
               key={playId}
               plan={visiblePlan}
