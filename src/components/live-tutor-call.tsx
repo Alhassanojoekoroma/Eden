@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { encodePcm,decodePcm,pcmRate } from "@/lesson/live-audio";
 import { send } from "./api";
 
@@ -28,10 +28,12 @@ export function LiveTutorCall({attemptId,lessonId,question,targets,feedback,pass
   const [consent,setConsent]=useState(false);
   const session=useRef<Session|null>(null);
   const currentLesson=useRef(lessonId);
-  const point=useEffectEvent((id:string)=>onPoint(id));
-  const clear=useEffectEvent(()=>onClear());
-  const report=useEffectEvent((s:LiveStatus)=>{setStatus(s);onStatus(s);});
-  function close(reason=""){
+  const handlers=useRef({onStatus,onPoint,onClear});
+  useEffect(()=>{handlers.current={onStatus,onPoint,onClear};},[onStatus,onPoint,onClear]);
+  const point=(id:string)=>handlers.current.onPoint(id);
+  const clear=()=>handlers.current.onClear();
+  const report=(s:LiveStatus)=>{setStatus(s);handlers.current.onStatus(s);};
+  const close=useCallback((reason="")=>{
     const s=session.current;session.current=null;
     if(s){
       s.controller.abort();clearTimeout(s.timer);cancelAnimationFrame(s.frame);
@@ -39,27 +41,30 @@ export function LiveTutorCall({attemptId,lessonId,question,targets,feedback,pass
       clearOutput(s);if(s.socket){s.socket.onclose=null;s.socket.onmessage=null;s.socket.onerror=null;s.socket.close();}
       void s.audio?.close().catch(()=>{});
     }
-    setStatus("off");onStatus("off");onClear();setNotice(reason);
-  }
-  const end=useEffectEvent(close);
+    setStatus("off");handlers.current.onStatus("off");handlers.current.onClear();setNotice(reason);
+  },[]);
+  const end=close;
   useEffect(()=>{
     const hidden=()=>{if(document.hidden)end("Call ended when the tab was hidden.");};
     document.addEventListener("visibilitychange",hidden);
     return()=>{document.removeEventListener("visibilitychange",hidden);end();};
-  },[]);
-  useEffect(()=>{if(!enabled)end();},[enabled]);
+  },[end]);
+  useEffect(()=>{if(!enabled)end();},[enabled,end]);
+  const lastFeedback=useRef<string|undefined>(undefined);
   useEffect(()=>{
     const s=session.current;
     if(!s||s.socket?.readyState!==WebSocket.OPEN||!s.inputRate)return;
     if(currentLesson.current!==lessonId){
       currentLesson.current=lessonId;
-      clearOutput(s);clear();
+      lastFeedback.current=undefined;
+      clearOutput(s);handlers.current.onClear();
       transmit(s,{type:"contextual_update",text:"The learner advanced. Current exercise: "+question+". Available scene targets: "+JSON.stringify(targets)});
       transmit(s,{type:"user_message",text:"Please introduce this next exercise and guide me without giving the answer."});
-    }else if(feedback){
+    }else if(feedback&&lastFeedback.current!==feedback){
+      lastFeedback.current=feedback;
       transmit(s,{type:"contextual_update",text:feedback==="correct"?"The learner answered correctly. Encourage and wait for the next exercise.":"The learner's submitted answer was incorrect. Offer a small helpful hint, then ask what they think."});
       transmit(s,{type:"user_message",text:feedback==="correct"?"I got this question correct.":"I tried, but got it wrong. Help me understand the next step."});
-    }
+    }else if(!feedback)lastFeedback.current=undefined;
   },[lessonId,question,targets,feedback]);
   async function start(){
     if(!consent||!enabled||session.current||passed)return;
@@ -76,6 +81,7 @@ export function LiveTutorCall({attemptId,lessonId,question,targets,feedback,pass
       const ticket=await send<Ticket>("/api/v1/attempts/"+attemptId+"/live",{adultReviewConsent:true},"POST",s.controller.signal);
       if(session.current!==s)return;
       currentLesson.current=lessonId;
+      lastFeedback.current=feedback;
       const socket=s.socket=new WebSocket(ticket.signedUrl);
       const analyser=s.meter=audio.createAnalyser();analyser.fftSize=256;analyser.connect(audio.destination);
       const mic=s.mic=new AudioWorkletNode(audio,"eden-live-mic");
@@ -122,7 +128,7 @@ export function LiveTutorCall({attemptId,lessonId,question,targets,feedback,pass
               const samples=decodePcm(data.audio_event.audio_base_64);
               if(!samples.length)break;
               if(s.sources.size>120){end("Audio connection fell behind.");return;}
-              const buffer=audio.createBuffer(1,samples.length,s.outputRate);buffer.copyToChannel(samples,0);
+              const buffer=audio.createBuffer(1,samples.length,s.outputRate);buffer.getChannelData(0).set(samples);
               const node=audio.createBufferSource();node.buffer=buffer;node.connect(analyser);
               s.nextTime=Math.max(audio.currentTime+.025,s.nextTime);
               node.start(s.nextTime);s.nextTime+=buffer.duration;s.sources.add(node);report("speaking");
