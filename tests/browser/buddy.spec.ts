@@ -48,6 +48,9 @@ test("desktop Buddy moves between registered targets independently of the mouse,
   const first = await pointer.boundingBox();
   await expect(pointer).toHaveAttribute("data-target","full-turn-arc");
   await expect(pointer.locator('[data-buddy-art="rive"][data-mood="pointing"]')).toBeVisible();
+  const marker = await pointer.boundingBox();
+  expect(marker?.width).toBeGreaterThanOrEqual(80);
+  expect(marker?.width).toBeLessThanOrEqual(96);
   await expect.poll(async () => {
     const p = await pointer.boundingBox();
     return p && first ? Math.hypot(p.x-first.x, p.y-first.y) : 0;
@@ -149,6 +152,8 @@ test("mobile rings follow scroll, preserve touch targets and respect reduced mot
     const marker = page.getByTestId("tutor-pointer");
     await expect(marker).toBeVisible();
     const bounds = await marker.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(48);
+    expect(bounds?.width).toBeLessThanOrEqual(64);
     expect(bounds!.x).toBeGreaterThanOrEqual(0);
     expect(bounds!.y).toBeGreaterThanOrEqual(0);
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(360);

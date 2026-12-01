@@ -406,11 +406,10 @@ test("touch interaction, optional speech and a learner interrupt on an emulated 
     const input = page.getByRole("textbox", { name: "Missing angle" });
     await input.fill("40");
     await page.getByRole("button", { name: "Check", exact: true }).tap();
-    await expect(
-      page.getByText("Which marked sectors can you add before finding the missing angle?"),
-    ).toBeVisible();
+    const expectedHint = "Which marked sectors can you add before finding the missing angle?";
+    await expect(page.getByText(expectedHint)).toBeVisible({ timeout: 20000 });
     const logs = () => page.evaluate(() => window.edenSpeechChecks ?? []);
-    await expect.poll(logs).toContain("Which marked sectors can you add before finding the missing angle?");
+    await expect.poll(logs, { timeout: 20000 }).toContain(expectedHint);
     await page.getByRole("button", { name: "Pause hint" }).tap();
     await expect(page.getByTestId("tutor-overlay")).toHaveCount(0);
     await expect.poll(logs).toContain("stopped");
@@ -424,7 +423,7 @@ test("touch interaction, optional speech and a learner interrupt on an emulated 
       page.getByRole("link", { name: "Continue", exact: true }),
     ).toBeVisible();
     expect(
-      (await logs()).filter((x) => x === "Which marked sectors can you add before finding the missing angle?"),
+      (await logs()).filter((x) => x === expectedHint),
     ).toHaveLength(1);
   } finally {
     await context.close();

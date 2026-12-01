@@ -2,7 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { overlayActions, OverlayMarks } from "../../src/components/scene-overlay";
+import { buddyMarkerSize, overlayActions, OverlayMarks } from "../../src/components/scene-overlay";
+
+test("floating Buddy size adapts to phone, tablet and desktop viewports", () => {
+  for (const [width, height, min, max] of [
+    [320, 640, 48, 64],
+    [390, 844, 48, 64],
+    [768, 1024, 64, 80],
+    [1024, 768, 64, 80],
+    [1440, 900, 80, 96],
+  ]) {
+    const size = buddyMarkerSize(width, height);
+    assert.ok(size >= min && size <= max, `${width}x${height} returned ${size}px`);
+  }
+});
 
 test("the overlay ignores unknown targets and draws a ring on a registered part", () => {
   const id = "fraction.part.1", warnings: string[] = [];

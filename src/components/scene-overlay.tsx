@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type RefObject } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { SceneTarget } from "@/lesson/widget-base";
 import { BuddyFace } from "./buddy-face";
@@ -9,9 +9,30 @@ type Cue = { kind: "point" | "highlight" | "connect"; ids: string[]; style: Ring
 type Box = { x: number; y: number; width: number; height: number };
 type Placement = { x: number; y: number; side: string };
 type Frame = { cue: Cue; boxes: Box[]; pointer?: Placement; glide?: boolean; reducedMotion?: boolean; returning?: boolean };
-const markerSize = 36;
+type OverlayMarksProps = Frame | { frame: Frame | null; markerSize?: number };
+const defaultMarkerSize = 36;
+const subscribeToNothing = () => () => {};
+function subscribeToViewport(callback: () => void) {
+  window.addEventListener("resize", callback);
+  window.addEventListener("orientationchange", callback);
+  return () => {
+    window.removeEventListener("resize", callback);
+    window.removeEventListener("orientationchange", callback);
+  };
+}
+function getViewportMarkerSize() {
+  return buddyMarkerSize(window.innerWidth, window.innerHeight);
+}
 
-export function placePointer(target: Box, view: Box, input?: Box): Placement | undefined {
+export function buddyMarkerSize(width: number, height: number) {
+  const shortSide = Math.min(width, height);
+  const clamp = (min: number, value: number, max: number) => Math.round(Math.max(min, Math.min(value, max)));
+  if (width <= 480) return clamp(48, shortSide * 0.16, 64);
+  if (width <= 1024) return clamp(64, shortSide * 0.1, 80);
+  return clamp(80, shortSide * 0.1, 96);
+}
+
+export function placePointer(target: Box, view: Box, input?: Box, markerSize = defaultMarkerSize): Placement | undefined {
   const gap = 7;
   const left = Math.max(target.x, view.x), right = Math.min(target.x + target.width, view.x + view.width);
   const top = Math.max(target.y, view.y), bottom = Math.min(target.y + target.height, view.y + view.height);
@@ -57,7 +78,10 @@ export function overlayActions(
   };
 }
 
-export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion, returning }: Frame) {
+export function OverlayMarks(props: OverlayMarksProps) {
+  const frame = "frame" in props ? props.frame : props;
+  const markerSize = "frame" in props ? props.markerSize ?? defaultMarkerSize : defaultMarkerSize;
+  const { cue, boxes, pointer, glide, reducedMotion, returning } = frame ?? { cue: null, boxes: [] };
   const marker = useId();
   const floating = useRef<HTMLSpanElement>(null);
   const previous = useRef<Placement | undefined>(undefined);
@@ -93,29 +117,29 @@ export function OverlayMarks({ cue, boxes, pointer, glide, reducedMotion, return
         u*u*start.y+2*u*t*midY+t*t*pointer.y),offset:t};
     });
     flight.current = node.animate(keyframes, { duration: Math.min(650, 280 + distance), easing: "cubic-bezier(.22,.75,.25,1)" });
-  }, [pointer, glide, reducedMotion]);
+  }, [pointer, glide, reducedMotion, markerSize]);
   useEffect(() => () => flight.current?.cancel(), []);
   const center = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-  const start = center(boxes[0]);
-  if (cue.kind === "connect") {
-    const end = center(boxes[1]);
-    return <svg className="scene-connection" width="100%" height="100%">
+  const start = boxes[0] ? center(boxes[0]) : undefined;
+  const end = boxes[1] ? center(boxes[1]) : undefined;
+  return <>
+    {cue?.kind === "connect" && start && end && <svg className="scene-connection" width="100%" height="100%">
       <defs><marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
         <path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)" />
       </marker></defs>
       <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} markerEnd={`url(#${marker})`} />
-    </svg>;
-  }
-  return <>
-    {!returning && boxes.map((box, i) => <span key={cue.ids[i]} data-ring={cue.ids[i]} className={"scene-ring " + cue.style}
+    </svg>}
+    {cue && cue.kind !== "connect" && !returning && boxes.map((box, i) => <span key={cue.ids[i]} data-ring={cue.ids[i]} className={"scene-ring " + cue.style}
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />)}
-    {pointer && <span ref={floating} className="scene-guide" data-testid="tutor-pointer"
-      data-target={returning ? "buddy.dock" : cue.ids[0]} data-side={pointer.side} data-glide={!!glide}
-      style={{ width: markerSize, height: markerSize, transform: `translate(${pointer.x}px, ${pointer.y}px)` }}>
-      <span className="scene-hover"><BuddyFace size={markerSize} mood={returning ? "idle" : "pointing"} reducedMotion={reducedMotion}
-        pointDir={pointer.side === "right" ? 180 : pointer.side === "left" ? 0 : pointer.side === "above" ? 90 : 270} /></span>
-      {!returning && <svg className="scene-cursor" viewBox="0 0 18 18" width="18" height="18"><path d="M2 2L15 9L9 10L7 16Z" fill="var(--accent)" stroke="white" strokeWidth="1.4" strokeLinejoin="round"/></svg>}
-    </span>}
+    <span ref={floating} className="scene-guide" data-testid={pointer ? "tutor-pointer" : undefined}
+      data-target={pointer ? returning ? "buddy.dock" : cue?.ids[0] : undefined}
+      data-side={pointer?.side} data-glide={pointer ? !!glide : undefined}
+      style={{ width: markerSize, height: markerSize, transform: `translate(${pointer?.x ?? 0}px, ${pointer?.y ?? 0}px)`,
+        opacity: pointer ? 1 : 0 }}>
+      <span className="scene-hover"><BuddyFace size={markerSize} mood={pointer && !returning ? "pointing" : "idle"} reducedMotion={reducedMotion}
+        paused={!pointer} pointDir={pointer?.side === "right" ? 180 : pointer?.side === "left" ? 0 : pointer?.side === "above" ? 90 : 270} /></span>
+      {pointer && !returning && <svg className="scene-cursor" viewBox="0 0 18 18" width={markerSize * 0.52} height={markerSize * 0.52}><path d="M2 2L15 9L9 10L7 16Z" fill="var(--accent)" stroke="white" strokeWidth="1.4" strokeLinejoin="round"/></svg>}
+    </span>
   </>;
 }
 
@@ -128,6 +152,8 @@ export function SceneOverlay({ ref, stage, targets, demo, reducedMotion }: {
   const fingers = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [frame, setFrame] = useState<Frame | null>(null);
+  const portalReady = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const markerSize = useSyncExternalStore(subscribeToViewport, getViewportMarkerSize, () => defaultMarkerSize);
   const ids = useMemo(() => new Set(targets.map((t) => t.id)), [targets]);
   const locate = useCallback((id: string) => ids.has(id) && stage.current
     ? Array.from((stage.current.closest("[data-buddy-scene]") ?? stage.current).querySelectorAll("[data-scene]"))
@@ -149,13 +175,13 @@ export function SceneOverlay({ ref, stage, targets, demo, reducedMotion }: {
     const focus = document.activeElement;
     const input = focus?.matches("input,textarea,select,[contenteditable=true]") ? focus.getBoundingClientRect() : undefined;
     const pointer = cue.kind !== "connect" && !fingers.current && contacts.current.size === 0
-      ? placePointer(boxes[0], view, input) : undefined;
+      ? placePointer(boxes[0], view, input, markerSize) : undefined;
     setFrame((old) => old?.cue === cue && old.pointer?.x === pointer?.x && old.pointer?.y === pointer?.y &&
       old.pointer?.side === pointer?.side && boxes.every((b, i) => {
       const a = old.boxes[i];
       return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
     }) ? old : { cue, boxes, pointer, glide: !!old?.pointer && old.cue !== cue });
-  }, [locate]);
+  }, [locate, markerSize]);
   const makeActions = useCallback(() => overlayActions((id) => !!locate(id), (cue) => {
     active.current = cue;
     if (!cue) {
@@ -241,8 +267,9 @@ export function SceneOverlay({ ref, stage, targets, demo, reducedMotion }: {
   return <>
     {process.env.NODE_ENV === "development" && demo &&
       <button type="button" className="text-button" onClick={playDemo}>Play demo</button>}
-    {frame && createPortal(<div className="scene-overlay" aria-hidden="true" data-reduce={!!reducedMotion}>
-      <OverlayMarks {...frame} reducedMotion={reducedMotion} />
+    {portalReady && createPortal(<div className={frame ? "scene-overlay" : "scene-pointer-preload"}
+      aria-hidden="true" data-reduce={!!reducedMotion}>
+      <OverlayMarks frame={frame ? { ...frame, reducedMotion } : null} markerSize={markerSize} />
     </div>, document.body)}
   </>;
 }

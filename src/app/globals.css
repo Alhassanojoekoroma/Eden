@@ -6,6 +6,13 @@
   z-index: 40;
   overflow: hidden;
 }
+.scene-pointer-preload {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
 .scene-overlay, .scene-overlay * { pointer-events: none; }
 .scene-ring, .scene-guide { position: absolute; }
 .scene-ring {
@@ -33,7 +40,8 @@
 .scene-guide[data-side="above"]::after { bottom: -.22rem; left: 40%; }
 .scene-guide[data-side="below"]::after { top: -.22rem; left: 40%; }
 .buddy-face { display: inline-block; position: relative; flex: none; vertical-align: middle; }
-.buddy-face canvas, .buddy-face svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.buddy-face canvas, .buddy-face svg, .buddy-face .buddy-original-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.buddy-face .buddy-original-svg { background-position: center; background-repeat: no-repeat; background-size: contain; }
 .buddy-controls { display: inline-flex; align-items: center; gap: .25rem; }
 .buddy-controls select { min-height: 2.5rem; max-width: 6.5rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: .6rem; font: inherit; font-size: .85rem; padding-inline: .3rem; }
 .buddy-offer { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .75rem; font-size: .9rem; }

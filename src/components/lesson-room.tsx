@@ -329,6 +329,8 @@ export function LessonRoom({
       }
     }
     if (!mounted.current) return;
+    // An earlier sample edit must not erase the tutor cue for its pending check.
+    if (sampleToken && action?.kind !== "check" && previewed.current === localRevision) return;
     setState(result.state);
     setWarning(null);
     if (result.state.completed || localRevision === input.current.revision) {

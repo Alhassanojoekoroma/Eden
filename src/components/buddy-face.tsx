@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Rive } from "@rive-app/canvas-lite";
-import Image from "next/image";
 
 export type Mood = "idle" | "listening" | "thinking" | "speaking" | "happy" | "proud" | "encouraging" | "confused" | "sleepy" | "celebrating" | "pointing";
 let runtime: Promise<typeof import("@rive-app/canvas-lite")> | undefined;
@@ -15,8 +14,8 @@ function loadRuntime() {
 }
 
 type BoundModel = { number?: (name:string)=>{value:number}|null; trigger?: (name:string)=>{trigger():void}|null };
-export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, pointDir = 180 }: {
-  mood?: Mood; size?: number; reducedMotion?: boolean; pointDir?: number;
+export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, pointDir = 180, paused = false }: {
+  mood?: Mood; size?: number; reducedMotion?: boolean; pointDir?: number; paused?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
@@ -35,7 +34,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     void loadRuntime().then(({ Rive }) => {
       if (!live) return;
       const player = new Rive({
-        src: "/eden-buddy.riv", artboard: "EDEN Buddy", stateMachines: "Buddy",
+        src: "/eden-buddy.riv", artboard: "EDEN Buddy", stateMachine: "Buddy",
         autoBind: true, autoplay: false, canvas: element,
         shouldDisableRiveListeners: true, enableRiveAssetCDN: false,
         onLoad: () => {
@@ -66,7 +65,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
               }
               if (visible > 8 && colored > 8) { setVisibleFrame(true); return; }
             } catch { /* keep a visible fallback if the canvas cannot be sampled */ }
-            if (++tries < 60) probe = requestAnimationFrame(check);
+            if (++tries < 300) probe = requestAnimationFrame(check);
             else { setLoadFailed(true); console.warn("EDEN Buddy rendered no visible colored character."); }
           };
           probe = requestAnimationFrame(check);
@@ -84,6 +83,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     const update = () => {
       const player = instance.current;
       if (!player) return;
+      if (paused && visibleFrame) { player.pause(); return; }
       const moodProperty = player.viewModelInstance?.enum("mood");
       const motion = player.viewModelInstance?.boolean("reducedMotion");
       if (motion) motion.value = reducedMotion || media.matches;
@@ -96,7 +96,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     update();
     media.addEventListener("change", update);
     return () => { cancelAnimationFrame(frame); media.removeEventListener("change", update); };
-  }, [ready, shownMood, reducedMotion]);
+  }, [ready, shownMood, reducedMotion, paused, visibleFrame]);
   useEffect(()=>{
     if(mood!=="idle"||reducedMotion)return;
     let timer:ReturnType<typeof setTimeout>;
@@ -142,7 +142,7 @@ export function BuddyFace({ mood = "idle", size = 32, reducedMotion = false, poi
     : shownMood === "speaking" && !mouthOpen ? "idle" : shownMood;
   return <span aria-hidden="true" className="buddy-face" style={{ width: size, height: size }}
     data-buddy-art={visibleFrame ? "rive" : "svg"} data-animation-error={loadFailed || undefined} data-reduce={reducedMotion} data-mood={shownMood} title={loadFailed ? "Original artwork (SVG animation); Rive rendering unavailable" : undefined}>
-    {!visibleFrame && <Image className="buddy-original-svg" src={"/buddy/"+pose+".svg"} alt="" width={size} height={size} unoptimized />}
+    {!visibleFrame && <span className="buddy-original-svg" style={{ backgroundImage: `url("/buddy/${pose}.svg")` }} />}
     <canvas ref={canvas} width={size} height={size} style={{ opacity: visibleFrame ? 1 : 0 }} />
   </span>;
 }
