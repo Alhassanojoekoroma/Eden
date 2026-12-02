@@ -720,6 +720,7 @@ export function LessonRoom({
     <main
       id="main"
       className="room"
+      data-tutor-silent={state.mode === "EXAM" ? true : undefined}
       data-reduce={prefs?.reducedMotion || false}
     >
       <header className="room-bar">

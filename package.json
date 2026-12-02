@@ -36,6 +36,7 @@
     "content:presentation": "tsx scripts/presentation-content.ts",
     "content:review": "tsx scripts/review-content.ts",
     "ops:status": "tsx scripts/pilot-status.ts",
+    "tts:generate": "tsx scripts/generate-tts.ts",
     "voice:check": "tsx scripts/voice-check.ts"
   },
   "dependencies": {
