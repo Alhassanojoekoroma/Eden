@@ -2,9 +2,8 @@ import type { TutorStore } from './store';
 
 export type VoiceChoice = 'female' | 'male' | 'voice1' | 'voice2';
 const KEY = 'eden.voiceGuide.v1';
-
-const FEMALE = /(female|samantha|karen|moira|tessa|fiona|susan|hazel|zira|serena|kate|libby|sonia|natasha|ava|allison)/i;
-const MALE = /(\bmale\b|daniel|david|george|alex|fred|oliver|arthur|ryan|thomas|mark|guy)/i;
+// Allow time for the 12-second provider request, authentication and the download.
+const TTS_TIMEOUT_MS = 15_000;
 
 export function canSpeak(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
@@ -36,7 +35,6 @@ export function tutorMustBeSilent() {
 const clips = new Map<string, string>();
 const loading = new Map<string, Promise<string>>();
 let manifest: Promise<Record<string, string>> | undefined;
-let loggedFallback = false;
 function neutralLine(text: string) {
   return text.replace(/^Hi(?:,? [^!]+)! (?=I'm EDEN|How are you\?)/i, 'Hi! ');
 }
@@ -50,13 +48,12 @@ async function clipFor(raw: string, choice: VoiceChoice) {
   if (pending) return pending;
 
   const load = async () => {
-    const signal = AbortSignal.timeout(4000);
-    manifest ??= fetch('/tts/tts-manifest.json', { signal, credentials: 'same-origin' })
+    manifest ??= fetch('/tts/tts-manifest.json', { signal: AbortSignal.timeout(1200), credentials: 'same-origin' })
       .then(r => r.ok ? r.json() : {}).catch(() => { manifest = undefined; return {}; });
     const file = (await manifest!)[key];
     if (typeof file === 'string' && /^[a-f0-9]{64}\.mp3$/.test(file)) return '/tts/' + file;
     const response = await fetch('/api/tts', {
-      method: 'POST', credentials: 'same-origin', signal, headers: { 'Content-Type': 'application/json' },
+      method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(TTS_TIMEOUT_MS), headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice }),
     });
     if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw Error('tts_unavailable');
@@ -128,24 +125,6 @@ export class VoiceGuide {
   availableChoices(): { id: VoiceChoice; label: string }[] {
     return [{ id: 'female', label: 'Female voice' }, { id: 'male', label: 'Male voice' }];
   }
-  private english(): SpeechSynthesisVoice[] {
-    if (!canSpeak()) return [];
-    return window.speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang) && v.localService !== false);
-  }
-  private findVoices() {
-    const en = this.english();
-    return { female: en.find((v) => FEMALE.test(v.name)) || null, male: en.find((v) => MALE.test(v.name)) || null, all: en };
-  }
-  private pickVoice(): SpeechSynthesisVoice | null {
-    const { female, male, all } = this.findVoices();
-    const c = this.store.get().voiceChoice;
-    if (c === 'female') return female || all[0] || null;
-    if (c === 'male') return male || all[1] || all[0] || null;
-    if (c === 'voice2') return all[1] || all[0] || null;
-    return all[0] || null;
-  }
-
-
   speak(raw: string): Promise<'done' | 'cancelled'> {
     const wasBlocked = this.store.get().voiceBlocked;
     const next = upcoming.get(this);
@@ -163,7 +142,6 @@ export class VoiceGuide {
       const onNavigate = () => this.cancel();
       navigation?.addEventListener('navigate', onNavigate);
       let timer: ReturnType<typeof setTimeout> | undefined;
-      let fallbackUtterance: SpeechSynthesisUtterance | undefined;
       let source: MediaElementAudioSourceNode | undefined;
       let analyser: AnalyserNode | undefined;
       const clearAudio = () => {
@@ -183,10 +161,6 @@ export class VoiceGuide {
         done = true;
         navigation?.removeEventListener('navigate', onNavigate);
         clearTimeout(timer);
-        if (fallbackUtterance) {
-          fallbackUtterance.onstart = fallbackUtterance.onend = fallbackUtterance.onerror = null;
-          fallbackUtterance.onboundary = null;
-        }
         clearAudio();
         this.cancelCurrent = this.playCurrent = null;
         this.stopMouth();
@@ -195,10 +169,10 @@ export class VoiceGuide {
       };
       this.cancelCurrent = () => finish('cancelled');
       this.store.set({ speaking: true });
-      const silent = (ms = duration) => {
+      const silent = () => {
         clearTimeout(timer);
         this.startMouth();
-        timer = setTimeout(() => finish('done'), ms);
+        timer = setTimeout(() => finish('done'), duration);
       };
       if (!state.voiceEnabled || typeof window === 'undefined' || state.paused) { silent(); return; }
       let prefetched = false;
@@ -216,50 +190,13 @@ export class VoiceGuide {
         clearTimeout(timer);
         timer = setTimeout(() => finish('done'), duration);
       };
-      const fallback = () => {
-        if (done || fallbackUtterance) return;
+      const showCaption = () => {
+        if (done) return;
         if (tutorMustBeSilent()) { finish('cancelled'); return; }
         clearAudio();
-        if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development' && !loggedFallback) {
-          loggedFallback = true;
-          console.info('Tutor audio unavailable. Using device speech.');
-        }
-        try {
-          const voice = this.pickVoice();
-          if (!voice) { silent(); return; }
-          const synth = window.speechSynthesis;
-          const u = new SpeechSynthesisUtterance(text);
-          fallbackUtterance = u;
-          u.voice = voice; u.lang = voice.lang; u.rate = 0.95;
-          let started = 0;
-          const play = () => {
-            if (done || this.store.get().paused) return;
-            clearTimeout(timer);
-            timer = setTimeout(blocked, this.opts.blockedAfterMs);
-            u.volume = this.store.get().volume;
-            synth.speak(u);
-          };
-          this.playCurrent = play;
-          u.onstart = () => {
-            started = Date.now(); clearTimeout(timer);
-            this.store.set({ voiceBlocked: false });
-            this.startMouth(); prefetch();
-          };
-          u.onboundary = () => this.onLevel?.(75);
-          u.onend = () => {
-            const elapsed = started ? Date.now() - started : 0;
-            if (elapsed < duration * 0.4) silent(duration - elapsed);
-            else finish('done');
-          };
-          u.onerror = event => {
-            clearTimeout(timer);
-            if (event.error === 'not-allowed') blocked();
-            else if (event.error === 'interrupted' || event.error === 'canceled') finish('cancelled');
-            else silent();
-          };
-          play();
-        } catch { silent(); }
+        silent();
       };
+
       void clipFor(text, state.voiceChoice).then(url => {
         if (done || run !== this.runId) return;
         if (tutorMustBeSilent()) { finish('cancelled'); return; }
@@ -271,7 +208,7 @@ export class VoiceGuide {
           void audio.play().catch((error: Error) => {
             if (done || this.audio !== audio || this.store.get().paused) return;
             if (error.name === 'NotAllowedError') blocked();
-            else fallback();
+            else showCaption();
           });
         };
         this.playCurrent = play;
@@ -306,9 +243,9 @@ export class VoiceGuide {
         };
         audio.onpause = () => this.stopMouth();
         audio.onended = () => finish('done');
-        audio.onerror = fallback;
+        audio.onerror = showCaption;
         play();
-      }).catch(fallback);
+      }).catch(showCaption);
     });
   }
 
@@ -322,18 +259,15 @@ export class VoiceGuide {
     this.store.set({ paused: true });
     this.audio?.pause();
     this.stopMouth();
-    if (canSpeak()) window.speechSynthesis.pause();
   }
   resume() {
     this.store.set({ paused: false });
-    if (this.audio || (canSpeak() && !window.speechSynthesis.speaking)) this.playCurrent?.();
-    if (canSpeak()) window.speechSynthesis.resume();
+    this.playCurrent?.();
   }
   cancel() {
     this.blockedText = '';
     this.runId++;
     this.cancelCurrent?.();
-    if (canSpeak()) window.speechSynthesis.cancel();
     this.stopMouth();
     this.store.set({ speaking: false, voiceBlocked: false });
   }

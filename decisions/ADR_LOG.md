@@ -56,3 +56,9 @@ Every revised decision must include date, owner, alternatives, migration impact 
 | Decision | Rationale and evidence |
 | --- | --- |
 | ADR-026 · Learner-controlled assistance | Guided is the default. Quiet offers authored help after repeated mistakes. Off cancels guidance. Signed-in students save their preference in their profile, and guests save it on their device. The microphone requires a separate student action. The supplied Rive animation follows registered lesson elements through a touch-transparent overlay with a static fallback. [Mode and pointer browser tests](../tests/browser/buddy.spec.ts) |
+
+## 14 December 2026 · Tutor narration
+
+| Decision | Rationale and evidence |
+| --- | --- |
+| ADR-027 · Keep Eden's voice consistent | Allow the ElevenLabs request to finish within the server timeout. When audio is unavailable, keep the caption and let the next line request audio again. |
