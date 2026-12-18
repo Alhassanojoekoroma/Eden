@@ -98,6 +98,13 @@ test("student pages fit narrow phones, landscape, tablets and laptops", async ({
         for(const el of document.querySelectorAll("html, .student-shell, main, .eden-assistant, .eden-dock, .eden-ask")) {
           if(el.clientWidth && el.scrollWidth > el.clientWidth + 2) errors.push(el.tagName+"."+el.className+" "+el.scrollWidth+">"+el.clientWidth);
         }
+        for (const button of document.querySelectorAll<HTMLElement>('#panel-chemistry button[data-testid^="lab-"]')) {
+          const panel = button.closest("#panel-chemistry")!.getBoundingClientRect();
+          const rect = button.getBoundingClientRect();
+          if (rect.left < panel.left || rect.right > panel.right || button.scrollWidth > button.clientWidth + 2) {
+            errors.push("Overflow in " + button.dataset.testid);
+          }
+        }
         const input=document.querySelector<HTMLElement>('[data-testid=tutor-ask-input]');
         if(input?.offsetWidth && input.offsetWidth<75) errors.push("short input "+input.offsetWidth);
         return errors;

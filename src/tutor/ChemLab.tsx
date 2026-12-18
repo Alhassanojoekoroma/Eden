@@ -42,25 +42,25 @@ export function ChemLab({ task, onChange, onGoal, onAdd }: ChemLabProps) {
   const h = 150, w = 120, liqH = out.level * h;
   const bubbles = out.bubbling ? Array.from({ length: 9 }) : [];
   return (
-    <section aria-label="Chemistry lab" style={{ font: '15px system-ui, sans-serif', color: 'var(--eden-ink, #1f1235)', maxWidth: 560 }}>
+    <section aria-label="Chemistry lab" style={{ font: '15px system-ui, sans-serif', color: 'var(--eden-ink, #1f1235)', maxWidth: 560, overflowWrap: 'anywhere' }}>
       <style>{`.eden-bub{animation:edenBub 1.6s ease-in infinite}@keyframes edenBub{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-110px);opacity:0}}
 .eden-swirl{transform-origin:60px 100px;animation:edenSwirl .7s linear infinite}@keyframes edenSwirl{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.eden-bub,.eden-swirl{animation:none}}`}</style>
       {task && <div data-tutor-id="lab.task" style={{ background: '#f3eeff', border: '1.5px solid var(--eden-primary, #8B5CF6)', borderRadius: 12, padding: '8px 12px', marginBottom: 10, fontWeight: 600 }}>Practical: {task.prompt}</div>}
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div data-tutor-id="lab.shelf" role="group" aria-label="Substances" style={{ display: 'grid', gap: 6, gridTemplateColumns: 'repeat(2, minmax(130px, 1fr))', flex: '1 1 260px' }}>
+        <div data-tutor-id="lab.shelf" role="group" aria-label="Substances" style={{ display: 'grid', gap: 6, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', flex: '1 1 260px', minWidth: 0 }}>
           {SUBSTANCES.map((s) => (
             <button key={s.id} data-tutor-id={`lab.sub.${s.id}`} data-testid={`lab-sub-${s.id}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', s.id)} onClick={() => add(s.id)}
               aria-label={`Add ${s.name}${s.formula ? ', ' + s.formula : ''}`}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', minHeight: 44, borderRadius: 12, border: '1.5px solid #d9cffa', background: '#fff', cursor: 'pointer', textAlign: 'left', font: '600 13px system-ui' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 6px', minWidth: 0, minHeight: 44, borderRadius: 12, border: '1.5px solid #d9cffa', background: '#fff', cursor: 'pointer', textAlign: 'left', font: '600 13px system-ui' }}>
               <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: s.kind === 'liquid' ? '50% 50% 50% 50%' : 4, background: s.colour, border: '1.5px solid #8a8aa0', flex: 'none' }} />
-              <span>{s.name}<br /><span style={{ fontWeight: 400, color: '#6b6280' }}>{s.formula}</span></span>
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{s.name}<br /><span style={{ fontWeight: 400, color: '#6b6280' }}>{s.formula}</span></span>
             </button>
           ))}
         </div>
-        <div style={{ flex: '0 0 auto' }}>
+        <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>
           <div data-tutor-id="lab.beaker" data-testid="lab-beaker" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id) add(id); }}
-            style={{ width: w + 60, padding: '10px 30px 0', position: 'relative' }}>
+            style={{ width: w + 60, maxWidth: '100%', padding: '10px 30px 0', position: 'relative' }}>
             <svg viewBox={`0 0 ${w} ${h + 20}`} width={w} height={h + 20} role="img" aria-label={`Beaker. ${out.observations.join(' ')}`}>
               <defs><clipPath id="beakerClip"><path d={`M12 8 L12 ${h - 6} Q12 ${h + 6} 24 ${h + 6} L${w - 24} ${h + 6} Q${w - 12} ${h + 6} ${w - 12} ${h - 6} L${w - 12} 8 Z`} /></clipPath></defs>
               <g clipPath="url(#beakerClip)">
