@@ -2,6 +2,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { database } from "../../src/server/db";
+import { visibleVersions } from "../../src/server/catalogue";
 import { courses } from "../../src/server/study-library";
 import type { Lesson } from "../../src/lesson/contracts";
 const db = database();
@@ -678,4 +679,100 @@ test("NPSE Science offers a starting check from an existing standalone activity"
   await expect(page.locator(".path-node[aria-pressed=true]")).toContainText(
     "Parts of a plant",
   );
+});
+
+test("Study assistance checks sign-in, learning consent, Buddy preferences and exam mode", async ({ page, context, playwright, baseURL, learner }) => {
+  const path = "/api/tutor/conversation";
+  const request = { headers: { origin: baseURL! }, data: { question: "Why do we add vector components?" } };
+  const guest = await playwright.request.newContext({ baseURL });
+  try { expect((await guest.post(path, request)).status()).toBe(401); } finally { await guest.dispose(); }
+  expect((await context.request.post(path, request)).status()).toBe(403);
+  await allSubjects(page, "BECE");
+  const user = await db.user.findUniqueOrThrow({ where: { email: learner.email } });
+  await db.learnerProfile.update({ where: { userId: user.id }, data: { buddyMode: "OFF" } });
+  expect((await context.request.post(path, request)).status()).toBe(403);
+  await db.learnerProfile.update({ where: { userId: user.id }, data: { buddyMode: "GUIDED" } });
+  const version = await db.lessonVersion.findFirstOrThrow({ where: { ...visibleVersions(), lesson: { topic: { trackCode: "BECE" } },
+    definition: { path: ["widgetType"], equals: "angle_sum" } } });
+  const attempt = await db.attempt.create({ data: { userId: user.id, lessonVersionId: version.id, mode: "LEARN" } });
+  await page.addInitScript(() => localStorage.setItem("eden.voiceGuide.v1", JSON.stringify({ enabled: false })));
+  await page.goto("/lesson/" + attempt.id);
+  await page.getByTestId("tutor-ask-input").click();
+  await page.getByTestId("tutor-ask-input").fill("What is the speed of a bus travelling 156 km in 2 hours?");
+  await page.getByTestId("tutor-ask-input").press("Enter");
+  await expect(page.getByTestId("tutor-bubble")).toContainText("78 km/h");
+  const stale = await context.request.post(path, { ...request, data: { ...request.data, attemptId: attempt.id, stepIndex: 1 } });
+  expect(stale.status()).toBe(409);
+  await db.attempt.create({ data: { userId: user.id, lessonVersionId: version.id, mode: "EXAM" } });
+  expect((await context.request.post(path, request)).status()).toBe(403);
+});
+
+test("Practice boards wait for the learner, save their answers and grow a results flower", async ({ page, context, learner }, info) => {
+  test.setTimeout(125_000);
+  await context.addInitScript(() => localStorage.setItem("eden.voiceGuide.v1", JSON.stringify({ enabled: false })));
+  await context.route("**/api/tts", route => route.abort());
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await allSubjects(page, "WASSCE");
+  await page.goto("/practice");
+  const lesson = page.getByRole("link", { name: /Vector addition/ });
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(lesson).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath("practice-" + width + ".png") });
+  }
+  await lesson.click();
+  const board = page.getByTestId("class-board");
+  await board.getByRole("button", { name: "Wait for me" }).click();
+  const next = board.getByRole("button", { name: "Next step" });
+  await next.click({ timeout: 22_000 });
+  await expect(board.getByTestId("board-write").filter({ hasText: "(2, 3)" })).toBeVisible();
+  await next.click({ timeout: 22_000 });
+  await board.getByRole("button", { name: /ready to practise/ }).click();
+  await board.getByTestId("board-input").fill("8");
+  await board.getByTestId("board-check").click();
+  await expect(board.getByTestId("board-write").filter({ hasText: "vertical component?" })).toBeVisible();
+  const where = { user: { email: learner.email }, lessonVersionId: "class-v5-ss1-vector-addition" };
+  await expect.poll(() => db.attemptEvent.count({ where: { attempt: where, targetId: "check-1" } })).toBe(1);
+  const results = await context.newPage();
+  await results.goto("/results");
+  await expect(results.getByRole("group", { name: "Further Mathematics · Class · 50% complete" })).toBeVisible();
+  await board.getByTestId("board-input").fill("4");
+  await board.getByTestId("board-check").click();
+  await expect(board.getByTestId("board-finished")).toBeVisible();
+  await expect.poll(() => db.attempt.count({ where: { ...where, completedAt: { not: null } } })).toBe(1);
+  await results.reload();
+  await expect(results.getByRole("group", { name: "Further Mathematics · Class · 100% complete" })).toBeVisible();
+  const leaders = results.getByRole("complementary", { name: "Top three learners" });
+  for (const period of [3, 30, 7]) {
+    const tab = leaders.getByRole("link", { name: period + " days" });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    await expect(leaders).toContainText("last " + period + " days");
+  }
+  for (const width of [1366, 390]) {
+    await results.setViewportSize({ width, height: 800 });
+    expect(await results.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await results.evaluate(() => window.scrollTo(0, 0));
+    await results.screenshot({ path: info.outputPath("garden-" + width + ".png") });
+  }
+  await results.getByTestId("tutor-ask-input").click();
+  const input = results.getByTestId("tutor-ask-input");
+  await input.fill("My bus went 120 km in 2 hours. What is its speed?");
+  await input.press("Enter");
+  await expect(results.getByTestId("tutor-bubble")).toContainText("60 km/h");
+  await input.fill("Can you show me another example?");
+  await input.press("Enter");
+  await expect(results.getByTestId("tutor-bubble")).toContainText(/metres|distance/i);
+  await expect(results.getByTestId("tutor-bubble")).not.toContainText("60 km/h");
+  await board.getByTestId("board-again").click();
+  await board.getByRole("button", { name: "Wait for me" }).click();
+  await board.getByRole("button", { name: /ready to practise/ }).click({ timeout: 30_000 });
+  await expect(board.getByTestId("board-input")).toBeVisible();
+  await board.getByRole("button", { name: "Hint", exact: true }).click();
+  await board.getByRole("button", { name: "Work it out with me" }).click();
+  await expect(board.getByTestId("board-write").filter({ hasText: "vertical component?" })).toBeVisible({ timeout: 25_000 });
+  await board.getByTestId("board-input").fill("4");
+  await board.getByTestId("board-check").click();
+  await expect.poll(() => db.attempt.count({ where: { ...where, worked: true, score: 0, completedAt: { not: null } } })).toBe(1);
 });

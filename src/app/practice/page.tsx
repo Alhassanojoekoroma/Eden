@@ -1,5 +1,12 @@
 import Link from "next/link";
 import { StudentShell } from "@/components/student-shell";
+import { classHref } from "@/app/class/selection";
+import { LESSONS } from "@/tutor/lessons";
+import { LEVELS } from "@/tutor/board";
+import { PracticalLabs } from "@/components/practical-labs";
+import { activityKind } from "@/components/subject-identity";
+import { SubjectBadge, SubjectLineIcon } from "@/tutor/SubjectBadge";
+import styles from "@/components/study-sections.module.css";
 import { Launch } from "@/components/launch";
 import { subjectsFor } from "@/server/roadmap";
 import { pageUser } from "@/server/session";
@@ -8,12 +15,16 @@ import { database } from "@/server/db";
 import type { Prisma } from "@/generated/prisma/client";
 
 type Filters = {
+  view?: string;
+  lab?: string;
+  level?: string;
   subject?: string;
   topic?: string;
   module?: string;
   difficulty?: string;
   status?: string;
   page?: string;
+  count?: string;
 };
 const modules = [
   "Science",
@@ -22,14 +33,35 @@ const modules = [
   "Physical and Health Education",
   "Social Studies",
 ];
-const pageSize = 12;
+
 function link(filters: Filters) {
   const q = new URLSearchParams(
     Object.entries(filters).filter(
       ([, v]) => typeof v === "string" && v.length > 0,
     ),
   );
-  return "/practice" + (q.size ? "?" + q : "");
+  q.delete("lab");
+  q.set("view", "bank");
+  return "/practice?" + q;
+}
+function PracticeNavigation({ area }: { area: "study" | "labs" | "bank" }) {
+  return (
+    <nav className={styles.practiceNav} aria-label="Practice areas">
+      {area !== "study" && <Link href="/practice">← Practice</Link>}
+      <div>
+        <Link href="/practice?view=bank" aria-current={area === "bank" ? "page" : undefined}>Question bank</Link>
+        <Link href="/mocks">Exams</Link>
+      </div>
+      <details open={area === "labs"}>
+        <summary>Experiments &amp; simulations</summary>
+        <div>
+          <Link href="/practice?view=labs" aria-current={area === "labs" ? "page" : undefined}>Science practicals</Link>
+          <Link href="/practice/physics">Physics practicals</Link>
+          <Link href="/practice/simulations">All simulations</Link>
+        </div>
+      </details>
+    </nav>
+  );
 }
 export default async function Practice({
   searchParams,
@@ -37,8 +69,59 @@ export default async function Practice({
   searchParams: Promise<Filters>;
 }) {
   const f = await searchParams;
-  const { id } = await pageUser("/practice");
+  const requestedCount=Number(f.count);
+  const pageSize=Number.isInteger(requestedCount)&&requestedCount>=1&&requestedCount<=15?requestedCount:12;
+  const bank = Boolean(f.view === "bank" || f.subject || f.topic || f.module || f.difficulty || f.status || f.page);
+  const lab = f.lab === "biology" ? "biology" : "chemistry";
+  const { id } = await pageUser(bank ? link(f) : (f.lab ? "/practice?lab=" + lab : "/practice"));
+  if (!bank && (f.view === "labs" || f.lab)) return (
+    <StudentShell active="/practice">
+      <h1>Practice</h1>
+      <PracticeNavigation area="labs" />
+      <PracticalLabs key={lab} initialLab={lab} />
+    </StudentShell>
+  );
   const { track, subjects } = await subjectsFor(id);
+  if (!bank) {
+    const levels = LEVELS.filter(l => track.code === "NPSE" ? l.id.startsWith("P") : track.code === "BECE" ? l.id.startsWith("JSS") : l.id.startsWith("SS"));
+    const available = levels.filter(level => LESSONS.some(l => l.level === level.id));
+    const current = available.find(level => level.id === f.level) ?? available[0];
+    const set = await database().lessonVersion.findFirst({
+      where: {
+        ...visibleVersions(), lessonId: "mix-" + track.code.toLowerCase() + "-mixed-subjects",
+        lesson: { topic: { trackCode: track.code } },
+      },
+      orderBy: { number: "desc" },
+      select: { id: true, title: true, attempts: {
+        where: { userId: id, mode: "PRACTICE", completedAt: null },
+        orderBy: { updatedAt: "desc" }, take: 1, select: { id: true },
+      } },
+    });
+    return <StudentShell active="/practice">
+      <h1>Practice</h1>
+      <section className={styles.quickStart} aria-label="Quick practice">
+        <div><small>{track.code}</small><h2>{set?.title ?? "Question bank"}</h2></div>
+        {set?.attempts[0] ? <Link className="button" href={"/lesson/" + set.attempts[0].id}>Resume set</Link>
+          : set ? <Launch versionId={set.id} initialMode="PRACTICE" label="Start set" />
+          : <Link href="/practice?view=bank" className="button">Start practice</Link>}
+      </section>
+      <PracticeNavigation area="study" />
+      <div className={styles.boardLinks}>
+        <h2><Link href="/class">Study Board</Link></h2>
+      </div>
+      <nav className={"practice-levels " + styles.practiceTabs} aria-label="Class level">
+        {available.map(level => <Link key={level.id} href={"/practice?level=" + level.id}
+          aria-current={current === level ? "page" : undefined}>{level.label}</Link>)}
+      </nav>
+      {current && <section className={styles.practiceLevel} aria-label={current.label}>
+        <div className={styles.lessonShelf}>{LESSONS.filter(l => l.level === current.id).map(l =>
+          <Link key={l.id} className={styles.lessonCard} href={classHref("/class", l) + "&start=1"}>
+            <SubjectBadge subject={l.subject} showName /><strong>{l.title}</strong>
+          </Link>)}</div>
+      </section>}
+
+    </StudentShell>;
+  }
   const subject = subjects.find(
     (s) => s.code.replaceAll(" ", "-") === f.subject?.replaceAll(" ", "-"),
   );
@@ -160,9 +243,11 @@ export default async function Practice({
         {track.code} · <Link href="/onboarding">Change track</Link>
       </p>
       <h1>Practice bank</h1>
-      <Link className="subtle-link" href="/practice/simulations">Interactive physics and mathematics practice</Link>
+      <Link className="back-link" href="/practice">← Practice</Link>
+      <details className={styles.filterOptions} open={Boolean(f.module || f.topic || f.difficulty || f.status)}>
+        <summary>{subject?.name ?? "All subjects"} · Filters</summary>
       <nav className="filter-row" aria-label="Filter by subject">
-        <Link href="/practice" aria-current={!subject ? "page" : undefined}>
+        <Link href="/practice?view=bank" aria-current={!subject ? "page" : undefined}>
           All subjects
         </Link>
         {subjects.map((s) => (
@@ -171,11 +256,12 @@ export default async function Practice({
             aria-current={subject?.code === s.code ? "page" : undefined}
             href={link({ subject: s.code.replaceAll(" ", "-") })}
           >
-            {s.name}
+            <SubjectLineIcon subject={s.name} /> {s.name}
           </Link>
         ))}
       </nav>
       <form className="bank-filters" action="/practice">
+        <input type="hidden" name="view" value="bank" />
         {subject && (
           <input
             type="hidden"
@@ -227,9 +313,13 @@ export default async function Practice({
         </label>
         <button className="outline-button">Apply filters</button>
       </form>
+      </details>
       {mixed && !f.topic && !f.module && !f.status && !f.difficulty && (
         <section className="section-line">
-          <h2>{mixed.title}</h2>
+          <div>
+            <SubjectBadge subject={subject?.name ?? mixed.title} kind={activityKind(mixed.title, "quiz")} />
+            <h2>{mixed.title}</h2>
+          </div>
           {mixed.attempts[0] ? (
             <Link href={"/lesson/" + mixed.attempts[0].id}>Resume set</Link>
           ) : (
@@ -252,7 +342,8 @@ export default async function Practice({
           return (
             <article key={v.id}>
               <div>
-                <small>
+                <small className={styles.bankMeta}>
+                  <SubjectBadge subject={row.topic.mapping.subject.name} kind={activityKind(v.title + " " + row.topic.mapping.subject.name, "quiz")} />
                   {row.topic.mapping.subject.name} · {row.topic.title}
                 </small>
                 <h2>{v.title}</h2>

@@ -20,6 +20,9 @@ const env = {
   EDEN_MAIL_MODE: "local",
   EDEN_TUTOR_PROVIDER: "static",
   EDEN_TTS_MODE: "device",
+  // Next also loads .env.local. Keep any paid provider keys out of QA.
+  ELEVENLABS_API_KEY: "",
+  EDEN_VISION_API_KEY: "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const check = process.argv[2];
@@ -29,6 +32,7 @@ if (check === "email-server") {
   env.AUTH_GOOGLE_SECRET = "";
 }
 const commands = {
+  build: ["node_modules/next/dist/bin/next", "build"],
   // EDEN opened on a different port while Auth.js still points to the first.
   "alternate-server": [
     "node_modules/next/dist/bin/next",

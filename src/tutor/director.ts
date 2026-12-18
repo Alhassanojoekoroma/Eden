@@ -1,3 +1,4 @@
+import { character } from "./character-controller";
 // THE ALGORITHM. Plays a Script (list of Beats) so that Buddy talks, the tutor cursor moves,
 // and highlights appear, in the right order and in sync.
 //
@@ -13,7 +14,7 @@ import * as registry from './registry';
 import type { CursorController } from './cursor';
 import type { TutorStore } from './store';
 import { queueNextBeat, tutorMustBeSilent, type VoiceGuide } from './voice';
-import type { Action, Beat, Mood, Script } from './types';
+import type { Action, Mood, Script } from './types';
 
 export const LEAD_MS = 450;
 
@@ -22,12 +23,15 @@ export interface DirectorDeps {
   cursor: CursorController;
   voice: VoiceGuide;
   warn?: (msg: string) => void;
+  onPlay?: () => void;
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Director {
   private run = 0;
+  private playingRun?: number;
+  get playing() { return this.playingRun !== undefined; }
   private bubbleKey = 0;
   private sparkKey = 0;
   constructor(private d: DirectorDeps) {}
@@ -35,6 +39,7 @@ export class Director {
   /** Stop speech, cursor and highlights from whatever is playing. */
   cancel(opts: { clearScreen?: boolean } = { clearScreen: true }) {
     this.run++;
+    this.playingRun = undefined;
     this.d.voice.cancel();
     if (opts.clearScreen !== false) this.clearScreen();
     this.d.store.set({ mood: 'idle', speaking: false });
@@ -48,11 +53,18 @@ export class Director {
   dismissBubble() { this.d.store.set({ bubble: null }); }
 
   /** Play a script. Resolves 'done' or 'cancelled'. */
-  async play(script: Script, opts: { endMood?: Mood; keepScreen?: boolean } = {}): Promise<'done' | 'cancelled'> {
+  async play(script: Script, opts: { endMood?: Mood; keepScreen?: boolean; caption?: boolean } = {}): Promise<'done' | 'cancelled'> {
     this.d.voice.cancel();
     const my = ++this.run;
+    this.playingRun = my;
+    this.d.onPlay?.();
+    try { return await this.runScript(script, opts, my); }
+    finally { if (this.playingRun === my) this.playingRun = undefined; }
+  }
+
+  private async runScript(script: Script, opts: { endMood?: Mood; keepScreen?: boolean; caption?: boolean }, my: number): Promise<'done' | 'cancelled'> {
     const alive = () => my === this.run && !tutorMustBeSilent();
-    const { store, cursor, voice } = this.d;
+    const { store, voice } = this.d;
 
     for (const [index, beat] of script.entries()) {
       if (!alive()) return 'cancelled';
@@ -62,6 +74,9 @@ export class Director {
       const actions = this.validActions(beat.actions ?? []);
       const moving = actions.some((a) => a.a === 'point' || a.a === 'click');
 
+      const focus = actions.find(a => a.a === "point" || a.a === "click");
+      const target = focus?.target ?? actions.find(a => a.a === "highlight")?.targets[0];
+      if (target && typeof window !== "undefined") character.guideTo(target);
       // mood
       const speakingMood: Mood = beat.mood ?? (beat.say ? 'speaking' : store.get().mood);
       store.set({ mood: moving ? 'pointing' : speakingMood });
@@ -76,7 +91,7 @@ export class Director {
 
       // speak
       if (beat.say) {
-        store.set({ bubble: { text: beat.say, key: ++this.bubbleKey }, mood: speakingMood === 'pointing' ? 'speaking' : speakingMood });
+        store.set({ bubble: opts.caption === false ? null : { text: beat.say, key: ++this.bubbleKey }, mood: speakingMood === 'pointing' ? 'speaking' : speakingMood });
         queueNextBeat(voice, script.slice(index + 1).find(next => next.say)?.say);
         const spoken = voice.speak(beat.say);
         await Promise.all([spoken, arrival]);

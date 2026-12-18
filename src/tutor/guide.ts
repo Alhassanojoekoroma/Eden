@@ -1,6 +1,7 @@
 // EDEN guide: understands short typed/spoken requests about the APP ("continue my maths", "help me sign up",
 // "start geometry") and turns them into a Script + optional app action. Deterministic keyword rules, NO AI call.
 // Anything it does not understand returns kind:'unknown' so the app can hand it to an AI router (see AI_ROUTER.md).
+import { learningRequest } from './learning-request';
 import { onboardingScript } from './onboarding';
 import { findConcept, isExactTerm, type KnowledgeBase } from './knowledge';
 import { TUTOR_NAME, type Script, type Suggestion } from './types';
@@ -13,15 +14,17 @@ export type Intent =
   | { type: 'continue'; subjectId?: string }
   | { type: 'open-subject'; subjectId: string }
   | { type: 'explain'; conceptId: string } | { type: 'read'; resourceId: string } | { type: 'practice'; conceptId: string }
+  | { type: 'class'; topic: string; subjectId?: string }
   | { type: 'signup' } | { type: 'exam' } | { type: 'subjects' } | { type: 'help' } | { type: 'stop' }
-  | { type: 'unknown' };
+  | { type: 'unscoped-study' } | { type: 'unknown' };
 
 /** What the app should do. Eden only ever asks for these; the app decides how to navigate. */
 export type GuideAction =
   | { type: 'resume'; subjectId: string; lessonId?: string }
   | { type: 'open-subject'; subjectId: string }
   | { type: 'open-resource'; resourceId: string; url?: string }       // open the book / PDF / lesson Eden pointed to
-  | { type: 'practice'; conceptId: string; subjectId?: string; questionId?: string };   // go to practice questions on this idea
+  | { type: 'practice'; conceptId: string; subjectId?: string; questionId?: string }
+  | { type: 'class'; topic: string; subjectId?: string };   // open Class mode (whiteboard lesson) on this topic   // go to practice questions on this idea
 
 export interface GuideReply { script: Script; suggestions: Suggestion[]; action?: GuideAction; unknown?: boolean; stop?: boolean }
 
@@ -45,11 +48,22 @@ export function matchIntent(raw: string, ctx: GuideContext): Intent {
   if (/\b(choose|pick|select|add)\b.*\bsubjects?\b/.test(t)) return { type: 'subjects' };
   const concept = findConcept(raw, ctx.knowledge);
   if (concept && (/\b(what is|what are|what's|whats|what does|explain|define|definition|meaning of|tell me about|teach me|describe|things? (found )?in|parts? of)\b/.test(t) || isExactTerm(raw, concept))) return { type: 'explain', conceptId: concept.id };
+  const topic = t.match(/\b(adding fractions|equivalent fractions|comparing fractions|fraction basics|decimal place value|decimals?|fractions?)\b/);
+  if (topic && (/^(?:decimals?|decimal place value|fractions?|fraction basics|adding fractions|equivalent fractions|comparing fractions)$/i.test(t.trim()) || /\b(?:teach|learn|study|explain|understand|what (?:is|are)|definition of|how (?:do|to))\b/.test(t))) {
+    return { type: 'class', topic: topic[1], subjectId: 'math' };
+  }
+  const cls = t.match(/\b(?:i (?:want|wanna|need|would like) to (?:learn|study|understand|revise)|teach me|help me (?:to )?(?:learn|understand)|(?:start|begin|open|give me) (?:a |an )?(?:class|lesson) (?:on|about|for)|class on|lesson on|we (?:were )?taught|i (?:was|were) taught|today we (?:learned|learnt|did))\s+(.+)$/);
+  if (cls) {
+    const topic = cls[1].replace(/\b(about|the|some|a|an|to|in|today|at school|please)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    const only = findSubject(topic, ctx.subjects);
+    if (topic && !(only && topic.split(' ').length <= 2)) return { type: 'class', topic, subjectId: subj?.id };
+  }
   if (/\b(continue|resume|carry on|keep going|where i stopped|where i left)\b/.test(t)) return { type: 'continue', subjectId: subj?.id };
   if (subj && /\b(start|open|study|learn|practi[sc]e|begin|do|go to|let's|lets|revise)\b/.test(t)) return { type: 'open-subject', subjectId: subj.id };
   if (/\b(help|what can you do|how do i use|how does this work)\b/.test(t)) return { type: 'help' };
   if (subj) return { type: 'open-subject', subjectId: subj.id };
   if (/\b(hi|hello|hey|how are you|good (morning|afternoon|evening)|what('s| is) up)\b/.test(t) || t.trim() === '') return { type: 'greeting' };
+  if (['coach', 'check', 'question', 'next', 'repeat', 'board'].includes(learningRequest(raw))) return { type: 'unscoped-study' };
   return { type: 'unknown' };
 }
 
@@ -93,6 +107,11 @@ export function respond(intent: Intent, ctx: GuideContext): GuideReply {
       if (!c) return respond({ type: 'unknown' }, ctx);
       return { script: [{ say: `Good idea. Let's practise ${c.term}.`, mood: 'happy' }], suggestions: [], action: { type: 'practice', conceptId: c.id, subjectId: c.subjectId, questionId: c.practiceQuestionId } };
     }
+    case 'class': return /^fractions?$/.test(intent.topic)
+      ? { script: [], suggestions: [], action: { type: 'class', topic: intent.topic, subjectId: intent.subjectId } }
+      : { script: [{ say: `Good choice. Let's have a class on ${intent.topic}. I will teach you on the board.`, mood: 'happy' }], suggestions: [], action: { type: 'class', topic: intent.topic, subjectId: intent.subjectId } };
+    case 'unscoped-study':
+      return { script: [{ say: 'Open the question you are working on and ask me there. If this is a new topic, tell me its name.', mood: 'encouraging' }], suggestions: [] };
     case 'help':
       return { script: [{ say: `I'm ${TUTOR_NAME}. I can help you sign up, choose your exam and subjects, continue a lesson, or start a new subject. Just ask me.`, mood: 'speaking' }], suggestions: [] };
     case 'continue': {
@@ -106,7 +125,7 @@ export function respond(intent: Intent, ctx: GuideContext): GuideReply {
       return { script: [{ say: `Great, let's open ${s.name}.`, mood: 'happy' }], suggestions: [], action: { type: 'open-subject', subjectId: s.id } };
     }
     default:
-      return { script: [{ say: "I'm not sure about that yet. You can ask me to continue a lesson, pick a subject, or help you sign up.", mood: 'confused' }], suggestions: [], unknown: true };
+      return { script: [{ say: "Which topic or question are you working on?", mood: 'confused' }], suggestions: [], unknown: true };
   }
 }
 

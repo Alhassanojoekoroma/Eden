@@ -1,0 +1,14 @@
+.garden {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  align-items: start;
+  gap: .75rem 1rem;
+  margin-block: 1rem;
+}
+.flower { min-width: 0; margin: 0; text-align: center; }
+.flower svg { display: block; width: min(100%, 12rem); height: auto; margin-inline: auto; }
+.flower svg a:is(:hover, :focus-visible) path { stroke: var(--accent); stroke-width: 4; }
+.flower summary { min-height: 44px; padding: .65rem .15rem; cursor: pointer; font-weight: 650; }
+.flower ul { list-style: none; text-align: left; padding: 0; margin: 0; }
+.flower li a { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-height: 44px; border-top: 1px solid var(--line); font-size: .87rem; }
+.flower small { color: var(--muted); }

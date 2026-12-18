@@ -181,6 +181,9 @@ for (const [width, origin] of [
     }) => {
       await page.goto("/");
       await page.getByRole("link", { name: "Try a sample lesson" }).click();
+      // The landing demo has a “Missing angle” field too. Wait for the lesson before filling it.
+      await expect(page).toHaveURL(origin + "/sample");
+      await expect(page.locator("main.room")).toBeVisible();
       await gradeSample(page, "50");
       await page.getByRole("link", { name: "Continue", exact: true }).click();
       await page

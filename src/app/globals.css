@@ -67,6 +67,10 @@
   --accent: #5b3fd6;
   --success: #23664e;
   --error: #a22e24;
+  --eden-primary: var(--accent);
+  --eden-accent: var(--highlight, #F5A524);
+  --eden-surface: var(--surface);
+  --eden-ink: var(--ink);
   --serif: "Instrument Serif", Georgia, serif;
   color-scheme: light;
   font-family: "DM Sans Variable", Arial, sans-serif;

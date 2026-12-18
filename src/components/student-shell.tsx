@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { profileFor } from "@/server/catalogue";
 import { Brand } from "./brand";
+import { StudentNavigation } from "./student-navigation";
 import { sessionId } from "@/server/session";
 import { SyncStatus } from "./sync-status";
 export async function StudentShell({
@@ -12,36 +13,12 @@ export async function StudentShell({
   refreshOnSave?: boolean;
 }) {
   const owner = await sessionId();
-  const links = [
-    ["/home", "Home"],
-    ["/subjects", "Subjects"],
-    ["/practice", "Practice"],
-    ["/mocks", "Mocks"],
-    ["/results", "Results"],
-    ["/account", "Account"],
-  ];
-  const navigation = (
-    <nav aria-label="Student navigation">
-      {links.map(([href, title]) => (
-        <Link
-          href={href}
-          key={href}
-          aria-current={active === href ? "page" : undefined}
-        >
-          {title}
-        </Link>
-      ))}
-    </nav>
-  );
+  const profile = owner ? await profileFor(owner) : null;
   return (
-    <div className="student-shell">
+    <div className="student-shell" data-eden-owner={owner ?? undefined} data-eden-reduced={profile?.reducedMotion} data-eden-sound={profile?.celebrationSound} data-eden-haptics={profile?.hapticsEnabled} data-eden-muted={profile?.buddyMode==="OFF"}>
       <header className="student-bar">
         <Brand />
-        <div className="desktop-navigation">{navigation}</div>
-        <details className="mobile-navigation">
-          <summary>Menu</summary>
-          {navigation}
-        </details>
+        <StudentNavigation active={active} />
       </header>
       <main id="main" className="student-main">
         {owner && <SyncStatus owner={owner} refreshOnSave={refreshOnSave} />}

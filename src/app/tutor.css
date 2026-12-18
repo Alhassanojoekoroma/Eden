@@ -90,3 +90,298 @@
 .desk .checkline input {width:18px;min-height:18px;height:18px;}.desk .checkline {display:flex;align-items:center;gap:.5rem;}
 .mic-state { font-size:.85rem;color:var(--accent); }.desk { max-height:min(58dvh,390px); overflow:auto; scroll-margin:12px; }
 @media(max-width:600px){.desk input { font-size:16px; }.desk { padding:10px 12px; }}
+
+.tutor-chat-controls {
+  width: min(100%, 320px);
+  pointer-events: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: white;
+}
+.tutor-voice-notice { margin: 6px 7px 0; color: var(--muted); font-size: .75rem; }
+.tutor-voice-notice:empty { display: none; }
+
+/* A lesson owns the screen; Buddy's controls and requested help stay in-flow. */
+.question-first { padding-bottom: 12px; }
+.question-first .room-bar { min-height: 58px; gap: 10px; }
+.question-first .lesson-body { margin-block-start: clamp(8px, 3vh, 26px); }
+.question-first .lesson-body h1 {
+  color: var(--ink);
+  font-size: clamp(1.32rem, 3.6vw, 2rem);
+  line-height: 1.2;
+  margin: 0 auto clamp(12px, 3vh, 22px);
+  text-wrap: balance;
+}
+.question-first .lesson-reading {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+}
+.question-first .lesson-reading .reading-passage { margin: 0; white-space: pre-line; }
+.question-first .lesson-actions { margin-top: 12px; }
+.question-first .lesson-actions .text-button { min-height: 44px; }
+.question-first .lesson-feedback p { margin-block: 6px; }
+:is(.tutor-stage--lesson, .tutor-stage--access) {
+  width: min(calc(100% - 28px), 490px);
+  margin: 0 auto 20px;
+  flex: none;
+}
+.question-first[data-tutor-silent="true"] ~ .tutor-stage--lesson { display: none; }
+:is(.tutor-stage--lesson, .tutor-stage--access) [data-testid="tutor-dock"] {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+:is(.tutor-stage--lesson, .tutor-stage--access) [data-testid="tutor-stack"] {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 420px);
+  margin: 4px auto 0;
+}
+.tutor-stage--lesson [data-testid="tutor-stack"] button,
+.tutor-stage--lesson [data-testid="tutor-dock"] button { min-height: 44px; }
+.tutor-stage--lesson [data-lesson-extra="hidden"] { display: none !important; }
+.tutor-stage--lesson [data-testid="tutor-bubble"] {
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--line) !important;
+}
+.tutor-stage--lesson [data-testid="tutor-bubble"] button { min-height: 36px; }
+.tutor-stage--lesson .tutor-chat-controls { width: 100%; }
+
+.eden-character {position:relative;flex:none;pointer-events:auto;border:0;background:transparent;padding:0;border-radius:30%}
+.eden-character[hidden]{display:none}
+.eden-character > span{display:block}
+.eden-character[data-reaction=celebrate] > span{animation:edenJump .45s ease-in-out 2}
+.eden-character[data-reaction=oops] > span{transform:rotate(-6deg)}
+.eden-character[data-motion=point]::after{content:"➜";color:#5b3fd6;font-size:1.5rem;position:absolute;bottom:15%;right:0}
+.eden-pupil {transform:translate(var(--gaze-x,0px),var(--gaze-y,0px))}
+.eden-point-target {outline:3px solid #7856c5;outline-offset:4px;animation:edenRing .7s ease-in-out infinite}
+.eden-particles{position:fixed;inset:0;pointer-events:none;z-index:2147483001}
+@keyframes edenBreath{50%{transform:translateY(-2px)}}
+@keyframes edenJump{35%{transform:translateY(1px) scale(1.05,.95)}65%{transform:translateY(-9px) scale(.97,1.04)}}
+@media(prefers-reduced-motion:reduce){.eden-character,.eden-character > span,.eden-point-target{animation:none!important;transition:none!important}}
+
+body:has([data-eden-reduced="true"]) :is(.eden-character,.eden-character > span,.eden-point-target,.eden-molecule){animation:none!important;transition:none!important}
+[data-learner-dock] { box-sizing:border-box; font:14px system-ui,sans-serif; text-align:start; }
+[data-learner-dock] [data-testid=tutor-dock] { display:flex; align-items:center; justify-content:center; gap:5px; }
+[data-learner-dock] [data-testid=tutor-stack] { display:grid; gap:6px; margin-top:4px; min-width:0; }
+[data-learner-dock=floating] { position:fixed; bottom:max(8px,env(safe-area-inset-bottom)); left:8px; width:max-content; max-width:min(320px,calc(100vw - 16px)); z-index:40; display:flex; flex-direction:column-reverse; align-items:flex-start; }
+.eden-cue-space { grid-column: 1 / -1; pointer-events:none; }
+[data-learner-dock=floating] [data-testid=tutor-stack] { max-height:46dvh; overflow:auto; }
+[data-learner-dock][data-cue] { position:fixed; inset:auto; top:var(--cue-y,0); left:var(--cue-x,0); width:var(--cue-width,290px); max-width:calc(100vw - 16px); margin:0; z-index:41; }
+[data-learner-dock] [data-testid=tutor-dock] button { min-height:42px; }
+body:has([data-tutor-silent=true], [data-eden-muted=true]) [data-learner-dock] { display:none; }
+
+/* The guidance unit and action row have their own space below the work. */
+body:has(> .question-first) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body > .question-first {
+  width: 100%;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-block: 0;
+  padding-bottom: 6px;
+}
+.question-first .lesson-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  margin-block-start: 6px;
+}
+.question-first .lesson-content {
+  padding: 5px 5px 8px;
+}
+.question-first .lesson-actions {
+  flex: none;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+body:has(> .question-first) .tutor-stage--lesson:not([data-cue]) {
+  margin-bottom: 6px;
+}
+body:has(> .question-first) .tutor-stage--lesson [data-testid=tutor-stack] {
+  max-height: min(28dvh, 240px);
+  overflow: auto;
+}
+@media (max-height: 510px) {
+  .question-first .room-bar { min-height: 44px; }
+}
+
+.concept-review { margin: 12px 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); line-height: 1.55; }
+.concept-review h3 { margin: 0; }
+.concept-review summary { color: var(--accent); cursor: pointer; font-weight: 650; padding-block: 10px; }
+.concept-review .button { margin-top: 10px; }
+.function-rule { max-width: 350px; margin: 10px auto; }
+.function-rule label { display:flex; gap: 8px; align-items:center; flex-wrap:wrap; }
+.function-rule input { flex: 1; min-width: 100px; accent-color: #7c3aed; height: 44px; }
+.function-rule output { display: block; font-size: 1.1rem; font-weight: 650; text-align: center; margin-bottom: 14px; }
+.function-rule svg { display: block; width: 100%; font-size: 14px; }
+
+body:has(> .question-first) .tutor-stage--lesson:has([data-testid=tutor-stack]) {
+  position: static;
+  width: min(calc(100% - 28px), 490px);
+  margin: 0 auto 6px;
+}
+body:has(> .question-first) .lesson-actions .button { min-height: 46px; }
+
+
+.question-first .lesson-body h1 {
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  font-weight: 650;
+  font-size: clamp(1.18rem, 3.2vw, 1.75rem);
+  line-height: 1.28;
+}
+@media(max-width:370px){
+  .question-first .lesson-actions { gap: 5px; }
+  .question-first .lesson-actions > .button { min-width: 90px; padding-inline: 12px; }
+  .question-first .lesson-actions > .text-button { padding-inline: 4px; font-size:.9rem; }
+}
+.w-data { width:100%; border-collapse: collapse; font-variant-numeric:tabular-nums; text-align:center; }
+.w-data td, .w-data th { padding:5px; border-bottom:1px solid var(--line); }
+.w-data [data-selected=true] { background:#ede9fe; color:#4c1d95; }
+
+/* The class and the workshop share the original dock. Reserve a real
+   row for it, keeping the learning surface reachable with touch or keys. */
+body:has(> .student-shell :is([data-testid=class-board], .w-guided, .eden-workshop)) {
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height: 440px;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+body > .student-shell:has(:is([data-testid=class-board], .w-guided, .eden-workshop)) {
+  width: 100%;
+  margin-block:0;
+  min-height:0;
+  flex:1;
+  overflow:auto;
+}
+.student-shell:has(:is([data-testid=class-board], .w-guided, .eden-workshop)) .student-main {
+  margin-block:12px;
+}
+.student-shell:has(:is([data-testid=class-board], .w-guided, .eden-workshop)) ~ .tutor-stage--lesson:not([data-cue]) {
+  margin-bottom:6px;
+}
+.student-shell:has(:is([data-testid=class-board], .w-guided, .eden-workshop)) ~ .tutor-stage--lesson [data-testid=tutor-stack] {
+  max-height:min(28dvh, 230px);
+  overflow:auto;
+}
+[data-testid=board-teaching-line] {padding:12px; line-height:1.5; background:var(--surface); border-left:3px solid var(--accent);}
+@media(max-height:640px) {
+  .question-first .eden-scene {margin-block:6px; padding:8px;}
+  .question-first .eden-scene .lab-drag {max-height: 24dvh;}
+}
+
+.voice-notice {display:block; text-align:center; color:var(--muted); font: 500 .78rem/1.45 system-ui,sans-serif; background:var(--surface); border-radius:8px;}
+.student-main:has(.eden-workshop) h1 {font:650 clamp(1.3rem,4vw,1.7rem)/1.25 "DM Sans Variable",system-ui,sans-serif;}
+.eden-workshop > a {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);}
+.eden-workshop > label {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-bottom:14px;}
+.eden-workshop select {width:100%;min-height:44px;}
+.question-first .lesson-body h1 {margin-bottom:12px;}
+.question-first .lesson-stage :is(.angle-drawing,.lab-drag) {max-height:min(34dvh,310px);}
+.question-first .lesson-content :is(input,button,select,textarea) {scroll-margin-block:12px;}
+@media (max-height:540px) {
+  .question-first .lesson-stage :is(.angle-drawing,.lab-drag) {max-height:235px;}
+}
+
+.question-first .sample-bar {justify-content:space-between;flex-wrap:wrap;}
+.sample-instructions {color:var(--muted);margin:0 0 18px;}
+.question-first .lesson-reading { padding:9px 12px; margin-bottom:9px; }
+.question-first .lesson-reading .reading-passage {line-height:1.42;}
+.question-first .choice-canvas:not(.diagram-canvas):not(:has(.food-chain)) {
+  min-height:0; padding:0; border:0;
+}
+.question-first .choice-canvas:not(.diagram-canvas) .label-slot {min-height:44px; display:grid; place-items:center;}
+.question-first .word-choices {margin-top:9px;}
+.question-first .lesson-reading + .lesson-stage .word-choices button {padding-inline:8px;}
+/* Reserve the dock height throughout a point. A cue must not reflow an answer. */
+body:has(> .question-first):has(> [data-cue])::after {content:""; flex:0 0 86px;}
+@media(max-width:520px) {
+  body:has(> .question-first):has(> [data-cue])::after {flex-basis:68px;}
+}
+
+/* A stable row below the scrollable page keeps Buddy out of the navigation. */
+body:has(> .student-shell):has(> .eden-assistant):not(:has([data-eden-muted=true])) {
+  display:flex; flex-direction:column; height:100dvh; min-height:0;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+body:has(> .eden-assistant):not(:has([data-eden-muted=true])) > .student-shell {
+  flex:1; min-height:0; width:100%; overflow:auto; margin-block:0; scroll-padding-block:12px; border-bottom:1px solid var(--line);
+}
+body:has(> .student-shell) > .eden-assistant:not([data-cue]),
+.eden-assistant.tutor-stage--page:not([data-cue]) {
+  position:relative; inset:auto; flex:none; margin:4px auto 8px; width:min(100% - 16px, 560px);
+  max-width:none; display:flex; flex-direction:column-reverse; align-items:stretch;
+}
+body:has(> main[aria-busy=true]) > .eden-assistant {visibility:hidden;}
+body:has([data-tutor-silent=true], [data-eden-muted=true]) > .eden-assistant {display:none;}
+.eden-assistant {font:14px "DM Sans Variable",sans-serif; min-width:0; container-type:inline-size;}
+.eden-assistant .eden-dock {display:flex; align-items:center; gap:6px; width:100%;min-width:0;}
+.eden-assistant .eden-ask {
+  display:flex; flex:1; align-items:center; min-width:0; background:white; border:1px solid #d5cee4;
+  border-radius:26px; padding:2px 4px 2px 12px; box-shadow:0 2px 7px #201d2c08;
+}
+.eden-ask:focus-within {border-color:var(--accent); box-shadow:0 0 0 3px #5b3fd618;}
+.eden-assistant .eden-ask input {
+  font: 400 16px "DM Sans Variable",sans-serif; color:var(--ink); outline:none; width:0; flex:1;
+  min-width:0; padding:0; border:0; background:transparent; box-shadow:none; height:42px;
+}
+.eden-assistant .eden-ask button {
+  border:0; display:grid; place-items:center; width:44px; height:44px; flex:none; padding:0;
+  background:none; color:var(--muted); border-radius:50%;
+}
+.eden-ask button:hover,.eden-ask button[aria-pressed=true],.eden-ask button[aria-expanded=true] {background:var(--surface);color:var(--accent);}
+.eden-ask :is(.eden-send,.eden-talk[aria-pressed=true]) {background:var(--accent); color:white;}
+.eden-ask svg {width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+.eden-assistant [data-testid=tutor-stack] {display:grid; gap:6px; margin:0 auto 4px; max-height:min(42dvh,320px); width:min(100%,460px); overflow:auto; overflow-wrap:anywhere;}
+.eden-assistant [data-testid=tutor-stack] > * {min-width:0!important; box-shadow:none!important;}
+.eden-assistant [data-testid=tutor-voice-panel] {padding:14px!important;grid-template-columns:minmax(0,1fr);}
+.eden-assistant [data-testid=tutor-voice-panel] label {display:flex;align-items:center;gap:8px;min-height:32px;}
+.eden-assistant [data-testid=tutor-voice-panel] input {accent-color:var(--accent); max-width:100%;}
+.eden-assistant [data-testid=tutor-voice-panel] input[type=range] {flex:1;min-width:0;}
+.eden-assistant [data-testid=tutor-stack]:has([data-testid=tutor-voice-panel]) {max-height:min(65dvh,390px);}
+.eden-mic-notice {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;}
+.eden-assistant:has(.eden-talk:focus-visible) .eden-mic-notice {position:static;clip-path:none; width:auto; height:auto; text-align:center;}
+@container (max-width:270px) {
+  .eden-assistant .eden-dock {flex-wrap:wrap;}
+  .eden-assistant .eden-ask {flex-basis:100%; flex-wrap:wrap; justify-content:center; border-radius:16px; padding:2px 4px;}
+  .eden-assistant .eden-ask input {flex-basis:100%; text-align:center;}
+}
+@media(max-height:510px) {
+  .eden-assistant .eden-dock .eden-character {max-height:46px;}
+  .eden-assistant .eden-character > span {transform:scale(.74);transform-origin:top center;}
+}
+
+.eden-assistant .voice-notice:empty { display:none; }
+
+/* Keep the existing lesson player and live-call controls above the question field. */
+body:has(> .room[data-eden-muted=false]):has(> .eden-assistant) {
+  display: flex; flex-direction: column; height: 100dvh; min-height: 0;
+}
+body > .room[data-eden-muted=false] {
+  flex: 1; min-height: 0; overflow: auto; width: 100%; margin-block: 0;
+}
+body > .room ~ .eden-assistant:not([data-cue]) {
+  position: relative; width: min(100% - 16px, 560px); margin: 4px auto max(8px,env(safe-area-inset-bottom));
+  display: flex; flex: none; flex-direction: column-reverse;
+}
+body > .room ~ .eden-assistant [data-testid=tutor-stack] {
+  max-height: min(28dvh,240px); overflow:auto;
+}
+body:has(> .room[data-eden-muted=true]) > .eden-assistant {display:none;}

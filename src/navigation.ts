@@ -2,7 +2,7 @@
 function learnerPage(value: unknown): string {
   if (
     typeof value === "string" &&
-    (/^\/(?:home|onboarding|account|subjects|practice|mocks|results|sample)?$/.test(
+    (/^\/(?:home|class|onboarding|account|subjects|practice|mocks|results|sample)?$/.test(
       value,
     ) ||
       /^\/(?:lesson|mocks|subjects)\/[a-zA-Z0-9_-]{1,100}$/.test(value) ||
@@ -11,6 +11,9 @@ function learnerPage(value: unknown): string {
         value,
       ) ||
       /^\/practice\?subject=[a-z0-9-]{1,60}$/.test(value) ||
+      /^\/class(?:\/board)?\?(?:level|subject|topic|start)=[\w%+.,=&\x27-]{1,480}$/.test(value) ||
+      /^\/practice\/(?:physics|chemistry|biology|simulations)$/.test(value) ||
+      /^\/practice\?view=(?:labs|bank)(?:&lab=(?:biology|chemistry))?$/.test(value) ||
       value === "/sample/complete")
   )
     return value;

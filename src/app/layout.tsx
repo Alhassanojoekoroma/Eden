@@ -8,6 +8,7 @@ import "./widgets.css";
 import "./study.css";
 import "./tutor.css";
 import "./assessment.css";
+import { TutorRoot } from "@/components/TutorRoot";
 export const metadata: Metadata = {
   title: { default: "EDEN · Interactive exam practice", template: "%s · EDEN" },
   description:
@@ -25,7 +26,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <a href="#main" className="skip">
           Skip to content
         </a>
-        {children}
+        <TutorRoot>{children}</TutorRoot>
       </body>
     </html>
   );

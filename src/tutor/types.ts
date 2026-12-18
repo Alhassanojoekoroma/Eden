@@ -89,10 +89,14 @@ export interface TutorState {
   volume: number;             // 0..1
   paused: boolean;
   coaching: boolean;          // Buddy stepped in on his own (shows the "Not now" button)
+  /** Which voice is really speaking: 'elevenlabs' (natural), 'browser' (robotic fallback), 'silent' (voice off / blocked). */
+  voiceEngine?: 'elevenlabs' | 'browser' | 'silent';
   suggestions?: Suggestion[]; // tappable choices Eden offers ("Continue Mathematics")
   sparkles?: { key: number; x: number; y: number }[];
   rewards?: RewardState;
-  listening?: boolean;        // microphone is open (tap-to-talk)
+  listening?: boolean;        // microphone is open during this turn
+  conversation?: 'listening' | 'replying';
+  conversationError?: string;
 }
 
 export interface Suggestion { id: string; label: string }

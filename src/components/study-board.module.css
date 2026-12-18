@@ -1,0 +1,70 @@
+.dialog { width: min(640px, calc(100% - 24px)); max-height: min(88dvh, 820px); padding: clamp(16px, 4vw, 30px); border: 1px solid var(--line); border-radius: 20px; color: var(--ink); background: white; overflow: auto; }
+.dialog::backdrop { background: rgb(32 29 44 / .50); }
+.header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.header h2 { margin: 0; }
+.header button { min-width: 44px; min-height: 44px; }
+.source, .position { margin: .45rem 0 .9rem; color: var(--muted); font-size: .875rem; }
+.question { padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 12px; }
+.question p { margin: .3rem 0; white-space: pre-line; }
+.question summary { color: var(--accent); cursor: pointer; }
+.board { display: grid; gap: .6rem; margin: .85rem 0; padding: .8rem; list-style: none; border-radius: 14px; border: 1px solid var(--line); background: white radial-gradient(circle, #dad8de .8px, transparent 1px) 0 0 / 18px 18px; }
+.step { display: grid; grid-template-columns: 26px minmax(0,1fr); gap: .6rem; padding: .6rem; align-items: start; border-radius: 10px; }
+.step[data-current=true] { background: #ffffffed; box-shadow: inset 3px 0 var(--accent); animation: reveal .34s ease-out both; }
+.step h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.step p { margin: .2rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.stepNumber { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: white; border: 1px solid var(--line); color: var(--accent); font-weight: 700; }
+.step .writing { color: var(--accent); font-family: ui-monospace, monospace; font-weight: 700; font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.actions button { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; }
+@keyframes reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .step[data-current=true] { animation: none; } }
+
+.questionHeading { color: var(--ink); font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.12; margin: .15em 0; text-wrap: balance; }
+
+.visual {
+  max-width: 28rem; min-width: 0; margin: .85rem auto 0;
+  padding: .3rem .65rem; background: white radial-gradient(circle, #dad8de .8px, transparent 1px) 0 0 / 18px 18px; border: 1px solid var(--line); border-radius: 14px;
+}
+.visual svg {
+  width: 100%; height: clamp(8.5rem, 26dvh, 13rem); display: block; overflow: visible;
+}
+.turnOutline { fill: white; stroke: var(--accent); stroke-width: 4; }
+.fullTurn { color: var(--accent); }
+.turnLabel { fill: var(--accent); font-size: 2.25rem; font-weight: 750; }
+.turnStart, .vertex { fill: var(--accent); }
+.wedge { fill: white; stroke: var(--accent); stroke-width: 1.9; stroke-linejoin: round; }
+.angleLabel { fill: var(--ink); font-size: 16px; font-weight: 750; }
+.visual [data-angle-state="known"] .wedge { fill: color-mix(in srgb, var(--accent) 19%, white); }
+.visual [data-angle-state="unknown"] .wedge { stroke-dasharray: 5 5; }
+.visual [data-angle-state="unknown"] .angleLabel { fill: var(--accent); }
+.visual [data-angle-state="revealed"] .wedge { fill: var(--accent); }
+.visual [data-angle-state="revealed"] .angleLabel { fill: white; }
+.visual [data-angle-state="context"] .wedge { stroke: color-mix(in srgb, var(--accent) 55%, white); }
+.visual[data-phase="rule"] .turnOutline { animation: full-turn-in .55s ease-out both; }
+.visual [data-angle-state="revealed"] .wedge { animation: wedge-in .28s ease-out both; }
+@keyframes full-turn-in { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
+@keyframes wedge-in { from { fill: white; } to { fill: var(--accent); } }
+@media (prefers-reduced-motion: reduce) {
+  .visual[data-phase="rule"] .turnOutline, .visual [data-angle-state="revealed"] .wedge { animation: none; }
+}
+
+.visual[data-figure="fraction-strip"] svg { height: clamp(6rem, 17dvh, 8.5rem); }
+.fractionPart { fill: white; stroke: var(--accent); stroke-width: 1.6; }
+.fractionPart[data-part="shaded"] { fill: var(--accent); }
+.fractionBracket { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.fractionLabel { fill: var(--ink); font-size: .95rem; font-weight: 700; }
+
+.step[data-current=true] .stepNumber {position:relative;color:white;background:var(--accent);}
+.step[data-current=true]:not([data-has-visual=true]) .stepNumber::after {
+  content:""; position:absolute; left:13px; top:21px; width:15px; height:18px;
+  background:var(--accent); clip-path:polygon(0 0, 100% 62%, 50% 68%, 20% 100%);
+  animation:pointToStep .65s cubic-bezier(.22,.72,.38,1) both;
+}
+@keyframes pointToStep {from {transform:translate(58px,32px) rotate(-15deg); opacity:0;} to {transform:none;opacity:1;}}
+@media(prefers-reduced-motion:reduce){.step[data-current=true]:not([data-has-visual=true]) .stepNumber::after {display:none;}}
+:global([data-eden-reduced=true]) .step[data-current=true]:not([data-has-visual=true]) .stepNumber::after {display:none;}
+
+.examplePointer {pointer-events:none;animation:dismissPoint .25s 2.15s both;}
+@keyframes dismissPoint {from{opacity:1;}to{opacity:0;}}
+@media(prefers-reduced-motion:reduce){.examplePointer{display:none;}}
+:global([data-eden-reduced=true]) .examplePointer,:global([data-reduce=true]) .examplePointer {display:none;}

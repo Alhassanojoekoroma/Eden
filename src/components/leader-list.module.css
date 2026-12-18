@@ -1,0 +1,19 @@
+.list ol {margin:0; padding:0; list-style:none; max-height:min(52dvh,28rem); overflow:auto;}
+.list li {border-bottom:1px solid var(--line); padding:0;}
+.list li:last-child {border:0;}
+.list li[data-self=true] {color:var(--accent);}
+.list summary {
+  display:grid; align-items:center; grid-template-columns:38px minmax(0,1fr) auto 16px;
+  font-size:.9rem; gap:8px; cursor:pointer; min-height:54px; padding:5px 2px;
+}
+.list summary::-webkit-details-marker {display:none;}
+.list summary:focus-visible {outline-offset:-2px;}
+.list summary:hover,.list button:hover {background:var(--surface);}
+.list summary strong {overflow-wrap:anywhere; font-weight:650;}
+.list summary span:nth-last-child(2),.list details > div {color:var(--muted);font-size:.82rem;}
+.list details > div {padding:0 0 12px 3rem;}
+.list .avatar {display:block; width:38px; height:38px; background:url(/images/weekly-friends.webp) 0 0 / 300% 300%; mix-blend-mode:multiply;}
+.list button {display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; width:100%; border:0; background:none; color:var(--accent); font-size:.88rem; font-weight:650;}
+.list button svg,.list details[open] svg {transform:rotate(90deg);}
+.list button[aria-expanded=true] svg {transform:rotate(-90deg);}
+@media(max-width:370px){.list summary {gap:5px;font-size:.84rem;}}

@@ -228,6 +228,7 @@ test("consent, exam isolation, replay, revoked sessions and strict request bodie
   expect((await context.request.get("/api/v1/me/progress")).status()).toBe(403);
   await enroll(page);
   await page.getByRole("link", { name: "Practice", exact: true }).click();
+  await page.getByRole("link", { name: "Question bank", exact: true }).click();
   const geometry = page
     .getByRole("article")
     .filter({ hasText: "Angles around a point" });

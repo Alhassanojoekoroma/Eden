@@ -67,8 +67,9 @@ function Diagram({state,highlight}:{state:SimulationState;highlight:boolean}){
  }};
  return <svg data-scene="focus-region" role="img" aria-label={state.engineType.replaceAll("_"," ")+" diagram"} viewBox="0 0 320 180" width="100%" style={{maxHeight:250,outline:highlight?"2px solid var(--accent)":undefined}}>{parts()}</svg>;
 }
-export function SimulationPractice({owner,examLevel,buddyMode,audioEnabled,photoReview=false,remoteVoice=false}:{owner?:string;examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean;remoteVoice?:boolean}){
- const [engine,setEngine]=useState<EngineType>("lever_moments");
+export function SimulationPractice({owner,examLevel,buddyMode,audioEnabled,photoReview=false,remoteVoice=false,subjectFilter}:{owner?:string;examLevel:ExamLevel;buddyMode:BuddyMode;audioEnabled:boolean;photoReview?:boolean;remoteVoice?:boolean;subjectFilter?:"Physics"}){
+ const topics=subjectFilter ? options.filter(option=>option.subject===subjectFilter) : options;
+ const [engine,setEngine]=useState<EngineType>(subjectFilter ? "ohms_circuit" : "lever_moments");
  const [state,setState]=useState<SimulationState>();
  const [reply,setReply]=useState<TutorResponse>();
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[voice,setVoice]=useState(audioEnabled),[speaking,setSpeaking]=useState(false);
@@ -81,7 +82,7 @@ export function SimulationPractice({owner,examLevel,buddyMode,audioEnabled,photo
  const speak=(text:string,question:SimulationState,mode:"question"|"check"|"hint"|"why"|"remediate")=>{output.current?.stop();setVoiceSource(undefined);if(!voice||buddyMode==="OFF"){setSpeaking(false);return;}const player=remoteVoice?providerSpeech("/api/tutor/speech",{simulationState:question,mode},question.questionId+"/"+mode+"/"+text,undefined,setVoiceSource):deviceSpeech();output.current=player;if(player){player.speak(text,()=>setSpeaking(false),()=>setSpeaking(false),()=>setSpeaking(true));}};
  async function generate(){
   if(busy)return;setBusy(true);setNotice("");setReply(undefined);setDrillDone(false);setDrillNotice("");output.current?.stop();setSpeaking(false);
-  const selected=options.find(x=>x.id===engine)!;const controller=new AbortController();request.current=controller;
+  const selected=topics.find(x=>x.id===engine)!;const controller=new AbortController();request.current=controller;
   try{const q=await send<SimulationState>("/api/generate-question",{examLevel,subject:examLevel==="NPSE"&&selected.subject==="Physics"?"IntegratedScience":selected.subject,topic:selected.title,engineType:engine},"POST",controller.signal);if(!controller.signal.aborted){setState(q);if(buddyMode==="GUIDED")speak(q.promptText,q,"question");}}catch(e){if(!controller.signal.aborted)setNotice((e as Error).message);}finally{if(!controller.signal.aborted)setBusy(false);}
  }
  function change(key:string,value:number|string){if(busy||!state)return;output.current?.stop();setSpeaking(false);setReply(undefined);setState({...state,studentState:{...state.studentState,[key]:value},lastAction:"edit"});}
@@ -107,7 +108,7 @@ export function SimulationPractice({owner,examLevel,buddyMode,audioEnabled,photo
  const tokens=String(state?.studentState.tokens??"").split(",").filter(Boolean);
  const mood=busy?"thinking":speaking?"speaking":reply?.mood??"idle";
  return <section className="section-line">
-  <div className="form-stack"><label>Choose a topic<select value={engine} disabled={busy} onChange={e=>setEngine(e.target.value as EngineType)}>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select></label>
+  <div className="form-stack"><label>Choose a topic<select value={engine} disabled={busy} onChange={e=>setEngine(e.target.value as EngineType)}>{topics.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select></label>
   <button className="button" type="button" disabled={busy} onClick={()=>void generate()}>{busy?"Preparing…":"Generate question"}</button></div>
   {notice&&<p role="alert">{notice}</p>}
   {state&&<div className="section-line">

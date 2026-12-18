@@ -1,4 +1,8 @@
 "use client";
+import { useTutor } from "@/tutor/TutorProvider";
+import { learningRequest } from "@/tutor/learning-request";
+import { studyBoardFor } from "@/lesson/study-board";
+import { StudyBoard } from "./study-board";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { withDestination, xpPerLesson, type lessonPaths } from "@/navigation";
@@ -268,6 +272,7 @@ export function LessonRoom({
   }
   useEffect(() => {
     mounted.current = true;
+    const cues = narrationCues.current;
     const network = () => setOnline(navigator.onLine);
     network();
     window.addEventListener("online", network);
@@ -277,7 +282,7 @@ export function LessonRoom({
       dialogueRequest.current?.abort();
       stopCelebration();
       clearTimeout(timer.current);
-      narrationCues.current.splice(0).forEach(clearTimeout);
+      cues.splice(0).forEach(clearTimeout);
       deviceSpeech()?.stop();
       window.removeEventListener("online", network);
       window.removeEventListener("offline", network);
@@ -702,6 +707,46 @@ export function LessonRoom({
   const [substepValue, setSubstepValue] = useState("");
   const substepPrompt = visiblePlan && !passed && hintsUsed > 0 && marking
     ? ladderHint(lesson, marking, hintLevelOf(state), state.mode, state.answer).substepPrompt : undefined;
+  const tutor = useTutor();
+  const board = useMemo(() => buddyOn && marking
+    ? studyBoardFor(lesson, marking, state.mode) : undefined, [buddyOn, lesson, marking, state.mode]);
+  const [openBoard, setOpenBoard] = useState<string>();
+  const helpTurns = useRef(0);
+  const openExample = () => {
+    interrupt();
+    tutor.stop();
+    setOpenBoard(lesson.id);
+  };
+  const askOnLesson = useEffectEvent(async (question: string, signal?: AbortSignal) => {
+    if (!buddyOn || liveActive || busy || signal?.aborted || !mounted.current) return;
+    const intent = learningRequest(question);
+    if (board && (intent === "board" || (intent === "yes" && helpTurns.current > 1))) {
+      openExample();
+      return;
+    }
+    if (intent === "no") { helpTurns.current = 0; return; }
+    if (!sampleToken && intent === "other" && !passed) {
+      await tutor.guide.discuss(question, { attemptId: state.id, stepIndex: state.stepIndex ?? 0 }, signal);
+      return;
+    }
+    interrupt();
+    const turn = intent === "repeat" ? Math.max(1, helpTurns.current) : ++helpTurns.current;
+    const angle = lesson.widgetType === "angle_sum";
+    const nudge = angle ? (turn === 1
+      ? "A full turn is 360 degrees. Which marked sectors do you already know?"
+      : "Add only the marked angles. What is left to make one full turn?")
+      : marking ? ladderHint(lesson, marking, Math.min(turn, 3), state.mode, state.answer, false).text
+      : "Which part of the question do you already know?";
+    const line = intent === "question" ? lesson.prompt : nudge +
+      (board && turn > 1 ? " Shall we open the Study Board for a different example?" : "");
+    await tutor.play([{say: line, mood: "encouraging"}], {keepScreen: true});
+  });
+  useEffect(() => {
+    helpTurns.current = 0;
+    const release = tutor.guide.setLearningHandler((text, _ctx, {signal}) =>
+      askOnLesson(text, signal));
+    return () => { release(); tutor.stop(); };
+  }, [tutor, lesson.id, buddyOn, liveActive]);
   const observation =
     feedback === "correct"
       ? correctFeedback[lesson.widgetType]
@@ -721,8 +766,11 @@ export function LessonRoom({
       id="main"
       className="room"
       data-tutor-silent={state.mode === "EXAM" ? true : undefined}
+      data-eden-muted={!buddyOn || liveActive || desk}
+      data-eden-reduced={prefs?.reducedMotion}
       data-reduce={prefs?.reducedMotion || false}
     >
+      {board && openBoard === lesson.id && <StudyBoard board={board} subject={baseLesson.title} close={() => setOpenBoard(undefined)} />}
       <header className="room-bar">
         <button
           type="button"
@@ -812,7 +860,7 @@ export function LessonRoom({
             {course.steps.length}
           </p>
         )}
-        <h1 data-scene="lesson.question">{lesson.prompt}</h1>
+        <h1 data-tutor-id="lesson.question" data-scene="lesson.question">{lesson.prompt}</h1>
         {!passed && buddyOn && (
           <QuestionNarration
             key={lesson.id}
@@ -1124,6 +1172,7 @@ export function LessonRoom({
                 {hintsUsed ? "I don’t get it" : "Hint"}
               </button>
             )}
+          {board && !passed && <button type="button" className="text-button" disabled={busy || !interactive} onClick={openExample}>Study Board</button>}
           {!passed &&
             buddyOn && state.mode === "LEARN" &&
             marking &&

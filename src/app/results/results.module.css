@@ -1,0 +1,12 @@
+.park { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; align-items: start; margin: 1rem 0 2rem; }
+.plot, .leaders { min-width: 0; padding: clamp(1rem, 2.5vw, 1.65rem); border: 1px solid var(--line); border-radius: 1.25rem; }
+.plot { background: linear-gradient(#faf8ff 30%, #f0f5eb 95%); }
+.park h2 { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2rem); }
+.park p { color: var(--muted); font-size: .9rem; margin: .6rem 0 1rem; }
+.plants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); align-items: start; gap: 1rem; }
+.plants figure { min-width: 0; }
+.plants figure svg { max-width: 10rem; position: relative; z-index: 1; }
+.leaders nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .75rem; }
+.leaders nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .35rem .6rem; border-radius: .6rem; }
+.leaders nav a[aria-current] { color: var(--accent); background: var(--surface); font-weight: 650; }
+@media (max-width: 800px) { .park { grid-template-columns: minmax(0, 1fr); } }

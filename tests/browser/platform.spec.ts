@@ -121,6 +121,7 @@ test("email-first WASSCE learner selects subjects, uses a live roadmap and resum
   await page.getByRole("button", { name: "Check words" }).click();
   await expect(page.getByText("Your words match the sentence.")).toBeVisible();
   await page.getByRole("link", { name: "Continue", exact: true }).click();
+  await page.getByText("More", { exact: true }).click();
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   const fresh = await browser.newContext({ baseURL: "http://127.0.0.1:3215" });
@@ -238,7 +239,8 @@ test("a local timed mock autosaves, resumes, reviews by section and returns a pr
 }) => {
   await signup(page);
   await enroll(page, "NPSE", "english");
-  await page.getByRole("link", { name: "Mocks", exact: true }).click();
+  await page.getByText("More", { exact: true }).click();
+  await page.getByRole("link", { name: "Exams", exact: true }).click();
   await page.getByRole("button", { name: "Start mock" }).click();
   await expect(page.getByRole("timer")).toBeVisible();
   await expect(page.getByRole("button", { name: /Ask EDEN|Hint/ })).toHaveCount(

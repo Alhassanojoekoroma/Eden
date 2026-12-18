@@ -29,7 +29,7 @@ export function queueNextBeat(voice: VoiceGuide, text: string | undefined) {
 export function tutorMustBeSilent() {
   if (typeof window === 'undefined') return false;
   return /^\/mocks(?:\/|$)/.test(window.location.pathname) ||
-    document.querySelector('[data-tutor-silent="true"]') !== null;
+    document.querySelector('[data-tutor-silent="true"],[data-eden-muted="true"]') !== null;
 }
 
 const clips = new Map<string, string>();
@@ -194,6 +194,7 @@ export class VoiceGuide {
         if (done) return;
         if (tutorMustBeSilent()) { finish('cancelled'); return; }
         clearAudio();
+        this.store.set({ voiceEngine: "silent" });
         silent();
       };
 
@@ -214,7 +215,7 @@ export class VoiceGuide {
         this.playCurrent = play;
         audio.onplaying = () => {
           clearTimeout(timer);
-          this.store.set({ voiceBlocked: false });
+          this.store.set({ voiceBlocked: false, voiceEngine: "elevenlabs" });
           this.startMouth(); prefetch();
           try {
             this.context ??= new AudioContext();

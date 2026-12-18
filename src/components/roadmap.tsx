@@ -6,6 +6,9 @@ import type { RoadNode } from "@/server/roadmap";
 import { SubjectArt } from "./study-art";
 import { Icon } from "./brand";
 import { Launch } from "./launch";
+import { activityKind } from "./subject-identity";
+import { SubjectBadge } from "@/tutor/SubjectBadge";
+import { subjectOf } from "@/tutor/subjects";
 export function Roadmap({
   track,
   subject,
@@ -53,6 +56,7 @@ export function Roadmap({
     nodes.find((n) => n.state === "current") ||
     nodes[0];
   const lessonCount = nodes.filter((n) => n.id.startsWith("course-")).length;
+  const { colour } = subjectOf(subject.name);
   const [picked, select] = useState<string>();
   const selected = picked ?? first?.id;
   const active = nodes.find((n) => n.id === selected);
@@ -71,16 +75,17 @@ export function Roadmap({
         ‹ Subjects
       </Link>
       <div className="path-layout">
-        <aside className="subject-summary">
+        <aside className="subject-summary" data-tutor-id="path.header">
           <SubjectArt subject={subject.code} size={105} />
           <p className="eyebrow">{track}</p>
-          <h1>{subject.name}</h1>
+          <h1 style={{ color: colour }}>{subject.name}</h1>
           <p>
             {lessonCount} {lessonCount === 1 ? "lesson" : "lessons"} ·{" "}
             {nodes.length - lessonCount} short activities ·{" "}
             {nodes.filter((n) => n.state === "completed").length} completed
           </p>
           <progress
+            style={{ accentColor: colour }}
             aria-label="Subject progress"
             max={nodes.length || 1}
             value={nodes.filter((n) => n.state === "completed").length}
@@ -149,7 +154,8 @@ export function Roadmap({
                             ? "Locked"
                             : "Upcoming · available"}
                   </small>
-                  <strong>{n.title}</strong>
+                  <strong style={{ color: colour }}>{n.title}</strong>
+                  <SubjectBadge subject={subject.name} kind={activityKind(n.title + " " + subject.name, n.id.startsWith("course-") ? "lesson" : "quiz")} />
                   {n.module && <small>{n.module}</small>}
                 </span>
               </button>

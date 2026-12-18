@@ -1,0 +1,39 @@
+.classroom {max-width:860px; margin:auto; color:var(--ink); font:1rem/1.45 "DM Sans Variable",sans-serif;}
+.heading,.toolbar {display:flex; align-items:center; gap:6px;}
+.heading {justify-content:space-between;gap:12px;}
+.heading small {color:var(--muted);font-size:.85rem;}
+.classroom .heading h1 {font:650 clamp(1.15rem,3vw,1.6rem)/1.25 "DM Sans Variable",sans-serif; margin:2px 0 0; letter-spacing:-.025em;}
+.heading button,.toolbar :is(button,select) {
+  background:#fff; border:1px solid var(--line); min-height:44px; min-width:44px;
+  border-radius:12px; padding:6px 12px; font:600 .9rem "DM Sans Variable",sans-serif;
+  display:inline-flex; align-items:center; justify-content:center; color:var(--ink); cursor:pointer;
+}
+.heading button {white-space:nowrap;color:var(--accent);border:0;}
+.toolbar select {width:auto; flex:none;}
+.toolbar {flex-wrap:wrap; margin:10px 0;}
+.toolbar :is(button,select):hover,.toolbar button[aria-pressed=true] {color:var(--accent);background:var(--surface);border-color:#c2b6ef;}
+.classroom > progress {display:block; width:100%; margin:12px 0 0; height:5px; accent-color:var(--accent);}
+.viewport {border:1px solid var(--line); border-radius:16px; overflow:auto; max-height:clamp(215px,47dvh,550px); scroll-padding-block:36px;}
+.paper {
+  position:relative; min-height:clamp(206px,44dvh,510px);
+  padding:16px clamp(22px,5vw,56px) 42px; font-size:clamp(23px,4.8vw,31px);
+  background:white radial-gradient(circle, #d8d6df .85px,transparent 1px) 0 0 / 19px 19px;
+  overflow:hidden; color:#292633;
+}
+.paper [data-shape] {display:block; max-width:100%; height:auto;}
+.pointer {position:absolute; left:-2px; top:-2px; filter:drop-shadow(0 1px 2px #2c194430);}
+.name {position:absolute; white-space:nowrap; width:max-content; left:14px; top:16px; font:650 12px "DM Sans Variable",sans-serif; padding:3px 9px; border-radius:4px 14px 14px 14px; background:var(--accent); color:#fff;}
+.paper [data-flip=true] .pointer {transform:scaleX(-1);left:-23px;}
+.paper [data-flip=true] .name {left:auto; right:14px; border-radius:14px 4px 14px 14px;}
+.classroom > button {margin:12px 0;}
+.classroom [data-testid=board-teaching-line] {border:0; border-radius:12px; padding:12px 16px;}
+.classroom [data-testid=board-answer] {background:white!important; border:1px solid var(--line)!important;}
+@media(max-width:420px){
+  .toolbar :is(button,select),.heading button {font-size:.84rem;padding:6px 8px;}
+  .toolbar {gap:4px;}
+  .classroom [data-testid=board-answer] form input {flex:1 1 120px!important; font-size:21px!important;}
+  .classroom [data-testid=board-answer] form button {padding-inline:12px!important;}
+  .classroom [data-testid=board-answer] {padding:10px!important;}
+  .viewport {max-height:39dvh;}
+  .paper {min-height:36dvh;}
+}

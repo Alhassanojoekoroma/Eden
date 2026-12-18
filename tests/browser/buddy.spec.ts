@@ -130,9 +130,10 @@ test("mobile rings follow scroll, preserve touch targets and respect reduced mot
     await wrong(page,"40");
     const ring = page.locator('[data-ring="full-turn-arc"]');
     await expect(ring).toBeVisible();
-    const scroll = await page.evaluate(() => ({
-      start: window.scrollY,
-      down: document.documentElement.scrollHeight - innerHeight - window.scrollY > 65,
+    const room = page.locator("main.room");
+    const scroll = await room.evaluate(el => ({
+      start: el.scrollTop,
+      down: el.scrollHeight - el.clientHeight - el.scrollTop > 65,
     }));
     const touch = await context.newCDPSession(page);
     const swipe = scroll.down ? -1 : 1;
@@ -143,7 +144,7 @@ test("mobile rings follow scroll, preserve touch targets and respect reduced mot
     }
     await expect(page.getByTestId("tutor-pointer")).toHaveCount(0);
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - scroll.start)).toBeGreaterThan(2);
+    await expect.poll(async () => Math.abs(await room.evaluate(el => el.scrollTop) - scroll.start)).toBeGreaterThan(2);
     await expect.poll(async () => page.evaluate(() => {
       const ring = document.querySelector('[data-ring="full-turn-arc"]')?.getBoundingClientRect();
       const target = document.querySelector('[data-scene="full-turn-arc"]')?.getBoundingClientRect();

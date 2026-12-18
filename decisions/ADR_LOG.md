@@ -62,3 +62,9 @@ Every revised decision must include date, owner, alternatives, migration impact 
 | Decision | Rationale and evidence |
 | --- | --- |
 | ADR-027 · Keep Eden's voice consistent | Allow the ElevenLabs request to finish within the server timeout. When audio is unavailable, keep the caption and let the next line request audio again. |
+
+## Classroom and tutor integration
+
+| Decision | Rationale and evidence |
+| --- | --- |
+| ADR-028 · Guide students inside EDEN | Keep the teaching cursor inside the board and leave pointer control with the learner. Use existing authorised exercises and server grading for saved work. Use a separate example for help. Preserve exam silence and keep questions out of the leaderboard. Weekly standings show aliases and activity totals. [Classroom checks](../tests/browser/classroom-focus.spec.ts) and [results checks](../tests/integration/results-garden.test.ts) |

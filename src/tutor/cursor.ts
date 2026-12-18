@@ -12,13 +12,15 @@ export class CursorController {
   x = 0; y = 0; shown = false;
   private token = 0;
   private raf = 0;
+  private pending?: (arrived: boolean) => void;
   private follow: { id: string; anchor?: Anchor } | null = null;
   /** Where the cursor starts from the first time (usually Buddy's position). */
   home: () => { x: number; y: number } = () => ({ x: 48, y: (typeof window !== 'undefined' ? window.innerHeight : 600) - 80 });
   /** Called on every frame with the cursor position (Buddy uses it to look at the cursor). */
   onMove?: (x: number, y: number) => void;
   reducedMotion: () => boolean = () =>
-    typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      !!document.querySelector('[data-eden-reduced="true"]'));
 
   attach(el: HTMLElement | null) { this.el = el; this.apply(); }
 
@@ -31,6 +33,8 @@ export class CursorController {
 
   /** Glide to target. Resolves true on arrival, false if the target is missing or the move was cancelled. */
   moveTo(id: string, anchor?: Anchor): Promise<boolean> {
+    this.pending?.(false);
+    this.pending = undefined;
     const my = ++this.token;
     cancelAnimationFrame(this.raf);
     this.follow = null;
@@ -56,6 +60,7 @@ export class CursorController {
     const ctrl = { x: (start.x + end.x) / 2 + nx * bend, y: (start.y + end.y) / 2 + ny * bend };
 
     return new Promise<boolean>((resolve) => {
+      this.pending = resolve;
       const t0 = performance.now();
       const step = (now: number) => {
         if (my !== this.token) { resolve(false); return; }
@@ -67,6 +72,7 @@ export class CursorController {
         this.apply();
         if (p < 1) { this.raf = requestAnimationFrame(step); return; }
         this.follow = { id, anchor };
+        this.pending = undefined;
         this.startFollow(my);
         resolve(true);
       };
@@ -92,6 +98,8 @@ export class CursorController {
   }
 
   hide() {
+    this.pending?.(false);
+    this.pending = undefined;
     this.token++; cancelAnimationFrame(this.raf); this.follow = null; this.shown = false; this.apply();
   }
 }
